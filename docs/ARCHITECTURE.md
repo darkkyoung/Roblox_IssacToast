@@ -1,4 +1,4 @@
-# 기술 아키텍처 v0.1
+# 기술 아키텍처 v0.2
 
 ## 1. 전략
 Roblox Studio + Luau + Rojo + GitHub. **모든 플레이는 처음부터 1~4인 멀티 구조**. 실제 서버 이동을 먼저 구현해서 Studio에서 조리 검증을 막지 않도록, 초기 개발 Place에서는 공용 로비와 격리된 테스트 주방을 같은 서버에 둔다. 출시 후보는 같은 Experience 내 Lobby Place와 Game Place로 분리, 방마다 예약 서버를 사용하는 방향. 이 두 방식은 MatchTransport 인터페이스를 공유한다.
@@ -14,6 +14,8 @@ flowchart LR
  V --> L
 ```
 실제 TeleportService 이동은 Studio 로컬 테스트로 검증할 수 없으므로 별도 비공개 게시 환경에서 확인. 공개 Place ID는 아직 미정. Studio에서 API 접근이 없어도 같은 Place 어댑터로 전체 조리 테스트 가능. 테스트 방은 별도 sessionId, geometry/slot registry를 가져 다른 방 상태와 섞이지 않는다.
+
+[EXTENSIBILITY.md](EXTENSIBILITY.md)의 확장 계약을 아래 기본 구조에 함께 적용한다.
 
 ## 2. 제안 디렉터리
 ```
@@ -41,6 +43,11 @@ src/
     KitchenService.lua
     IngredientService.lua
     OrderService.lua
+    CustomerService.lua
+    StationRegistry.lua
+    ActionRouter.lua
+    DomainEvents.lua
+    IncidentRegistry.lua
     AssemblyService.lua
     ScoreService.lua
     RecordStore.lua
@@ -70,7 +77,7 @@ work/
 | Ingredient | supply에서 생성 → held(한 플레이어) → grill(slot)/assembly(slot) → consumed/trash; sideHeat[2], facingSide, lastHeatAt, itemId, revision |
 | GrillSlot | Empty / Occupied(itemId); 슬롯과 재료 위치가 일대일 |
 | Sandwich | open → closed → wrapped → served 또는 discarded; sandwichId, 재료 목록, owner/slot, revision |
-| Order | Pending → Served / Expired; orderId, recipeId, deadline, scoreAwarded |
+| Order | Pending → Served / Expired; orderId, customerId, recipeId, deadline, scoreAwarded |
 | Player | roomId 또는 matchId 하나; heldItemId 최대 1; disconnect 시 held 회수/폐기 |
 
 서버는 각 상태의 단일 진실 원천이다. 상태 변경은 yield 없는 순수 메모리 트랜잭션으로 검사 후 적용; 외부 저장은 별도 비동기 처리. 고유 UUID, action requestId와 revision으로 반복/오래된 입력을 처리. 인벤토리나 거래 경제는 첫 버전 제외.
@@ -90,3 +97,6 @@ PlayerRemoving: 대기방 제거, 주방 held 잠금 해제 및 아이템 원위
 - Roblox 공식 [Teleport](https://create.roblox.com/docs/projects/teleport), [서버-클라이언트 검증](https://create.roblox.com/docs/scripting/security/client-server-boundary), [Studio 테스트 모드](https://create.roblox.com/docs/studio/testing-modes).
 - Rojo [CFrame 속성](https://rojo.space/docs/v7/properties/#cframe): 파일에 배치되는 Part는 12성분 CFrame으로 직렬화하고 Position 단독 저장 금지. 이전 낚시 프로젝트에서 좌표 불일치로 서버 초기화가 실패한 유형을 회귀 테스트에 포함.
 - API 버전 및 도구 호환성은 구현 시작 시 확인하고 버전을 고정한다. Roblox Studio 엔진 실제 성공과 Luau/빌드 PASS를 구분한다.
+
+## 8. 확장 계약
+매치별 상태와 수명 관리, 고객-주문 ID 연결, 안정 아이템/시설 ID, 등록형 액션, 커밋 후 도메인 이벤트를 Phase 1부터 적용. classic 모드에서 사건 OFF. 미래 사건은 도메인 공개 API로만 접근하고 조리 규칙을 수정하지 않는다. 모드별 기록은 modeId/rulesVersion으로 분리. 실제 상세 계약은 EXTENSIBILITY.md를 따른다.

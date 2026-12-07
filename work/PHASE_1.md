@@ -7,7 +7,7 @@ Canonical: https://github.com/darkkyoung/Roblox_IssacToast
 1~4인이 같은 주방에서 햄치즈 토스트 1개를 실제 조리·제출하는 수직 슬라이스. 공용 로비, 쉬움/보통/어려움 입장 구역, 대기방, 게임 시작/복귀까지 연결. 최초에는 Roblox Studio 내 같은 Place에 격리 주방을 생성하는 LocalTransport로 진행. 실서버 Teleport/영속 저장은 Phase 3까지 보류. 다른 필라멘트 저장소 변경 금지.
 
 ## 시작
-최신 remote main, AGENTS.md, README.md, ROADMAP.md, docs 5종을 읽고 작업한다. 새 브랜치 feature/phase-1-functional-slice. main 직접 수정 및 공개 배포 금지. 
+최신 remote main, AGENTS.md, README.md, ROADMAP.md, docs 전체(특히 EXTENSIBILITY.md)을 읽고 작업한다. 새 브랜치 feature/phase-1-functional-slice. main 직접 수정 및 공개 배포 금지. 
 Rojo와 Luau 버전 확인/고정, 개발 프로젝트 파일, 스크립트 및 테스트 구조 작성.
 
 ## A. Blockout
@@ -36,3 +36,6 @@ Bread 2, CornEgg 1, Ham 1, Cheddar 1, SweetSauce 1. Butter는 초기 자동 연�
 
 ## 완료 조건
 1~4명 중 혼자 또는 여러 명이 공용 로비에서 방을 골라 실제 주방에 들어가고, A가 재료를 굽고 B가 조립할 수 있으며 정확한 햄치즈를 포장·제출해 공유 점수를 얻고 로비로 돌아오는 것. 먼저 이 흐름의 실제 Studio QA가 끝나야 Phase 2로 넘어간다.
+
+## G. 지속 확장 필수 기준 (v0.2)
+EXTENSIBILITY.md §7을 구현/검증한다. 매치별 MatchContext, 고객 ID와 주문 연결, 공통 아이템 ID/위치/점유, 등록형 시설/action, 커밋 후 이벤트, classic 모드/비활성 사건 등록소를 포함. 테스트 전용 OrderServed subscriber 알림의 1회성, 오류 격리, 두 매치 격리, 종료 해제, 기능 OFF 회귀, 새 레시피 등록 검증. 기존 조리/주문 판정 코드 수정 없이 새 테스트 사건 등록 가능해야 한다. 실제 도난·음료·진상·보스·시설 고장 및 범용 AI/ECS 엔진은 구현하지 않는다. 기존 기능과 Studio 실기 우선. 확장 절차 문서화.
