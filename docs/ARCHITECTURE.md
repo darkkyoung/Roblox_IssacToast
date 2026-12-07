@@ -1,5 +1,11 @@
 # 기술 아키텍처 v0.2
 
+### Phase 1-B 입력과 서버 확정
+
+WorldInput이 마우스 클릭/직접 탭을 이동, E/기능 버튼을 실행으로 구분한다. Interaction.intent는 가능한 두 명령을 반환한다. InputController의 요청 형식은 유지한다. 서버에서 Stack과 ApplySauce가 재료 유형을 구별한 뒤 동일한 원자적 적층 함수를 사용한다. Rest는 포장대에서 Closed 또는 Wrapped만 허용한다. Wrap은 빈손으로 작업대의 Closed 개체에만 적용하며 ID를 유지하고 점유 버전과 revision을 올려 ItemWrapped를 발행한다. 포장 기여도는 성공한 한 명에게만 귀속된다.
+
+RecipeGuide는 Catalog의 수량·조리 시간·권장 순서를 화면용으로 변환한다. RecipeBook은 로컬 UI이며 서버 타이머나 상태를 바꾸지 않는다. 읽는 중 월드 입력과 닫기 직후의 같은 탭을 차단한다. 카드 선택은 로컬이고 직접 겨냥한 손님의 주문 ID가 우선이다. 실제 제출은 OrderService가 다시 검증한다.
+
 ### Phase 1-A 실행 경로
 
 WorldInput이 실제 카메라 광선으로 대상을 찾고 Interaction이 작업 키와 상황별 명령을 결정한다. InputController는 ID와 버전만 전달한다. LocalTransport는 입장·리스폰·복귀 때만 이동시키고, 서버가 가진 방과 고정된 24개 대상의 위치로 접근 거리를 검사한다. RoomService → MatchContext → ActionRouter → ItemService/OrderService가 처리한다. 손과 대상의 점유 버전 및 각 아이템 revision을 모두 비교한다. 제출은 활성 주문 ID를 기준으로 하고 슬롯별 마지막 수령 ID를 뷰에 제공한다. KitchenView는 매치 스냅숏에서 표시물을 재구성한다. NPC·포장품·뒤집기 보간은 로컬 표현이며 소유권과 점수에는 영향을 주지 않는다. 기존 P1 고정 시점 빌드는 비교용이다.

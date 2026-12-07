@@ -1,6 +1,6 @@
 -- Center aim for mouse/keyboard, actual tap coordinates for touch.
 -- TouchTap excludes camera drags, processed taps exclude the thumbstick and UI.
-return function(view,players,I,context,perform,selectIndex)
+return function(view,players,I,context,perform,ui)
     local input=game:GetService("UserInputService")
     local outline=Instance.new("Highlight")
     outline.DepthMode=Enum.HighlightDepthMode.Occluded
@@ -34,20 +34,21 @@ return function(view,players,I,context,perform,selectIndex)
         return info
     end
     local playing=false
-    local function use(secondary,point)
-        if not playing then return end
+    local function use(functionKey,point)
+        if not playing or ui.blocked(point) or input:GetFocusedTextBox() then return end
         local info=trace(point)
-        if info then perform(info,secondary) end
+        if info then perform(info,functionKey) end
     end
     input.InputBegan:Connect(function(event,processed)
         if processed or not playing or input:GetFocusedTextBox() then return end
-        if event.UserInputType==Enum.UserInputType.MouseButton1 or event.KeyCode==Enum.KeyCode.E then
-            use(false)
-        elseif event.KeyCode==Enum.KeyCode.Q then use(true)
-        else
-            local index=table.find({Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,
-                Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six},event.KeyCode)
-            if index then selectIndex(index) end
+        if event.UserInputType==Enum.UserInputType.MouseButton1 then
+            if not ui.overBook() then use(false) end
+        elseif event.KeyCode==Enum.KeyCode.E then
+            if ui.reading() then ui.close()
+            elseif not ui.blocked() then
+                local info=trace()
+                if info then perform(info,true) else ui.open() end
+            end
         end
     end)
     input.TouchTap:Connect(function(points,processed)
@@ -55,7 +56,7 @@ return function(view,players,I,context,perform,selectIndex)
     end)
     return {use=use,update=function(active)
         playing=active
-        local info=active and trace() or nil
+        local info=active and not ui.blocked() and trace() or nil
         outline.Enabled=info~=nil and info.near
         outline.Adornee=info and info.part or nil
         return info

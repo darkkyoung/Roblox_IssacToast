@@ -13,7 +13,7 @@ run('luau-analyze',*files)
 for file in files:run('luau-compile',file,stdout=subprocess.DEVNULL)
 print('PASS analyze + compile',len(files),'sources',flush=True)
 Path('build').mkdir(exist_ok=True)
-for suffix in ['rbxl','rbxlx']:run('rojo','build','default.project.json','-o','build/ToastRush-P1A.'+suffix)
+for suffix in ['rbxl','rbxlx']:run('rojo','build','default.project.json','-o','build/ToastRush-P1B.'+suffix)
 coords=validate()
 test=Path('tests/_generated.luau')
 try:
@@ -31,11 +31,11 @@ try:
     code.append('local geometry={')
     for path,(kind,frame,size) in coords.items():code.append('['+lua(path)+']='+lua([kind,frame,size])+',')
     code.append('}')
-    for module in ['FoodModels','CustomerView','KitchenView','WorldInput','CameraController']:
-        code.append(f'local function load{module}(game,workspace,Instance,Enum,Vector3,CFrame,Color3,UDim2,RaycastParams)')
+    for module in ['FoodModels','CustomerView','KitchenView','WorldInput','CameraController','RecipeBook','OrderView']:
+        code.append(f'local function load{module}(game,workspace,Instance,Enum,Vector3,CFrame,Color3,UDim2,RaycastParams,UDim,Vector2)')
         code.append(Path('src/client/'+module+'.lua').read_text(encoding='utf8'))
         code.append('end')
-    for name in ['spec','interactive']:
+    for name in ['spec','interactive','phase1b']:
         code.append(Path('tests/'+name+'.luau').read_text(encoding='utf8'))
     test.write_text('\n'.join(code),encoding='utf8')
     sys.stdout.flush()

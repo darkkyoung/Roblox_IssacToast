@@ -85,3 +85,7 @@ Catalog/registry에 명시적 등록, 중복 ID/누락 참조 검사. modeId, ru
 3. 테스트에서만 D의 얕은 복사본에 install(catalog, stations, router, incidents)을 주입합니다. IncidentRegistry.register(id, function(subscribe) ... end)에서 subscribe("OrderServed", observer)로 등록하고 복사한 Config.enabledIncidentIds에 id를 넣습니다. 테스트 예시는 tests/spec.luau의 test-only incident 항목입니다. 실제 Main은 install이나 fixture를 싣지 않고 classic의 활성 목록도 비어 있습니다.
 4. 관찰자는 커밋이 끝난 뒤 동결된 이벤트의 ID만 받습니다. yield/오류를 격리하며 콜백 도중 재진입을 막습니다. subscribe의 반환 함수로 해제하거나 종료 시 일괄 해제합니다. 영속 저장이나 외부 I/O를 콜백 안에 넣지 않습니다. 별도 서버 NPC 입력 경로는 아직 없고 클라이언트 신원 필드는 거부합니다.
 5. scripts/check.py로 전체 회귀를 실행하세요. 신규 레시피·시설·액션·구독의 정상/거부, 서로 다른 매치와 종료 정리, 기능 OFF 결과까지 확인합니다.
+
+## 9. Phase 1-B 레시피북 등록
+
+공유 Catalog의 register(id, counts, base, guide)에 기존 재료로 레시피를 등록한다. guide는 빵을 제외한 재료 ID의 선택적 우선순위다. 누락한 재료는 ID 순으로 뒤에 붙고 잘못된 참조와 중복은 거부된다. 두 빵과 각 재료의 반복 횟수는 counts로 구성한다. 클라이언트는 ids()로 모든 공유 등록을 열거하며 두 번째 메뉴부터 이전/다음 이동을 표시한다. 서버 전용 테스트 fixture는 클라이언트에 전파되지 않는다. 주문 후보는 계속 Config.menuPool로 지정한다. 게임 규칙은 guide를 참조하지 않는다.

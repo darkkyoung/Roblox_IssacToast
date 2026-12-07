@@ -4,7 +4,7 @@ import hashlib, json, math, subprocess, tempfile
 from xml.etree import ElementTree as ET
 from world import ROOT, layout, geometry, identity, cfg, lua
 
-base=ROOT/'build/ToastRush-P1A'
+base=ROOT/'build/ToastRush-P1B'
 classes={'Part','SpawnLocation'}
 scripts={'ModuleScript','Script','LocalScript'}
 fields='X Y Z R00 R01 R02 R10 R11 R12 R20 R21 R22'.split()

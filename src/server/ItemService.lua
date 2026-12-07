@@ -31,9 +31,11 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         record("ItemMoved",{itemId=item.itemId,locationRef=key})
         return true,"Taken"
     end)
-    register("Rest",function(actor,req)
+    register("Rest",function(actor,req,_,station)
         if objects[req.target] then return false,"Busy" end
-        if not objects[hand(actor)] then return false,"Empty" end
+        local held=objects[hand(actor)]
+        if not held then return false,"Empty" end
+        if station.type=="wrap" and held.state~="Closed" and held.state~="Wrapped" then return false,"NeedClosed" end
         move(hand(actor),req.target)
         return true,"Placed"
     end)
@@ -69,11 +71,13 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         move(req.target,hand(actor),actor)
         return true,"Taken"
     end)
-    register("Stack",function(actor,req,now)
+    local function stackIngredient(actor,req,now)
         local key=hand(actor)
         local item,stack=objects[key],objects[req.target]
         if not item or item.kind~="ingredient" then return false,"NeedIngredient" end
-        if cooking.evaluate(item,now,catalog.ingredient(item.definitionId),level)~="Ready" then return false,"NotReady" end
+        local def=catalog.ingredient(item.definitionId)
+        if (req.action=="ApplySauce")~=(def.sauce==true) then return false,"Invalid" end
+        if cooking.evaluate(item,now,def,level)~="Ready" then return false,"NotReady" end
         if not stack then
             if item.definitionId~="Bread" then return false,"NeedBread" end
             stack={itemId=newId("s"),definitionId="sandwich",kind="sandwich",revision=0,layers={},state="Open"}
@@ -87,13 +91,16 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         put(req.target,stack)
         record("ItemMoved",{itemId=item.itemId,locationRef=stack.itemId})
         return true,stack.state
-    end)
+    end
+    register("Stack",stackIngredient)
+    register("ApplySauce",stackIngredient)
     register("Wrap",function(actor,req)
-        local stack=objects[hand(actor)]
-        if objects[req.target] then return false,"Busy" end
+        if objects[hand(actor)] then return false,"HandsFull" end
+        local stack=objects[req.target]
         if not stack or stack.state~="Closed" then return false,"NeedClosed" end
         stack.state="Wrapped"
-        move(hand(actor),req.target)
+        put(req.target,stack)
+        record("ItemWrapped",{itemId=stack.itemId,locationRef=req.target})
         score.credit(actor,"wrapped")
         return true,"Wrapped"
     end)

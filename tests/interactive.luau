@@ -88,12 +88,12 @@ test("four cooks using real RoomService + LocalTransport, physical work points a
             g.wait(seconds);use("2","Pick",slot)
             use("2","Stack","PrepA")
         else
-            use("3","Take",bin);use("3","Stack","PrepA")
+            use("3","Take",bin);use("3",if id=="SweetSauce" then "ApplySauce" else "Stack","PrepA")
         end
         g.wait(.5)
     end
     local ticket=g.view("1").orders[1].orderId
-    use("4","Pick","PrepA");use("4","Wrap","WrapStation");use("4","Pick","WrapStation")
+    use("4","Pick","PrepA");use("4","Rest","WrapStation");use("4","Wrap","WrapStation");use("4","Pick","WrapStation")
     denied(g,"4","Serve","ServeStation",ticket)
     use("4","Serve","ServeStation",ticket)
     denied(g,"4","Serve","ServeStation",ticket)
@@ -137,14 +137,14 @@ local function harness()
         return frame(a.X+b.X,a.Y+b.Y,a.Z+b.Z,a.angle+b.angle)
     end
     cf.__add=cf.__mul
-    cf.__index={Lerp=function(a,b,u) return a*(1-u)+b*u end}
+    cf.__index={LookVector={Y=0},Lerp=function(a,b,u) return a*(1-u)+b*u end}
     local CS={new=frame,Angles=function(x) return frame(0,0,0,x) end}
     local function rgb(r,g,b) return {r=r,g=g,b=b,Lerp=function(_,v) return v end} end
     local function signal() return {Connect=function(self,f) self.fire=f end} end
-    local u={TouchTap=signal(),InputBegan=signal(),GetFocusedTextBox=function() end}
+    local u={MouseBehavior="Locked",MouseIconEnabled=false,TouchTap=signal(),InputBegan=signal(),GetFocusedTextBox=function() end}
     local game={GetService=function() return u end}
     local workspace=make("Workspace")
-    local cam={ViewportSize=frame(840,480),CFrame=frame(),FieldOfView=70}
+    local cam={CameraType="Custom",ViewportSize=frame(840,480),CFrame=frame(),FieldOfView=70}
     cam.CFrame.Position=frame()
     function cam:ViewportPointToRay(x,y)
         self.px,self.py=x,y
@@ -152,11 +152,11 @@ local function harness()
     end
     workspace.CurrentCamera=cam
     local enum={PartType={Cylinder=1},Font={},HighlightDepthMode={},RaycastFilterType={},
-        CameraMode={LockFirstPerson="Locked"},CameraType={Custom="Custom"},UserInputType={MouseButton1=1},
+        CameraMode={LockFirstPerson="Locked"},CameraType={Custom="Custom",Scriptable="Scriptable"},MouseBehavior={Default="Free"},TextXAlignment={},ScrollingDirection={},UserInputType={MouseButton1=1},
         KeyCode={Q=2,E=3,One=4,Two=5,Three=6,Four=7,Five=8,Six=9}}
     local function module(loader)
         return loader(game,workspace,{new=make},enum,{new=frame},CS,{fromRGB=rgb},
-            {fromScale=frame,fromOffset=frame},{new=function() return {} end})
+            {fromScale=frame,fromOffset=frame},{new=function() return {} end},{new=frame},{new=frame})
     end
     local w=fakeWorld()
     local room=w.easy
@@ -175,7 +175,7 @@ local function harness()
     local F=module(loadFoodModels)
     local v=module(loadKitchenView)(w,D.Catalog.new(),D.CookingRules,D.Config,D.Interaction,F,
         module(loadCustomerView),players,"1",function(k) return k end)
-    return {v=v,find=find,room=room,hand=hand,ws=workspace,input=u,players=players,frame=frame,module=module,F=F}
+    return {v=v,find=find,room=room,hand=hand,ws=workspace,input=u,players=players,frame=frame,module=module,F=F,world=w}
 end
 local function scene(g,h)
     local s=g.view("1")
@@ -228,7 +228,7 @@ test("stack layers, wrapping, receipt, customer departure and timeout without re
     g.act=function(a,op,k,id)
         act(a,op,k,id)
         local s=scene(g,h)
-        if op=="Stack" then
+        if op=="Stack" or op=="ApplySauce" then
             local m=h.find(s.objects[k].itemId)
             assert(not last or last.dead)
             last=m
@@ -249,22 +249,22 @@ test("stack layers, wrapping, receipt, customer departure and timeout without re
     g.advance(nextOrder.deadline);scene(g,h)
     assert(not h.find("sandwich"))
 end)
-test("mouse center, Q, touch coordinates, ignored UI / multitouch, camera restore (API doubles)",function()
+test("mouse center, E, touch coordinates, ignored UI / multitouch, camera restore (API doubles)",function()
     local h=harness()
     local cam=h.ws.CurrentCamera
     local camera=h.module(loadCameraController)(h.players.LocalPlayer)
     camera(true);assert(h.players.LocalPlayer.CameraMode=="Locked" and cam.CameraType=="Custom")
     camera(false);assert(h.players.LocalPlayer.CameraMode=="Classic" and cam.FieldOfView==70)
     local g=setup();g.start(1,"easy");scene(g,h)
-    local count,alt,chosen=0,false,0
+    local count,alt=0,false
     h.ws.Raycast=function() return {Instance=h.room.GrillA.Slot01} end
     local controls=h.module(loadWorldInput)(h.v,h.players,D.Interaction,function(k) return {key=k} end,
-        function(hit,secondary) assert(hit.near and hit.key==slot);count+=1;alt=secondary end,function(i) chosen=i end)
+        function(hit,secondary) assert(hit.near and hit.key==slot);count+=1;alt=secondary end,{blocked=function() return false end,reading=function() return false end,overBook=function() return false end})
     controls.update(true)
     h.input.InputBegan.fire({UserInputType=1},false)
     assert(count==1 and cam.px==420 and cam.py==240)
-    h.input.InputBegan.fire({KeyCode=2},false);assert(count==2 and alt)
-    h.input.InputBegan.fire({KeyCode=5},false);assert(chosen==2)
+    h.input.InputBegan.fire({KeyCode=3},false);assert(count==2 and alt)
+    h.input.InputBegan.fire({KeyCode=5},false);h.input.InputBegan.fire({KeyCode=2},false);assert(count==2)
     local tap=h.frame(30,46)
     h.input.TouchTap.fire({tap},false)
     assert(count==3 and not alt and cam.px==30 and cam.py==46)
@@ -272,4 +272,3 @@ test("mouse center, Q, touch coordinates, ignored UI / multitouch, camera restor
     h.input.InputBegan.fire({UserInputType=1},true)
     controls.update(false);h.input.TouchTap.fire({tap},false);assert(count==3)
 end)
-print(total.." checks passed (Luau + API doubles, NOT Studio)")

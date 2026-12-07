@@ -108,11 +108,12 @@ local function prepare(g,n,wrong)
     g.act(other,"Stack","PrepA")
     for _,key in ipairs({"Cheddar","SweetSauce"}) do
         take(g,other,key)
-        g.act(other,"Stack","PrepA")
+        g.act(other,if key=="SweetSauce" then "ApplySauce" else "Stack","PrepA")
     end
-    if wrong then take(g,other,"SweetSauce");g.act(other,"Stack","PrepA") end
+    if wrong then take(g,other,"SweetSauce");g.act(other,"ApplySauce","PrepA") end
     g.act(b,"Stack","PrepA")
     g.act(c,"Pick","PrepA")
+    g.act(c,"Rest","WrapStation")
     g.act(c,"Wrap","WrapStation")
     g.act(d,"Pick","WrapStation")
     return d
@@ -129,11 +130,12 @@ local function solo(g,wrong)
             g.wait(def.seconds)
             g.act("1","Pick",slot)
         end
-        g.act("1","Stack","PrepA")
+        g.act("1",if id=="SweetSauce" then "ApplySauce" else "Stack","PrepA")
         g.wait(.4)
     end
     g.act("1","Pick","PrepA")
     denied(g,"1","Serve","ServeStation",g.view("1").orders[1].orderId)
+    g.act("1","Rest","WrapStation")
     g.act("1","Wrap","WrapStation")
     g.act("1","Pick","WrapStation")
 end
@@ -259,21 +261,17 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
     player.DisplayName="Demo"
     local world=obj({Lobby=obj({easy={},normal={},hard={}})})
     local function standin() return function() end end
-    local function orders(_,_,_,select)
-        return function(s)
-            if s.orders[1] then select(s.orders[1].orderId) end
-        end
-    end
+    local function orders() return function() end end
     local use
     local function controller(_,_,_,inspect,perform)
-        use=function(key)
-            local target=inspect(key)
+        use=function(key,functionKey,ticket)
+            local target=inspect(key,ticket)
             target.near=true
-            perform(target,false)
+            perform(target,functionKey)
         end
         return {update=function() end}
     end
-    local modules=obj({Widgets=W,OrderView=orders,CameraController=standin,KitchenView=function()
+    local modules=obj({Widgets=W,RecipeBook=function() return {icon=widget,update=function() end} end,OrderView=orders,CameraController=standin,KitchenView=function()
         return {refresh=function() end} end,FoodModels={},CustomerView={},WorldInput=controller,InputController=inputFactory})
     local function stub() return {} end
     client({GetService=function(_,k) return services[k] end},obj({Blockout=world,GetServerTimeNow=g.now}),
@@ -296,13 +294,16 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
         local seconds=D.Catalog.new().ingredient(key).seconds
         if seconds then
             use(slot)
-            g.wait(seconds);use(slot)
+            g.wait(seconds);use(slot,true)
             g.wait(seconds);use(slot)
         end
-        use("PrepA")
+        use("PrepA",key=="SweetSauce")
         g.wait(.5)
     end
-    use("PrepA");use("WrapStation");use("WrapStation");use("ServeStation")
+    use("PrepA");use("WrapStation")
+    assert(g.view("1").objects.WrapStation.state=="Closed")
+    use("WrapStation",true);use("WrapStation")
+    use("ServeStation",true,g.view("1").orders[1].orderId)
     assert(g.view("1").stats.served==1)
     g.advance(180);snapshot.fire(g.view("1"));tap("Lobby   15s")
     assert(g.view("1").phase=="Lobby")

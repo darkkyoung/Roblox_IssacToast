@@ -41,23 +41,30 @@ function I.version(objects,versions,actor,key)
     end
     return stamp("hand:"..actor)..":"..stamp(key)
 end
--- Secondary actions are only offered for the object under the reticle.
-function I.intent(kind,held,item,stage)
+-- Button one transfers an object. The function button never transfers a grill item.
+-- The caller computes heldStage from the same cooking rules used on the server.
+function I.intent(kind,held,item,def,heldStage,order)
     if kind=="bin" then return if held then nil else "Take" end
-    if kind=="serve" then return "Serve" end
-    if kind=="trash" then return if held then "Discard" else nil end
+    if kind=="serve" then return nil,if order and held and held.state=="Wrapped" then "Serve" else nil end
+    if kind=="trash" then return nil,if held then "Discard" else nil end
     if kind=="grill" then
-        if not item then return if held then "Place" else nil end
-        if held then return "Flip" end
-        if stage=="Ready" or stage=="Burnt" then return "Pick","Flip" end
-        return "Flip","Pick"
+        if item then return if held then nil else "Pick","Flip" end
+        return if def and def.seconds then "Place" else nil
     end
     if kind=="prep" then
-        if held then return "Stack" end
-        if item then return if item.state=="Closed" then "Pick" else nil,"Clear" end
+        if not held then
+            if item and item.state=="Closed" then return "Pick" end
+            if item and item.state=="Open" then return nil,"Clear" end
+        elseif def and heldStage=="Ready" then
+            if not item then return if held.definitionId=="Bread" then "Stack" else nil end
+            if item.state=="Open" and #item.layers<12 then
+                if def.sauce then return nil,"ApplySauce" end
+                return "Stack"
+            end
+        end
     elseif kind=="wrap" then
-        if held and not item then return "Wrap" end
-        if item and not held then return "Pick" end
+        if held and (held.state=="Closed" or held.state=="Wrapped") and not item then return "Rest" end
+        if not held and item then return "Pick",if item.state=="Closed" then "Wrap" else nil end
     elseif kind=="rest" then
         if held and not item then return "Rest" end
         if item and not held then return "Pick" end
