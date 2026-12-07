@@ -1,62 +1,199 @@
--- Local projections only. No replicated part owns an ingredient or order.
-return function(world,catalog,cooking,config)
+-- A projection of the last authoritative snapshot, never a second inventory.
+return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t)
     local folder=Instance.new("Folder")
     folder.Name="ToastDisplay"
     folder.Parent=workspace
-    local live={}
-    local function draw(state,now,selected)
-        local wanted={}
-        local function box(id,position,size,rgb)
-            local p=live[id]
-            if not p then
-                p=Instance.new("Part")
-                p.Anchored=true
-                p.CanCollide=false
-                p.CanQuery=false
-                p.CanTouch=false
-                p.Name=id
-                p.Parent=folder
-                live[id]=p
-            end
-            p.Size=size
-            p.CFrame=CFrame.new(position)
-            p.Color=Color3.fromRGB(unpack(rgb))
-            wanted[id]=true
+    local live,parts,reverse,grills={},{},{},{}
+    local room,match
+    local function badge(part,value,dy,range)
+        local gui=Instance.new("BillboardGui")
+        gui.Size=UDim2.fromOffset(106,22)
+        gui.StudsOffsetWorldSpace=Vector3.new(0,dy,0)
+        gui.MaxDistance=range
+        gui.Adornee=part
+        gui.Parent=part
+        local label=Instance.new("TextLabel")
+        label.Size=UDim2.fromScale(1,1)
+        label.BackgroundColor3=Color3.fromRGB(43,48,54)
+        label.BackgroundTransparency=.16
+        label.TextColor3=Color3.fromRGB(255,241,211)
+        label.Font=Enum.Font.GothamBold
+        label.TextSize=14
+        label.Text=value
+        label.BorderSizePixel=0
+        label.Parent=gui
+        return label
+    end
+    local customers=customerFactory(F,folder,badge)
+    local function prop(id,base,offset,scale,key)
+        local v=F.create({definitionId=id})
+        v.model:ScaleTo(scale)
+        v.model:PivotTo(base.CFrame*offset*CFrame.new(0,(base.Size.Y+v.height*scale)/2,0))
+        F.target(v.model,key)
+        v.model.Parent=folder
+        return v.model
+    end
+    local function setup(s)
+        customers.clear()
+        folder:ClearAllChildren()
+        table.clear(live)
+        table.clear(reverse)
+        table.clear(grills)
+        room=nil
+        match=nil
+        if s.phase~="Playing" then return end
+        match=s.matchId
+        room=world[s.round.difficulty]
+        parts=I.resolve(room)
+        for key,d in pairs(I.targets()) do
+            local part=parts[key]
+            reverse[part]=key
+            if d.ingredient then
+                prop(d.ingredient,part,CFrame.new(),1,key)
+            elseif d.kind=="wrap" then
+                prop("Paper",part,CFrame.new(),1,key)
+            elseif d.kind=="grill" then continue end
+            local label=d.ingredient or ({wrap="Wrap",trash="Discard",serve="Serve",rest="Rest",prep="Prep"})[d.kind]
+            local marker=badge(part,t(label),part.Size.Y/2+(d.ingredient=="SweetSauce" and 2.6 or 1.45),14)
+            marker.Parent.Parent=folder
         end
-        if state.phase=="Playing" then
-            local room=world[state.round.difficulty]
-            for _,order in ipairs(state.orders) do
-                local at=room[string.format("Customer%02d",order.slot)].Position
-                local id=order.customerId
-                box(id,at+Vector3.new(0,2,0),Vector3.new(3,4,2),
-                    selected==order.orderId and {255,145,52} or {65,144,168})
-                box(id.."head",at+Vector3.new(0,5,0),Vector3.new(2,2,2),{255,214,168})
-            end
-            for key,item in pairs(state.objects) do
-                if item.heldBy then continue end
-                local grill,slot=string.match(key,"^(Grill%u)/(.+)$")
-                local base=if grill then room[grill][slot] else room[key]
-                local top=base.Position+Vector3.new(0,base.Size.Y/2,0)
-                if grill then
-                    local def=catalog.ingredient(item.definitionId)
-                    local status=cooking.evaluate(item,now,def,config.levels[state.round.difficulty])
-                    local color=if status=="Burnt" then {57,37,34} elseif status=="Ready" then {200,108,46} else def.rgb
-                    if now-item.since<.5 then
-                        box(key.."Butter",top+Vector3.new(0,.04,0),Vector3.new(4.6,.08,4),{255,229,116})
-                    end
-                    box(key,top+Vector3.new(0,.26,0),Vector3.new(3.8,.45,3.4),color)
-                elseif item.state=="Wrapped" then
-                    box(key,top+Vector3.new(0,1,0),Vector3.new(4,2,3.8),{246,239,225})
+        reverse[room.BinOpening]="Trash"
+        reverse[room.PaperRack]="WrapStation"
+        for _,letter in ipairs({"A","B"}) do
+            local base=room["Grill"..letter]
+            grills[base.Surface]="Grill"..letter
+            grills[base.Lip]="Grill"..letter
+            prop("Butter",base.Lip,CFrame.new(-4.6,.03,0),.75,nil)
+        end
+    end
+    local function meters(v)
+        local label=badge(v.model.PrimaryPart,"",.61,11)
+        label.Parent.Size=UDim2.fromOffset(86,28)
+        label.Size=UDim2.fromOffset(86,16)
+        label.TextSize=12
+        v.label=label
+        v.bars={}
+        for i=1,2 do
+            local track=Instance.new("Frame")
+            track.Size=UDim2.fromOffset(86,5)
+            track.Position=UDim2.fromOffset(0,16+(i-1)*6)
+            track.BackgroundColor3=Color3.fromRGB(48,48,48)
+            track.BorderSizePixel=0
+            track.Parent=label.Parent
+            local bar=Instance.new("Frame")
+            bar.BorderSizePixel=0
+            bar.Parent=track
+            v.bars[i]=bar
+        end
+    end
+    local function refresh(s,time,selected)
+        if s.phase~="Playing" then
+            if room then setup(s) end
+            return
+        end
+        if match~=s.matchId then setup(s) end
+        customers.sync(s,room,time,selected)
+        local level=config.levels[s.round.difficulty]
+        local wanted={}
+        for key,item in pairs(s.objects) do
+            local id=item.itemId
+            wanted[id]=true
+            local v=live[id]
+            if not v or v.key~=key or v.state~=item.state or v.layers~=(item.layers and #item.layers) then
+                if v then v.model:Destroy() end
+                v=F.create(item)
+                v.key,v.state,v.layers=key,item.state,item.layers and #item.layers
+                v.actor=item.heldBy
+                v.side=item.side or 1
+                if v.actor then
+                    v.model:ScaleTo(v.actor==actor and .32 or .61)
                 else
-                    for i,layer in ipairs(item.layers) do
-                        box(key..i,top+Vector3.new(0,.25*i,0),Vector3.new(3.9,.24,3.5),catalog.ingredient(layer).rgb)
+                    F.target(v.model,key)
+                    local base=parts[key]
+                    v.at=base.CFrame*CFrame.new(0,(base.Size.Y+v.height)/2+.03,0)
+                    v.model:PivotTo(v.at)
+                    if item.since then
+                        meters(v)
+                        if item.side==1 and item.heat[1]+item.heat[2]==0 and time-item.since<.55 then
+                            v.melt=F.part(v.model,"MeltingButter",base.CFrame*CFrame.new(0,base.Size.Y/2+.014,0),
+                                2.6,.025,2.6,Color3.fromRGB(255,220,96))
+                        end
+                    end
+                    v.model.Parent=folder
+                end
+                live[id]=v
+            end
+            if v.melt then
+                local fade=math.clamp((time-item.since)/.55,0,1)
+                v.melt.Transparency=fade
+                if fade==1 or v.side~=item.side then v.melt:Destroy();v.melt=nil end
+            end
+            if item.side and v.side~=item.side then
+                v.side=item.side
+                v.flip=time
+            end
+            if item.heat and catalog.ingredient(item.definitionId).seconds then
+                local stage,a,b=cooking.evaluate(item,time,catalog.ingredient(item.definitionId),level)
+                F.heat(v,a,b,level)
+                if v.label then
+                    v.label.Text=t(stage).." · "..item.side
+                    for i,n in ipairs({a,b}) do
+                        local bar=v.bars[i]
+                        bar.Size=UDim2.fromScale(math.clamp(n/level.high,0,1),1)
+                        bar.BackgroundColor3=if n>level.high then Color3.fromRGB(249,78,65)
+                            elseif n>=level.low then Color3.fromRGB(99,239,141) else Color3.fromRGB(255,174,65)
                     end
                 end
             end
         end
-        for key,p in pairs(live) do
-            if not wanted[key] then p:Destroy();live[key]=nil end
+        for id,v in pairs(live) do
+            if not wanted[id] then v.model:Destroy();live[id]=nil end
         end
     end
-    return draw
+    local function animate(time)
+        if not room then return end
+        customers.animate(room,time)
+        for _,v in pairs(live) do
+            local cf=v.at
+            if v.actor==actor then
+                local cam=workspace.CurrentCamera
+                if cam then
+                    local ratio=math.min(1,cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y))
+                    cf=cam.CFrame*CFrame.new(.85*ratio,-.69,-1.94)*CFrame.Angles(.28,-.3,0)
+                end
+            elseif v.actor then
+                local player=players:GetPlayerByUserId(tonumber(v.actor))
+                local char=player and player.Character
+                local hand=char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+                if hand then cf=hand.CFrame*CFrame.new(0,-.28,-.85) end
+            elseif v.placed and not v.flip then continue end
+            if cf then
+                local angle=(v.side-1)*math.pi
+                if v.flip then
+                    local u=math.clamp((time-v.flip)/.27,0,1)
+                    angle+=(v.side==2 and -1 or 1)*math.pi*(1-u)
+                    cf=cf*CFrame.new(0,math.sin(math.pi*u)*1.35,0)
+                    if u>=1 then v.flip=nil end
+                end
+                v.model:PivotTo(cf*CFrame.Angles(angle,0,0))
+                v.placed=true
+                if not v.model.Parent then v.model.Parent=folder end
+            else v.model.Parent=nil end
+        end
+    end
+    return {refresh=refresh,animate=animate,lookup=function(hit,point)
+        local key=reverse[hit] or hit:GetAttribute("KitchenKey")
+        if room and grills[hit] and point then
+            -- Map gaps and the steel edge to the closest of the six real slots.
+            local best=math.huge
+            for i=1,6 do
+                local id=grills[hit]..string.format("/Slot%02d",i)
+                local at=parts[id].Position
+                local delta=(at.X-point.X)^2+(at.Z-point.Z)^2
+                if delta<best then best=delta;key=id end
+            end
+        end
+        if room and key and parts[key] then return key,parts[key],hit:GetAttribute("Ticket") end
+        return nil
+    end}
 end

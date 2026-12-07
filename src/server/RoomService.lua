@@ -69,7 +69,7 @@ return function(D,transport,uid,report)
         if room.match then
             if req.match~=room.matchId then return false,"Invalid" end
             if req.action=="Return" and room.match.finished() then leave(actor,now,false);return true,"" end
-            if not transport.active(actor,room.id) then return false,"Invalid" end
+            if not transport.active(actor,room.id,req.target) then return false,"TooFar" end
             return room.match.run(actor,req,now)
         end
         if req.target~=room.id then return false,"Invalid" end

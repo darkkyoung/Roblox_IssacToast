@@ -23,16 +23,17 @@ local function fakeWorld()
         end
         child.Anchored=true
         child.IsA=function(_,kind) return kind=="BasePart" end
+        child.Position={X=data[2][1],Y=data[2][2],Z=data[2][3]}
         child.Size={X=data[3][1],Y=data[3][2],Z=data[3][3]}
         child.CFrame={GetComponents=function() return unpack(data[2]) end}
     end
     return world
 end
-local function setup(deps,world)
+local function setup(deps,world,realTransport)
     local seats,errors={},{}
     local count=0
     local function uid() count+=1;return "match"..count end
-    local transport={
+    local transport=realTransport or {
         enter=function(actor,room,seat) seats[actor]={room,seat} end,
         active=function(actor,room) return seats[actor] and seats[actor][1]==room end,
         back=function(actor) seats[actor]=nil end,remove=function(actor) seats[actor]=nil end,
@@ -45,7 +46,7 @@ local function setup(deps,world)
         seq+=1
         local s=room.view(actor)
         local version=""
-        if s.versions then version=(s.versions["hand:"..actor] or 0)..":"..(s.versions[key] or 0)
+        if s.versions then version=D.Interaction.version(s.objects,s.versions,actor,key)
         elseif s.room then version=tostring(s.rooms[s.room].revision) end
         return {id=seq,action=action,match=s.matchId or "",target=key or "",order=order or "",version=version}
     end
@@ -139,10 +140,10 @@ end
 
 test("production Bootstrap, all XML markers & remotes (API doubles)",function()
     local g=setup()
-    assert(g.parts==123 and g.net.ActionRequest.Parent.Name=="ToastNet")
+    assert(g.parts==228 and g.net.ActionRequest.Parent.Name=="ToastNet")
     assert(g.net.StateSnapshot and g.net.ActionResult and g.view("1").phase=="Lobby")
 end)
-test("actual Main entry to READY, input adapter, respawn seat and shutdown via API doubles",function()
+test("actual Main entry to READY, input adapter, free respawn and shutdown via API doubles",function()
     local function signal()
         local callbacks={}
         return {Connect=function(_,fn) table.insert(callbacks,fn) end,
@@ -182,31 +183,36 @@ test("actual Main entry to READY, input adapter, respawn seat and shutdown via A
     assert(storage.ToastBoot=="READY" and #remotes==3)
     local player={UserId=12,CharacterAdded=signal()}
     players.PlayerAdded.fire(player)
-    local input=inputFactory({ActionRequest={FireServer=function(_,req) remotes[1].OnServerEvent.fire(player,req) end}},"12")
+    local input=inputFactory({ActionRequest={FireServer=function(_,req) remotes[1].OnServerEvent.fire(player,req) end}},"12",D.Interaction)
     input(snapshot,"Join","easy")
     input(snapshot,"Start","easy")
     assert(snapshot.phase=="Playing")
     local function spawn()
         local char=folder()
         char.WaitForChild=char.FindFirstChild
-        char.HumanoidRootPart={Position=setmetatable({},{__sub=function() return {Magnitude=0} end})}
+        char.HumanoidRootPart={Position=world.easy.Spawn01.Position}
         char.FindFirstChildOfClass=function() return {Health=100} end
         char.PivotTo=function(self,cf) self.pivot=cf end
         player.Character=char
         player.CharacterAdded.fire(char)
-        assert(char.HumanoidRootPart.Anchored and char.pivot==world.easy.Spawn01.CFrame)
+        assert(not char.HumanoidRootPart.Anchored and char.pivot==world.easy.Spawn01.CFrame)
     end
     spawn()
+    player.Character.HumanoidRootPart.Position=world.easy.WrapStation.Position
+    input(snapshot,"Take","IngredientBin_Bread")
+    assert(not feedback and not snapshot.objects["hand:12"])
+    player.Character.HumanoidRootPart.Position=world.easy.IngredientBin_Bread.Position
     input(snapshot,"Take","IngredientBin_Bread")
     assert(feedback and snapshot.objects["hand:12"])
     spawn()
+    player.Character.HumanoidRootPart.Position=world.easy.GrillA.Slot01.Position
     input(snapshot,"Place",slot)
     assert(feedback and snapshot.objects[slot])
     clock=180;services.RunService.Heartbeat.fire(.2)
     assert(snapshot.phase=="Finished")
     players.PlayerRemoving.fire(player)
 end)
-test("client button callbacks to room actions: solo service and lobby return (UI doubles)",function()
+test("client world callbacks to room actions: solo service and lobby return (UI doubles)",function()
     local g=setup()
     g.room.join("1",0)
     local buttons={}
@@ -249,7 +255,7 @@ test("client button callbacks to room actions: solo service and lobby return (UI
     local player=obj({PlayerGui={},UserId=1,LocaleId="en-us"})
     local storage=obj({Toast=obj(table.clone(D)),ToastNet=net})
     local services={Players={LocalPlayer=player,GetPlayerByUserId=function() return player end},
-        ReplicatedStorage=storage,RunService={Heartbeat=heartbeat}}
+        ReplicatedStorage=storage,UserInputService={TouchEnabled=false},RunService={Heartbeat=heartbeat,BindToRenderStep=function() end}}
     player.DisplayName="Demo"
     local world=obj({Lobby=obj({easy={},normal={},hard={}})})
     local function standin() return function() end end
@@ -258,17 +264,25 @@ test("client button callbacks to room actions: solo service and lobby return (UI
             if s.orders[1] then select(s.orders[1].orderId) end
         end
     end
-    local modules=obj({Widgets=W,OrderView=orders,CameraController=standin,KitchenView=standin,InputController=inputFactory})
+    local use
+    local function controller(_,_,_,inspect,perform)
+        use=function(key)
+            local target=inspect(key)
+            target.near=true
+            perform(target,false)
+        end
+        return {update=function() end}
+    end
+    local modules=obj({Widgets=W,OrderView=orders,CameraController=standin,KitchenView=function()
+        return {refresh=function() end} end,FoodModels={},CustomerView={},WorldInput=controller,InputController=inputFactory})
     local function stub() return {} end
     client({GetService=function(_,k) return services[k] end},obj({Blockout=world,GetServerTimeNow=g.now}),
-        {Parent=modules},function(v) return v end,{ScreenInsets={},ZIndexBehavior={}},{new=stub,fromScale=stub},{fromRGB=stub})
-    local grillButton
+        {Parent=modules},function(v) return v end,{ScreenInsets={},ZIndexBehavior={},RenderPriority={Camera={Value=100}}},{new=stub,fromScale=stub,fromOffset=stub},{fromRGB=stub})
     local function tap(label)
         for _,w in ipairs(buttons) do
             local p=w
             while p and p.Visible~=false do p=p.Parent end
             if not p and w.Text==label then
-                if label=="A1 +" then grillButton=w end
                 w.press()
                 heartbeat.fire(.1)
                 return
@@ -277,24 +291,18 @@ test("client button callbacks to room actions: solo service and lobby return (UI
         error("Not visible: "..label)
     end
     tap("Easy  0/4\nJoin");tap("Start")
-    local function occupied()
-        assert(grillButton and grillButton.Text=="")
-        grillButton.press()
-    end
-    for _,key in ipairs({"Bread","Egg","Ham","Cheese","Sauce","Bread"}) do
-        tap(key)
-        if key~="Cheese" and key~="Sauce" then
-            local seconds=key=="Egg" and 5 or 3
-            tap("A1 +")
-            g.wait(seconds);occupied()
-            g.wait(seconds);tap("Slot\nFlip");occupied()
-            tap("Slot\nPick")
+    for _,key in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce","Bread"}) do
+        use((key=="SweetSauce" and "SauceBin_" or "IngredientBin_")..key)
+        local seconds=D.Catalog.new().ingredient(key).seconds
+        if seconds then
+            use(slot)
+            g.wait(seconds);use(slot)
+            g.wait(seconds);use(slot)
         end
-        local stack=g.view("1").objects.PrepA
-        tap("Prep A\n"..(stack and tostring(#stack.layers) or "+"))
+        use("PrepA")
         g.wait(.5)
     end
-    tap("Prep A\nPick");tap("Wrap");tap("Wrap\nPick");tap("Serve  #1")
+    use("PrepA");use("WrapStation");use("WrapStation");use("ServeStation")
     assert(g.view("1").stats.served==1)
     g.advance(180);snapshot.fire(g.view("1"));tap("Lobby   15s")
     assert(g.view("1").phase=="Lobby")
@@ -303,9 +311,9 @@ test("boot rejects displaced grill, missing marker and wrong rotation",function(
     local w=fakeWorld()
     w.easy.GrillA.Slot01.Size.X=99
     reject(function() setup(nil,w) end)
-    w=fakeWorld();w.hard.CameraAnchor=nil
+    w=fakeWorld();w.hard.Entrance=nil
     reject(function() setup(nil,w) end)
-    w=fakeWorld();w.normal.Focus.CFrame.GetComponents=function() return 0,2,-192,0,1,0,1,0,0,0,0,1 end
+    w=fakeWorld();w.normal.Exit.CFrame.GetComponents=function() return 0,2,-192,0,1,0,1,0,0,0,0,1 end
     reject(function() setup(nil,w) end)
 end)
 test("dual membership, non-host start and locked kitchen refused",function()
@@ -564,10 +572,10 @@ end)
 test("HUD bounds for phone and desktop, KO/EN key parity",function()
     for _,size in ipairs({{320,520},{360,740},{568,250},{740,310},{1024,540},{1920,1000}}) do
         local l=D.Layout(unpack(size))
-        assert(l.x>=l.rail and l.x+l.width<=size[1] and l.y>=(l.side and 0 or 81))
-        assert(l.width/6-4>=44 and l.row-4>=44)
+        assert(l.cardX+l.cardW<=size[1] and l.cardH>=44 and l.cardY+l.cardH<size[2]/2)
+        assert(l.hintW<=size[1] and math.min(l.hintY,size[2]-108)>size[2]/2)
+        assert(l.short and l.cardX>l.stats or not l.short and l.cardY>=27)
     end
     for k in pairs(D.Strings.ko) do assert(D.Strings.en[k]) end
     for k in pairs(D.Strings.en) do assert(D.Strings.ko[k]) end
 end)
-print(total.." checks passed (Luau + boot doubles, NOT Studio)")

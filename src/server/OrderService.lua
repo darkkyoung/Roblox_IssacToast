@@ -1,5 +1,6 @@
 return function(round,catalog,customers,score,items,newId,record)
     local pending,seq,nextAt={},0,round.start
+    local receipts={}
     local function expire(order)
         order.state="Expired"
         customers.depart(order)
@@ -18,7 +19,7 @@ return function(round,catalog,customers,score,items,newId,record)
         local customer,slot=customers.arrive(key)
         local recipe=round.menuPool[(seq-1)%#round.menuPool+1]
         pending[key]={orderId=key,customerId=customer,slot=slot,recipeId=recipe,number=seq,
-            deadline=math.min(now+round.limit,round.finish),state="Pending"}
+            arrived=now,deadline=math.min(now+round.limit,round.finish),state="Pending"}
         nextAt=now+round.interval
         record("OrderCreated",{orderId=key,customerId=customer})
     end
@@ -34,6 +35,7 @@ return function(round,catalog,customers,score,items,newId,record)
         -- Single non-yielding commit. No observer runs until every owner has updated.
         items.consume(actor)
         order.state="Served"
+        receipts[tostring(order.slot)]=order.orderId
         customers.depart(order)
         pending[order.orderId]=nil
         order.scoreAwarded=score.serve(actor,recipe.baseScore,quality,(order.deadline-now)/round.limit)
@@ -46,5 +48,5 @@ return function(round,catalog,customers,score,items,newId,record)
         table.sort(out,function(a,b) return a.number<b.number end)
         return out
     end
-    return {tick=tick,serve=serve,view=view,clear=function() table.clear(pending);customers.clear() end}
+    return {tick=tick,serve=serve,view=view,receipts=function() return table.clone(receipts) end,clear=function() table.clear(receipts);table.clear(pending);customers.clear() end}
 end

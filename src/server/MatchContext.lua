@@ -18,7 +18,7 @@ return function(D,matchId,difficulty,roster,start,report)
         table.insert(queued,{kind,data})
     end
     local score=D.ScoreService(roster)
-    local items=D.ItemService(router,catalog,D.CookingRules,D.AssemblyRules,config.levels[difficulty],score,newId,record)
+    local items=D.ItemService(router,catalog,D.CookingRules,D.AssemblyRules,config.levels[difficulty],score,newId,record,D.Interaction.version)
     local customers=D.CustomerService(matchId,newId)
     local orders=D.OrderService(round,catalog,customers,score,items,newId,record)
     router.register("Serve",function(req) return req.order~="" end,orders.serve)
@@ -58,7 +58,7 @@ return function(D,matchId,difficulty,roster,start,report)
     end
     local function snapshot()
         local objects,versions=items.view()
-        return {matchId=matchId,phase=phase,round=round,revision=revision,orders=orders.view(),
+        return {matchId=matchId,phase=phase,round=round,revision=revision,orders=orders.view(),servedAt=orders.receipts(),
             objects=objects,versions=versions,stats=score.view(),leaver=leaver}
     end
     local function leave(actor,now)

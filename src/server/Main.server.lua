@@ -16,7 +16,7 @@ local function boot()
     stage="geometry & rooms"
     local world=assert(workspace:FindFirstChild("Blockout"),"Missing Blockout")
     local peers,last={},{}
-    local transport=D.LocalTransport(world,peers)
+    local transport=D.LocalTransport(world,peers,D.Interaction)
     local rooms,net,count=D.Bootstrap(D,world,storage,Instance.new,transport,
         function() return http:GenerateGUID(false) end,warn)
     stage="handlers"

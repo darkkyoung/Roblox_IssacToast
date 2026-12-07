@@ -1,9 +1,9 @@
--- Coordinates relative to the CoreUISafeInsets root. Short landscape docks orders at left.
+-- Use a single top row on short screens; keep the center and both thumb zones free.
 return function(w,h)
-    local side=h<361 and w>=490
-    local rail=if side then math.clamp(math.floor(w*.24),132,224) else 0
-    local width=math.min(760,w-rail-8)
-    local row=math.clamp(math.floor((h-(side and 44 or 121))/4),36,56)
-    local height=row*4+40
-    return {side=side,rail=rail,row=row,width=width,x=rail+(w-rail-width)/2,y=h-height,height=height}
+    local short=h<390 and w>=480
+    local stats=if short then math.min(210,w*.36) else math.min(390,w-8)
+    local cardX=if short then stats+8 else 4
+    return {stats=stats,short=short,cardX=cardX,cardY=if short then 1 else 30,
+        cardW=w-cardX-4,cardH=48,hintW=math.min(420,w-16),
+        hintY=math.max(if short then 54 else 80,h*.5+16),auxY=h-54}
 end

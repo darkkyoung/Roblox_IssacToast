@@ -1,8 +1,7 @@
 {
   "lobbySpawn":[0,0.25,12], "gateX":[-22,0,22], "gateZ":-12,
   "kitchens":{"easy":[-120,0,-190],"normal":[0,0,-190],"hard":[120,0,-190]},
-  "camera":[0,35,27], "focus":[0,2,-2],
-  "grills":{"GrillA":-10,"GrillB":10}, "slotSpacing":[5.6,5],
+  "grills":{"GrillA":-8.5,"GrillB":8.5}, "slotSpacing":[3.5,3.1],
   "bins":["Bread","CornEgg","Ham","Cheddar","SweetSauce"],
-  "stations":{"PrepA":[-2,12],"PrepB":[4,12],"WrapStation":[11,12],"Trash":[18,12],"ServeStation":[0,-12]}
+  "stations":{"PrepA":[-11,10.5],"PrepB":[11,10.5],"WrapStation":[19,0],"Trash":[-19,0],"ServeStation":[0,-10],"RestA":[-16,10.5],"RestB":[16,10.5]}
 }

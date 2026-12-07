@@ -1,5 +1,9 @@
 # 기술 아키텍처 v0.2
 
+### Phase 1-A 실행 경로
+
+WorldInput이 실제 카메라 광선으로 대상을 찾고 Interaction이 작업 키와 상황별 명령을 결정한다. InputController는 ID와 버전만 전달한다. LocalTransport는 입장·리스폰·복귀 때만 이동시키고, 서버가 가진 방과 고정된 24개 대상의 위치로 접근 거리를 검사한다. RoomService → MatchContext → ActionRouter → ItemService/OrderService가 처리한다. 손과 대상의 점유 버전 및 각 아이템 revision을 모두 비교한다. 제출은 활성 주문 ID를 기준으로 하고 슬롯별 마지막 수령 ID를 뷰에 제공한다. KitchenView는 매치 스냅숏에서 표시물을 재구성한다. NPC·포장품·뒤집기 보간은 로컬 표현이며 소유권과 점수에는 영향을 주지 않는다. 기존 P1 고정 시점 빌드는 비교용이다.
+
 ## 1. 전략
 Roblox Studio + Luau + Rojo + GitHub. **모든 플레이는 처음부터 1~4인 멀티 구조**. 실제 서버 이동을 먼저 구현해서 Studio에서 조리 검증을 막지 않도록, 초기 개발 Place에서는 공용 로비와 격리된 테스트 주방을 같은 서버에 둔다. 출시 후보는 같은 Experience 내 Lobby Place와 Game Place로 분리, 방마다 예약 서버를 사용하는 방향. 이 두 방식은 MatchTransport 인터페이스를 공유한다.
 

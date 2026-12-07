@@ -23,6 +23,7 @@ return function(catalog)
         local name=(id=="SweetSauce" and "SauceBin_" or "IngredientBin_")..id
         register(name,"bin",{Take=true},{name},id)
     end
+    for _,id in ipairs({"RestA","RestB"}) do register(id,"rest",{Rest=true,Pick=true},{id}) end
     register("WrapStation","wrap",{Wrap=true,Pick=true},{"WrapStation"})
     register("ServeStation","serve",{Serve=true},{"ServeStation"})
     register("Trash","trash",{Discard=true},{"Trash"})

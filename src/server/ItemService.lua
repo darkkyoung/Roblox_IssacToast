@@ -1,5 +1,5 @@
 -- Each live object has exactly one location. Only this service changes occupancy.
-return function(router,catalog,cooking,assembly,level,score,newId,record)
+return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
     local objects,versions={},{}
     local function hand(actor) return "hand:"..actor end
     local function put(where,item,actor)
@@ -18,7 +18,7 @@ return function(router,catalog,cooking,assembly,level,score,newId,record)
         record("ItemMoved",{itemId=item.itemId,locationRef=to})
     end
     local function version(actor,key)
-        return (versions[hand(actor)] or 0)..":"..(versions[key] or 0)
+        return stamp(objects,versions,actor,key)
     end
     local function register(id,fn)
         router.register(id,function(req) return req.order=="" end,fn)
@@ -30,6 +30,12 @@ return function(router,catalog,cooking,assembly,level,score,newId,record)
         put(key,item,actor)
         record("ItemMoved",{itemId=item.itemId,locationRef=key})
         return true,"Taken"
+    end)
+    register("Rest",function(actor,req)
+        if objects[req.target] then return false,"Busy" end
+        if not objects[hand(actor)] then return false,"Empty" end
+        move(hand(actor),req.target)
+        return true,"Placed"
     end)
     register("Place",function(actor,req,now)
         local item=objects[hand(actor)]

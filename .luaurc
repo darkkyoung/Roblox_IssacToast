@@ -1,1 +1,1 @@
-{"languageMode":"nonstrict","globals":["game","workspace","script","task","warn","Instance","Enum","Color3","CFrame","Vector3","Vector2","UDim","UDim2","Random"]}
+{"languageMode":"nonstrict","globals":["game","workspace","script","task","warn","Instance","Enum","Color3","CFrame","Vector3","Vector2","UDim","UDim2","Random","RaycastParams"]}

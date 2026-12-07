@@ -17,7 +17,12 @@ return function(D,world,storage,create,transport,uid,report)
     end
     local stations=D.StationRegistry(D.Catalog.new())
     for _,room in ipairs(D.Config.rooms) do
-        for key in pairs(stations.all()) do assert(D.Markers[room.."/"..key],"Missing station "..key) end
+        local parts=D.Interaction.resolve(world[room])
+        for key in pairs(stations.all()) do assert(parts[key] and D.Markers[room.."/"..key],"Missing station "..key) end
+        for key,entry in pairs(D.Interaction.targets()) do
+            local station=stations.get(key)
+            assert(station and entry.kind==station.type and entry.ingredient==station.ingredient,"Target mismatch "..key)
+        end
     end
     local rooms=D.RoomService(D,transport,uid,report)
     local net=create("Folder")

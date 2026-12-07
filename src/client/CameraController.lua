@@ -1,48 +1,22 @@
-return function(player,world)
-    local current,oldFov,controls
-    task.spawn(function()
-        local scripts=player:WaitForChild("PlayerScripts",10)
-        local module=scripts and scripts:WaitForChild("PlayerModule",10)
-        if module then
-            local ok,value=pcall(function() return require(module):GetControls() end)
-            if ok then
-                controls=value
-                if current then controls:Disable() end
-            end
-        end
-    end)
-    local function update(room,layout,height)
+-- Roblox PlayerModule owns mouse look, touch drag, jump, walking and respawn.
+return function(player)
+    local previous
+    return function(playing)
         local camera=workspace.CurrentCamera
         if not camera then return end
-        if room then
-            if not current then
-                oldFov=camera.FieldOfView
-                if controls then controls:Disable() end
-            end
-            current=room
-            local kitchen=world[room]
-            local target=kitchen.Focus.Position
-            local delta=kitchen.CameraAnchor.Position-target
-            local aspect=camera.ViewportSize.X/math.max(1,camera.ViewportSize.Y)
-            camera.CameraType=Enum.CameraType.Scriptable
-            camera.FieldOfView=57
-            -- Keep the griddles in the clear region between tickets and the controls.
-            local scale=math.max(1,1.18/aspect)
-            local base=CFrame.lookAt(target+delta*scale,target)
-            if not layout.side and layout.y>180 then
-                local offset=math.clamp((height-81-layout.y)/height,0,.45)
-                base=base*CFrame.Angles(-math.atan(offset*math.tan(math.rad(28.5))),0,0)
-            end
-            camera.CFrame=base
-            camera.Focus=CFrame.new(target)
-        elseif current then
-            current=nil
-            if controls then controls:Enable() end
+        if playing and not previous then
+            previous={mode=player.CameraMode,fov=camera.FieldOfView}
+            camera.CameraType=Enum.CameraType.Custom
+            player.CameraMode=Enum.CameraMode.LockFirstPerson
+            camera.FieldOfView=78
             local human=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
             if human then camera.CameraSubject=human end
-            camera.CameraType=Enum.CameraType.Custom
-            camera.FieldOfView=oldFov or 70
+            -- Face the two griddles once, then leave look input entirely to Roblox.
+            camera.CFrame=CFrame.new(camera.CFrame.Position)*CFrame.Angles(math.rad(-18),0,0)
+        elseif not playing and previous then
+            player.CameraMode=previous.mode
+            camera.FieldOfView=previous.fov
+            previous=nil
         end
     end
-    return update
 end

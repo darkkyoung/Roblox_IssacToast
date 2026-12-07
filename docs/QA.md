@@ -1,5 +1,7 @@
 # QA / 출시 승인 기준
 
+현재 Phase 1-A는 [3D 조리 실기 절차](STUDIO_PHASE_1A.md)와 [자동 검사 결과](PHASE_1A_REPORT.md)를 사용한다. 아래 Phase 1 링크는 이전 빌드 기준선이다.
+
 아래는 전체 단계 승인 목록입니다. Phase 1 자동 검사 결과는 [별도 보고서](PHASE_1_REPORT.md), 실제 실행은 [검수 절차](STUDIO_PHASE_1.md)를 따릅니다. Studio 확인 전에는 체크하지 않습니다. 코드 작성, Luau 정적 검사, 규칙 테스트, 빌드 직렬화, Roblox Studio 실제 실행, 실제 게시 환경을 별도 판정한다.
 
 ## Gate A — 빌드/부팅 (P0)

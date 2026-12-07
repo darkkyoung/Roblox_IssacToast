@@ -1,10 +1,10 @@
-return function(net,actor)
+return function(net,actor,interaction)
     local serial=0
     return function(state,action,target,order)
         serial+=1
         local version=""
         if state and state.versions then
-            version=(state.versions["hand:"..actor] or 0)..":"..(state.versions[target] or 0)
+            version=interaction.version(state.objects,state.versions,actor,target)
         elseif state and state.room then
             version=tostring(state.rooms[state.room].revision)
         end

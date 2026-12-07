@@ -10,6 +10,7 @@ def part(name, pos, size, rgb, ghost=False, spawn=False, label=None):
     props = dict(CFrame=[*pos,*identity], Size=list(size), Color=[x/255 for x in rgb],
                  Anchored=True, CanCollide=not ghost, Transparency=1 if ghost else 0,
                  Material='SmoothPlastic', TopSurface='Smooth', BottomSurface='Smooth')
+    if ghost: props.update(CanQuery=False, CanTouch=False)
     if spawn:
         props.update(Neutral=True, Enabled=True, Duration=0)
     node = dict(Name=name, ClassName='SpawnLocation' if spawn else 'Part', Properties=props)
@@ -35,28 +36,60 @@ def layout():
         lobby[-1]['Properties']['Transparency']=1
     world=[group('Lobby',lobby)]
     for key,(ox,oy,oz) in cfg['kitchens'].items():
-        def box(name,p,sz=(.4,.4,.4),color=(32,44,61),ghost=True):
-            return part(name,[ox+p[0],oy+p[1],oz+p[2]],sz,color,ghost)
-        room=[box('Floor',[0,-1,0],[50,2,38],[223,198,159],False),
-              box('CameraAnchor',cfg['camera']),box('Focus',cfg['focus'])]
-        for i in range(4):
-            room.append(box(f'Spawn{i+1:02}',[-12+8*i,3,5]))
+        cream,orange,steel,ink=(251,232,192),(233,103,46),(170,185,191),(44,51,60)
+        room=[]
+        def box(name,x,y,z,w,h,d,color=cream,label=None,ghost=False):
+            return part(name,[ox+x,oy+y,oz+z],[w,h,d],color,ghost,label=label)
+        def mark(name,x,y,z):
+            room.append(box(name,x,y,z,.3,.3,.3,ghost=True))
+        room.extend([
+            box('Floor',0,-1,-3,44,2,36,(224,207,181)),
+            box('Ceiling',0,14,-3,44,.6,36),
+            box('RearWall',0,7,14.7,44,14,.6),box('Street',0,7,-20.7,44,14,.6,(109,164,180)),
+            box('Waiting',0,.02,-15.8,43,.04,9.2,(188,146,106)),
+            box('Door',-17,4,-20.25,6,8,.25,ink,'IN  /  입구'),
+            box('ExitDoor',17,4,-20.25,6,8,.25,ink,'OUT  /  출구'),
+            box('Fascia',0,9,-11.5,43,2,.4,orange,'TOAST RUSH   /   주문 · 픽업'),
+            box('Till',-18,2,-10,4,4,3,ink,'ORDER'),
+            box('PassEnd',18,2,-10,4,4,3,ink,'PICK UP')])
+        mark('Entrance',-17,.05,-19)
+        mark('Exit',17,.05,-19)
+        for side in (-1,1):
+            boxid='West' if side<0 else 'East'
+            room.append(box(boxid+'Wall',side*21.7,7,-3,.6,14,36))
+            room.append(box(boxid+'Stripe',side*21.32,4,-3,.15,.65,36,orange))
+            for j,z in enumerate((-12,1,10)):
+                light=box(f'{boxid}Lamp{j}',side*9,13.4,z,11,.3,1.2,(255,248,219))
+                light['Properties']['Material']='Neon'
+                light['Children']=[dict(ClassName='PointLight',Name='Light',Properties=dict(
+                    Range=19,Brightness=.68,Color=[1,.94,.83],Shadows=False))]
+                room.append(light)
+        for i,x in enumerate((-11,-5,5,11)):
+            mark(f'Spawn{i+1:02}',x,3.3,6)
         for i in range(6):
-            room.append(box(f'Customer{i+1:02}',[-15+6*i,0,-16]))
+            mark(f'Customer{i+1:02}',-12.5+5*i,.05,-13)
         for grill,x in cfg['grills'].items():
-            slots=[box('Surface',[x,1.5,-3],[18,3,11],[53,63,74],False)]
+            slots=[box('Surface',x,1.17,0,10.9,2.34,6.5,ink,grill[-1])]
             for i in range(6):
                 dx,dz=cfg['slotSpacing']
-                slots.append(box(f'Slot{i+1:02}',[x+(i%3-1)*dx,3.08,-3+(i//3-.5)*dz],
-                                 [5,.16,4.4],[92,103,112],False))
+                slots.append(box(f'Slot{i+1:02}',x+(i%3-1)*dx,2.43,(i//3-.5)*dz,
+                                 3.4,.18,3,(84,96,108)))
+            slots.append(box('Lip',x,2.55,-3.21,10.9,.46,.14,steel))
             room.append(group(grill,slots))
         for i,id_ in enumerate(cfg['bins']):
-            room.append(box(('SauceBin_' if id_=='SweetSauce' else 'IngredientBin_')+id_,
-                            [-21+3.75*i,1.5,12],[3.4,3,5],
-                            [(237,178,107),(255,220,81),(224,112,104),(243,145,36),(241,197,128)][i],False))
-        for id_,(x,z) in cfg['stations'].items():
-            room.append(box(id_,[x,1.5,z],[34 if id_=='ServeStation' else 5.5,3,5],
-                            {'WrapStation':[116,178,177],'Trash':[104,98,99],'ServeStation':[208,112,66]}.get(id_,[255,239,198]),False))
+            x=-6.8+3.4*i
+            name=('SauceBin_' if id_=='SweetSauce' else 'IngredientBin_')+id_
+            room.append(box(name,x,1.28,10.5,3.32,2.56,3.8,steel))
+            for sign in (-1,1):
+                room.append(box(name+'Rim'+str(sign),x+sign*1.59,2.69,10.5,.12,.26,3.8,ink))
+        sizes={'ServeStation':(32,3,3),'WrapStation':(4,2.6,6),'Trash':(3.2,2.8,3.2)}
+        colors={'WrapStation':(66,157,155),'Trash':(171,61,48),'ServeStation':orange,
+                'RestA':steel,'RestB':steel}
+        for name,(x,z) in cfg['stations'].items():
+            w,h,d=sizes.get(name,(4.6,2.55,4.3))
+            room.append(box(name,x,h/2,z,w,h,d,colors.get(name,(217,161,85))))
+        room.append(box('BinOpening',-19,2.81,0,2.7,.04,2.7,ink))
+        room.append(box('PaperRack',20.65,1.7,0,.45,3.4,5.8,ink))
         world.append(group(key,room))
     return dict(ClassName='Model',Children=world)
 
