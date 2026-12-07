@@ -1,0 +1,92 @@
+# 기술 아키텍처 v0.1
+
+## 1. 전략
+Roblox Studio + Luau + Rojo + GitHub. **모든 플레이는 처음부터 1~4인 멀티 구조**. 실제 서버 이동을 먼저 구현해서 Studio에서 조리 검증을 막지 않도록, 초기 개발 Place에서는 공용 로비와 격리된 테스트 주방을 같은 서버에 둔다. 출시 후보는 같은 Experience 내 Lobby Place와 Game Place로 분리, 방마다 예약 서버를 사용하는 방향. 이 두 방식은 MatchTransport 인터페이스를 공유한다.
+
+```mermaid
+flowchart LR
+ L[Lobby Place] --> R[RoomService]
+ R --> T[MatchTransport]
+ T --> S[Reserved Game Server]
+ S --> K[Round / Kitchen / Order]
+ K --> V[Server Validation / Score]
+ V --> D[RecordStore]
+ V --> L
+```
+실제 TeleportService 이동은 Studio 로컬 테스트로 검증할 수 없으므로 별도 비공개 게시 환경에서 확인. 공개 Place ID는 아직 미정. Studio에서 API 접근이 없어도 같은 Place 어댑터로 전체 조리 테스트 가능. 테스트 방은 별도 sessionId, geometry/slot registry를 가져 다른 방 상태와 섞이지 않는다.
+
+## 2. 제안 디렉터리
+```
+src/
+  shared/
+    Config.lua             -- 개발/라이브, 난이도
+    Ingredients.lua
+    Recipes.lua
+    Types.lua
+    CookingRules.lua      -- 순수 조리/판정
+    AssemblyRules.lua
+    ScoreRules.lua
+    Strings.lua           -- ko/en
+  lobby/server/
+    Main.server.lua
+    RoomService.lua
+    MatchTransport.lua
+    SessionTicketStore.lua
+  lobby/client/
+    Main.client.lua
+    LobbyController.lua
+  game/server/
+    Main.server.lua
+    MatchService.lua
+    KitchenService.lua
+    IngredientService.lua
+    OrderService.lua
+    AssemblyService.lua
+    ScoreService.lua
+    RecordStore.lua
+  game/client/
+    Main.client.lua
+    CameraController.lua
+    InputController.lua
+    KitchenView.lua
+    OrderView.lua
+    ResultView.lua
+  studio/                 -- 단일 Place용 조립/테스트 어댑터
+assets/                   -- 자체 모델 및 manifest (큰 원본은 별도 관리)
+config/                   -- 월드 좌표, 슬롯/밸런스
+tests/                    -- Luau 규칙 테스트 및 통합 모의 테스트
+scripts/                  -- 월드 생성/빌드/검증
+build/                    -- 개발 빌드 또는 릴리스 산출물
+docs/
+work/
+```
+로비/게임/통합용 Rojo project 파일 분리. 같은 Place에서 서버 진입점 중복 로드 금지; 각 런타임 하나의 bootstrap. Bootstrap은 필수 객체를 확인하고 READY/FAIL 및 원인 출력. 아직 디렉터리/코드는 제안이며 이 문서 커밋에서 구현하지 않는다.
+
+## 3. 상태 모델
+| 상태 | 전이/소유 |
+|---|---|
+| Room | Waiting → Countdown → Starting → InGame/Closed; 취소/이탈 시 복구. Lobby 서버 권위. |
+| Match | Preparing → Playing → Finished → Returning → Closed; matchId, roster, difficulty, start/end timestamp, revision |
+| Ingredient | supply에서 생성 → held(한 플레이어) → grill(slot)/assembly(slot) → consumed/trash; sideHeat[2], facingSide, lastHeatAt, itemId, revision |
+| GrillSlot | Empty / Occupied(itemId); 슬롯과 재료 위치가 일대일 |
+| Sandwich | open → closed → wrapped → served 또는 discarded; sandwichId, 재료 목록, owner/slot, revision |
+| Order | Pending → Served / Expired; orderId, recipeId, deadline, scoreAwarded |
+| Player | roomId 또는 matchId 하나; heldItemId 최대 1; disconnect 시 held 회수/폐기 |
+
+서버는 각 상태의 단일 진실 원천이다. 상태 변경은 yield 없는 순수 메모리 트랜잭션으로 검사 후 적용; 외부 저장은 별도 비동기 처리. 고유 UUID, action requestId와 revision으로 반복/오래된 입력을 처리. 인벤토리나 거래 경제는 첫 버전 제외.
+
+## 4. 멀티 동기화
+클라이언트는 클릭/터치 의도를 보냄: JoinRoom, LeaveRoom, StartRoom, TakeIngredient, PickUp, PlaceOnGrill, Flip, MoveToAssembly, AddSauce, CloseSandwich, Wrap, ServeOrder, Discard, ReturnLobby. 서버는 Player 인자로 참가자 신원을 확인하고 matchId/roomId/phase, 대상 슬롯, 캐릭터/시설 근접 또는 활성 조리 뷰 권한, 입력 타입/빈도, 재료 소유와 조리 상태를 검증. 클라이언트의 점수/가격/익힘 시간/타 플레이어 ID를 신뢰하지 않는다. 동일 재료 집기와 동일 슬롯 배치 경쟁은 첫 승인만 성공; 실패 클라이언트에 authoritative snapshot/delta 반환. 재료/슬롯/주문은 서버 ID로 참조. 모든 참가자가 동일한 주문 및 점수 이벤트를 받음; 로컬 드래그 ghost는 결과 확정 후 정리. 움직이는 자유 물리 오브젝트 대신 anchored visual + 슬롯 좌표를 기본으로 한다.
+네트워크: RemoteEvent 기반 ActionRequest / ActionResult / StateSnapshot / StateDelta. 요청 단위 rate limiting; 스냅샷은 최초/재동기화, delta는 변경 시. 조리 게이지는 서버 기준 시각과 마지막 heat 상태로 로컬 보간, 매 프레임 remote 전송 금지. 타이머 및 제출은 서버가 최종 확정.
+
+## 5. 예약 서버 / 로비 복귀
+출발 시 서버가 matchId와 참가자 목록·난이도·만료 시간을 서버 측 MemoryStore 기록으로 보관(짧은 TTL). TeleportAsync 및 TeleportOptions 예약 서버 기능 사용; TeleportData의 matchId는 조회 힌트일 뿐 인증 자료가 아님. 게임 서버에서 ticket/roster/만료/매치 상태를 검증하고 최대 4명 허용. 예약 서버 접근 정보는 클라이언트로 보내지 않는다. 로비의 모든 참가자를 한 번에 이동 요청; 실패 또는 부분 실패 시 같은 매치로 제한 재시도, 준비 타임아웃 후 시작/취소 정책 명시(기본: 20초 기다린 후 도착 인원으로 비랭크 진행, 0명은 종료). 서버에서 정한 difficulty만 사용. 결과 후 로비 Place로 복귀; 복귀 실패 시 결과 화면에서 재시도. LocalTransport로 Studio에서 동일 룸/매치 계약 테스트. 글로벌 서버 간 매칭은 MVP 제외.
+
+## 6. 기록 / 실패 처리
+세션 결과는 서버 확정. DataStore에 영속 최고점만 저장할 때 키는 UserId + schema/difficulty/partySize, UpdateAsync로 max(old,new). 이탈/디버그/비랭크 제외. 별도 랭킹이 필요하면 후속 OrderedDataStore. 저장 실패는 사용자에게 표시, 제한 재시도; 실제로 저장하지 않았는데 저장 완료라고 표시하지 않는다. Studio 기본 메모리 모드, 라이브와 분리된 테스트 namespace. API 예산 고려. 비밀/토큰/Place ID 미정값을 하드코딩하지 않는다.
+PlayerRemoving: 대기방 제거, 주방 held 잠금 해제 및 아이템 원위치/폐기; 남은 플레이어는 계속, 이탈 라운드는 비랭크. 전원 이탈 시 타이머/모델/이벤트 정리. 라운드 종료 시 미완성 조리 중지, 추가 제출 거부, 결과 단 한 번 확정.
+
+## 7. 참고 및 필수 안전장치
+- Roblox 공식 [Teleport](https://create.roblox.com/docs/projects/teleport), [서버-클라이언트 검증](https://create.roblox.com/docs/scripting/security/client-server-boundary), [Studio 테스트 모드](https://create.roblox.com/docs/studio/testing-modes).
+- Rojo [CFrame 속성](https://rojo.space/docs/v7/properties/#cframe): 파일에 배치되는 Part는 12성분 CFrame으로 직렬화하고 Position 단독 저장 금지. 이전 낚시 프로젝트에서 좌표 불일치로 서버 초기화가 실패한 유형을 회귀 테스트에 포함.
+- API 버전 및 도구 호환성은 구현 시작 시 확인하고 버전을 고정한다. Roblox Studio 엔진 실제 성공과 Luau/빌드 PASS를 구분한다.
