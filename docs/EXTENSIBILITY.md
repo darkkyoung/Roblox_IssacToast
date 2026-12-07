@@ -77,3 +77,11 @@ Catalog/registry에 명시적 등록, 중복 ID/누락 참조 검사. modeId, ru
 기존 1~4인 조리 구현 + 매치별 MatchContext + 고객/주문 연결 + 공통 ID/위치 + 등록형 action/시설 + 최소 커밋 후 이벤트 + classic 모드/빈 사건 등록소.
 테스트 전용 incident subscriber가 OrderServed 뒤 알림 한 번만 발생하는 예제로 확장 계약을 검증한다. 실패/중복 제출 알림 없음, 두 매치 격리, 구독 오류 격리 및 종료 해제, 기능 OFF 시 기존 결과 동일. 테스트 fixture는 라이브에서 등록 금지.
 새 레시피와 테스트 사건 등록 시 기존 CookingRules/AssemblyRules/Order 판정을 수정하지 않아야 한다. 실제 절도/음료/진상/보스/시설 고장 콘텐츠는 이번 단계에 구현하지 않는다. 실제 Studio 조리와 1~4인 QA 우선. 새 모듈 등록 방법을 문서화한다.
+
+## 8. Phase 1 구현의 등록 방법
+
+1. 기존 재료로 메뉴를 추가하려면 shared/Catalog.new의 register에 고유 recipeId, 수량표, 기본 점수를 등록하고 Config.menuPool과 Strings의 양 언어에 ID를 넣습니다. 기본 빵 2장 규칙을 유지합니다. 다른 조리 방식은 별도 설계가 필요합니다.
+2. 새 시설은 config/map.json 및 scripts/world.py에 안정 marker를 정의하고 StationRegistry에 시설 유형, action capability, slot 경로를 등록합니다. ActionRouter.register(id, validator, handler)에 검증과 동기 처리기를 주입합니다. validateLinks가 미등록 명령을 거부합니다. 클라이언트는 InputController를 통해서만 요청하며 서버가 정한 사용자·match·좌석 검사를 통과해야 합니다.
+3. 테스트에서만 D의 얕은 복사본에 install(catalog, stations, router, incidents)을 주입합니다. IncidentRegistry.register(id, function(subscribe) ... end)에서 subscribe("OrderServed", observer)로 등록하고 복사한 Config.enabledIncidentIds에 id를 넣습니다. 테스트 예시는 tests/spec.luau의 test-only incident 항목입니다. 실제 Main은 install이나 fixture를 싣지 않고 classic의 활성 목록도 비어 있습니다.
+4. 관찰자는 커밋이 끝난 뒤 동결된 이벤트의 ID만 받습니다. yield/오류를 격리하며 콜백 도중 재진입을 막습니다. subscribe의 반환 함수로 해제하거나 종료 시 일괄 해제합니다. 영속 저장이나 외부 I/O를 콜백 안에 넣지 않습니다. 별도 서버 NPC 입력 경로는 아직 없고 클라이언트 신원 필드는 거부합니다.
+5. scripts/check.py로 전체 회귀를 실행하세요. 신규 레시피·시설·액션·구독의 정상/거부, 서로 다른 매치와 종료 정리, 기능 OFF 결과까지 확인합니다.

@@ -1,0 +1,50 @@
+return function(round,catalog,customers,score,items,newId,record)
+    local pending,seq,nextAt={},0,round.start
+    local function expire(order)
+        order.state="Expired"
+        customers.depart(order)
+        pending[order.orderId]=nil
+        score.fail("expired")
+        record("OrderExpired",{orderId=order.orderId,customerId=order.customerId})
+    end
+    local function tick(now)
+        local count=0
+        for _,order in pairs(pending) do
+            if now>=order.deadline then expire(order) else count+=1 end
+        end
+        if now>=round.finish or count>=round.cap or (now<nextAt and count>0) then return end
+        seq+=1
+        local key=newId("o")
+        local customer,slot=customers.arrive(key)
+        local recipe=round.menuPool[(seq-1)%#round.menuPool+1]
+        pending[key]={orderId=key,customerId=customer,slot=slot,recipeId=recipe,number=seq,
+            deadline=math.min(now+round.limit,round.finish),state="Pending"}
+        nextAt=now+round.interval
+        record("OrderCreated",{orderId=key,customerId=customer})
+    end
+    local function serve(actor,request,now)
+        local order=pending[request.order]
+        if not order or now>=order.deadline or order.state~="Pending" then return false,"Expired" end
+        local recipe=catalog.recipe(order.recipeId)
+        local valid,quality,id=items.check(actor,recipe,now)
+        if not valid then
+            if id then score.fail("wrong");record("OrderRejected",{orderId=order.orderId,itemId=id}) end
+            return false,if id then "Wrong" else "NeedWrap"
+        end
+        -- Single non-yielding commit. No observer runs until every owner has updated.
+        items.consume(actor)
+        order.state="Served"
+        customers.depart(order)
+        pending[order.orderId]=nil
+        order.scoreAwarded=score.serve(actor,recipe.baseScore,quality,(order.deadline-now)/round.limit)
+        record("OrderServed",{orderId=order.orderId,customerId=order.customerId,itemId=id})
+        return true,"Served"
+    end
+    local function view()
+        local out={}
+        for _,order in pairs(pending) do table.insert(out,table.clone(order)) end
+        table.sort(out,function(a,b) return a.number<b.number end)
+        return out
+    end
+    return {tick=tick,serve=serve,view=view,clear=function() table.clear(pending);customers.clear() end}
+end

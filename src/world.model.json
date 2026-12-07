@@ -1,0 +1,4622 @@
+{
+  "ClassName": "Model",
+  "Children": [
+    {
+      "Name": "Lobby",
+      "ClassName": "Model",
+      "Children": [
+        {
+          "Name": "Floor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              -1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              88,
+              2,
+              64
+            ],
+            "Color": [
+              0.9725490196078431,
+              0.8549019607843137,
+              0.6431372549019608
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn",
+          "ClassName": "SpawnLocation",
+          "Properties": {
+            "CFrame": [
+              0,
+              0.25,
+              12,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              7,
+              0.5,
+              5
+            ],
+            "Color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth",
+            "Neutral": true,
+            "Enabled": true,
+            "Duration": 0
+          }
+        },
+        {
+          "Name": "easy",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -22,
+              0.1,
+              -12,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              18,
+              0.2,
+              13
+            ],
+            "Color": [
+              0.3215686274509804,
+              0.7568627450980392,
+              0.5490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "easySign",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -22,
+              4,
+              -18,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              18,
+              4,
+              0.4
+            ],
+            "Color": [
+              0.16470588235294117,
+              0.20784313725490197,
+              0.27058823529411763
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "쉬움  /  EASY"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "normal",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              0.1,
+              -12,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              18,
+              0.2,
+              13
+            ],
+            "Color": [
+              0.9803921568627451,
+              0.7294117647058823,
+              0.2549019607843137
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "normalSign",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              4,
+              -18,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              18,
+              4,
+              0.4
+            ],
+            "Color": [
+              0.16470588235294117,
+              0.20784313725490197,
+              0.27058823529411763
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "보통  /  NORMAL"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "hard",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              22,
+              0.1,
+              -12,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              18,
+              0.2,
+              13
+            ],
+            "Color": [
+              0.9098039215686274,
+              0.38823529411764707,
+              0.28627450980392155
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "hardSign",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              22,
+              4,
+              -18,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              18,
+              4,
+              0.4
+            ],
+            "Color": [
+              0.16470588235294117,
+              0.20784313725490197,
+              0.27058823529411763
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "어려움  /  HARD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "Rail0",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              44,
+              6,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              1,
+              12,
+              64
+            ],
+            "Color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Rail1",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -44,
+              6,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              1,
+              12,
+              64
+            ],
+            "Color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Rail2",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              6,
+              32,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              88,
+              12,
+              1
+            ],
+            "Color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Rail3",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              6,
+              -32,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              88,
+              12,
+              1
+            ],
+            "Color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "easy",
+      "ClassName": "Model",
+      "Children": [
+        {
+          "Name": "Floor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -120,
+              -1,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              50,
+              2,
+              38
+            ],
+            "Color": [
+              0.8745098039215686,
+              0.7764705882352941,
+              0.6235294117647059
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "CameraAnchor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -120,
+              35,
+              -163,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Focus",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -120,
+              2,
+              -192,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn01",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -132,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn02",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -124,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn03",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -116,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn04",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -108,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer01",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -135,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer02",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -129,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer03",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -123,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer04",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -117,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer05",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -111,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer06",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -105,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "GrillA",
+          "ClassName": "Model",
+          "Children": [
+            {
+              "Name": "Surface",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -130,
+                  1.5,
+                  -193,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  18,
+                  3,
+                  11
+                ],
+                "Color": [
+                  0.20784313725490197,
+                  0.24705882352941178,
+                  0.2901960784313726
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot01",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -135.6,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot02",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -130.0,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot03",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -124.4,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot04",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -135.6,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot05",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -130.0,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot06",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -124.4,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            }
+          ]
+        },
+        {
+          "Name": "GrillB",
+          "ClassName": "Model",
+          "Children": [
+            {
+              "Name": "Surface",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -110,
+                  1.5,
+                  -193,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  18,
+                  3,
+                  11
+                ],
+                "Color": [
+                  0.20784313725490197,
+                  0.24705882352941178,
+                  0.2901960784313726
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot01",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -115.6,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot02",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -110.0,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot03",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -104.4,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot04",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -115.6,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot05",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -110.0,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot06",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -104.4,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            }
+          ]
+        },
+        {
+          "Name": "IngredientBin_Bread",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -141.0,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9294117647058824,
+              0.6980392156862745,
+              0.4196078431372549
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_CornEgg",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -137.25,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.8627450980392157,
+              0.3176470588235294
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_Ham",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -133.5,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.8784313725490196,
+              0.4392156862745098,
+              0.40784313725490196
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_Cheddar",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -129.75,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9529411764705882,
+              0.5686274509803921,
+              0.1411764705882353
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "SauceBin_SweetSauce",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -126.0,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9450980392156862,
+              0.7725490196078432,
+              0.5019607843137255
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "PrepA",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -122,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.9372549019607843,
+              0.7764705882352941
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "PrepB",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -116,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.9372549019607843,
+              0.7764705882352941
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "WrapStation",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -109,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              0.4549019607843137,
+              0.6980392156862745,
+              0.6941176470588235
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Trash",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -102,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              0.40784313725490196,
+              0.3843137254901961,
+              0.38823529411764707
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "ServeStation",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -120,
+              1.5,
+              -202,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              34,
+              3,
+              5
+            ],
+            "Color": [
+              0.8156862745098039,
+              0.4392156862745098,
+              0.25882352941176473
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "normal",
+      "ClassName": "Model",
+      "Children": [
+        {
+          "Name": "Floor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              -1,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              50,
+              2,
+              38
+            ],
+            "Color": [
+              0.8745098039215686,
+              0.7764705882352941,
+              0.6235294117647059
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "CameraAnchor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              35,
+              -163,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Focus",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              2,
+              -192,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn01",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -12,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn02",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -4,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn03",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              4,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn04",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              12,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer01",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -15,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer02",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -9,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer03",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -3,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer04",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              3,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer05",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              9,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer06",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              15,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "GrillA",
+          "ClassName": "Model",
+          "Children": [
+            {
+              "Name": "Surface",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -10,
+                  1.5,
+                  -193,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  18,
+                  3,
+                  11
+                ],
+                "Color": [
+                  0.20784313725490197,
+                  0.24705882352941178,
+                  0.2901960784313726
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot01",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -15.6,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot02",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -10.0,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot03",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -4.4,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot04",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -15.6,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot05",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -10.0,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot06",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  -4.4,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            }
+          ]
+        },
+        {
+          "Name": "GrillB",
+          "ClassName": "Model",
+          "Children": [
+            {
+              "Name": "Surface",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  10,
+                  1.5,
+                  -193,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  18,
+                  3,
+                  11
+                ],
+                "Color": [
+                  0.20784313725490197,
+                  0.24705882352941178,
+                  0.2901960784313726
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot01",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  4.4,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot02",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  10.0,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot03",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  15.6,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot04",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  4.4,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot05",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  10.0,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot06",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  15.6,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            }
+          ]
+        },
+        {
+          "Name": "IngredientBin_Bread",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -21.0,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9294117647058824,
+              0.6980392156862745,
+              0.4196078431372549
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_CornEgg",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -17.25,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.8627450980392157,
+              0.3176470588235294
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_Ham",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -13.5,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.8784313725490196,
+              0.4392156862745098,
+              0.40784313725490196
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_Cheddar",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -9.75,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9529411764705882,
+              0.5686274509803921,
+              0.1411764705882353
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "SauceBin_SweetSauce",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -6.0,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9450980392156862,
+              0.7725490196078432,
+              0.5019607843137255
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "PrepA",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -2,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.9372549019607843,
+              0.7764705882352941
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "PrepB",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              4,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.9372549019607843,
+              0.7764705882352941
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "WrapStation",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              11,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              0.4549019607843137,
+              0.6980392156862745,
+              0.6941176470588235
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Trash",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              18,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              0.40784313725490196,
+              0.3843137254901961,
+              0.38823529411764707
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "ServeStation",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              0,
+              1.5,
+              -202,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              34,
+              3,
+              5
+            ],
+            "Color": [
+              0.8156862745098039,
+              0.4392156862745098,
+              0.25882352941176473
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "hard",
+      "ClassName": "Model",
+      "Children": [
+        {
+          "Name": "Floor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              120,
+              -1,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              50,
+              2,
+              38
+            ],
+            "Color": [
+              0.8745098039215686,
+              0.7764705882352941,
+              0.6235294117647059
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "CameraAnchor",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              120,
+              35,
+              -163,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Focus",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              120,
+              2,
+              -192,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn01",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              108,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn02",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              116,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn03",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              124,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Spawn04",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              132,
+              3,
+              -185,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer01",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              105,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer02",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              111,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer03",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              117,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer04",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              123,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer05",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              129,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Customer06",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              135,
+              0,
+              -206,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "Color": [
+              0.12549019607843137,
+              0.17254901960784313,
+              0.23921568627450981
+            ],
+            "Anchored": true,
+            "CanCollide": false,
+            "Transparency": 1,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "GrillA",
+          "ClassName": "Model",
+          "Children": [
+            {
+              "Name": "Surface",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  110,
+                  1.5,
+                  -193,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  18,
+                  3,
+                  11
+                ],
+                "Color": [
+                  0.20784313725490197,
+                  0.24705882352941178,
+                  0.2901960784313726
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot01",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  104.4,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot02",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  110.0,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot03",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  115.6,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot04",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  104.4,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot05",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  110.0,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot06",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  115.6,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            }
+          ]
+        },
+        {
+          "Name": "GrillB",
+          "ClassName": "Model",
+          "Children": [
+            {
+              "Name": "Surface",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  130,
+                  1.5,
+                  -193,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  18,
+                  3,
+                  11
+                ],
+                "Color": [
+                  0.20784313725490197,
+                  0.24705882352941178,
+                  0.2901960784313726
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot01",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  124.4,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot02",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  130.0,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot03",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  135.6,
+                  3.08,
+                  -195.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot04",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  124.4,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot05",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  130.0,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            },
+            {
+              "Name": "Slot06",
+              "ClassName": "Part",
+              "Properties": {
+                "CFrame": [
+                  135.6,
+                  3.08,
+                  -190.5,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "Size": [
+                  5,
+                  0.16,
+                  4.4
+                ],
+                "Color": [
+                  0.3607843137254902,
+                  0.403921568627451,
+                  0.4392156862745098
+                ],
+                "Anchored": true,
+                "CanCollide": true,
+                "Transparency": 0,
+                "Material": "SmoothPlastic",
+                "TopSurface": "Smooth",
+                "BottomSurface": "Smooth"
+              }
+            }
+          ]
+        },
+        {
+          "Name": "IngredientBin_Bread",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              99.0,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9294117647058824,
+              0.6980392156862745,
+              0.4196078431372549
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_CornEgg",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              102.75,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.8627450980392157,
+              0.3176470588235294
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_Ham",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              106.5,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.8784313725490196,
+              0.4392156862745098,
+              0.40784313725490196
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "IngredientBin_Cheddar",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              110.25,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9529411764705882,
+              0.5686274509803921,
+              0.1411764705882353
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "SauceBin_SweetSauce",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              114.0,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              3.4,
+              3,
+              5
+            ],
+            "Color": [
+              0.9450980392156862,
+              0.7725490196078432,
+              0.5019607843137255
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "PrepA",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              118,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.9372549019607843,
+              0.7764705882352941
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "PrepB",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              124,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              1.0,
+              0.9372549019607843,
+              0.7764705882352941
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "WrapStation",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              131,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              0.4549019607843137,
+              0.6980392156862745,
+              0.6941176470588235
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "Trash",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              138,
+              1.5,
+              -178,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              5.5,
+              3,
+              5
+            ],
+            "Color": [
+              0.40784313725490196,
+              0.3843137254901961,
+              0.38823529411764707
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        {
+          "Name": "ServeStation",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              120,
+              1.5,
+              -202,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              34,
+              3,
+              5
+            ],
+            "Color": [
+              0.8156862745098039,
+              0.4392156862745098,
+              0.25882352941176473
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        }
+      ]
+    }
+  ]
+}

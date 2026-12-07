@@ -1,7 +1,23 @@
 # FILAMENT — Toast Rush! (가칭)
 
 > Roblox 1~4인 협동 토스트 조리 게임. 기획 기준 v0.2 · 2026-12-07 (KST).
-> 현재 상태: **문서 설계 단계. 게임 구현 및 Studio 검증은 아직 시작하지 않음.**
+> **Phase 1 기능 빌드** · 같은 Place에서 1~4인 주방, 햄치즈 한 종. **실제 Studio 검증 대기**. 공개 배포·병합 없음.
+
+## 바로 실행
+
+1. `build/ToastRush-P1.rbxl` 또는 `build/ToastRush-P1.rbxlx`를 Roblox Studio에서 열고 **Play(F5)**를 누르세요. Rojo·플러그인·API 설정이나 수동 배치는 필요 없습니다.
+2. **쉬움 → 시작**. 색상 입구에서 참가하거나 화면의 방 버튼을 클릭/탭합니다. 1~3명은 방장 시작, 4명은 5초 뒤 자동 출발합니다.
+3. 재료 버튼에서 식빵을 꺼내 **A1 +**를 누릅니다. 위 막대가 초록색일 때 **칸 조작: 뒤집기** 상태로 그 칸을 누릅니다. 아래 막대도 초록색이 되면 모드를 **집기**로 바꿔 같은 칸을 누르고 **조립 A**에 놓습니다. 모드는 유지되므로 다음 재료를 구울 때 뒤집기로 바꾸세요.
+4. 계란·햄도 양면을 구워 같은 조립대에 놓습니다. 체다와 소스는 바로 올립니다. 구운 식빵 한 장으로 덮습니다. **조립 A 집기 → 포장 → 포장 집기 → 주문 카드 선택 → 제출** 순서입니다. 재료나 완성품은 한 번에 하나만 들 수 있습니다.
+5. 180초 후 결과에서 로비로 돌아갑니다. 누르지 않으면 15초 뒤 자동 복귀합니다. 기록은 세션 메모리 전용입니다.
+
+[구현·검증 보고서](docs/PHASE_1_REPORT.md) · [실제 Studio QA](docs/STUDIO_PHASE_1.md) · [검사 원문](build/checks.txt)
+
+## 개발용 재빌드
+
+Python 3.10+ 및 [Rojo 7.7.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.7.1), [Luau 0.743](https://github.com/luau-lang/luau/releases/tag/0.743)의 luau / luau-analyze / luau-compile, [rbxmk 0.9.1](https://github.com/Anaminus/rbxmk/releases/tag/v0.9.1)을 PATH에 두고 저장소 루트에서 `python scripts/check.py`를 실행하세요. Linux는 `python3 scripts/check.py`입니다. `toolchain.lock.json`에 검증한 도구 버전과 Linux 실행 파일 해시를 고정했습니다. Python -O 금지. 별도 로그인 없이 월드 생성, 분석·컴파일, 두 형식 빌드, 독립 바이너리 검사, Luau 테스트를 수행합니다. 개발 중 동기화는 `rojo serve default.project.json`으로 선택 가능합니다.
+
+원본 문서의 8개 메뉴·예약 서버·성장/사건 관련 내용은 장기 기획입니다. 현재 실행 범위는 이 절과 Phase 1 보고서를 기준으로 합니다.
 
 실제 한국식 토스트 메뉴 구성에서 영감을 얻어 주문을 받고, 철판에서 재료를 굽고, 조립·포장하여 손님에게 제공한다. 공용 로비에서 쉬움/보통/어려움 방을 선택하고 최대 4명이 같은 주방에서 협력한다. 혼자서도 시작할 수 있다.
 
