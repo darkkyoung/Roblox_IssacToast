@@ -18,6 +18,16 @@ local function part(model,name,cf,x,y,z,color,shape)
     return p
 end
 F.part=part
+-- Read limb transforms only. R6 locates its pivot halfway up the arm; R15 has a hand.
+function F.palm(character)
+    if not character then return nil end
+    local hand=character:FindFirstChild("RightHand")
+    if hand then return hand.CFrame*CFrame.new(0,-.27,0) end
+    local arm=character:FindFirstChild("Right Arm")
+    if arm then return arm.CFrame*CFrame.new(0,-.88,0) end
+    local root=character:FindFirstChild("HumanoidRootPart")
+    return root and root.CFrame*CFrame.new(.85,.12,-.35)
+end
 function F.model(name)
     local m=Instance.new("Model")
     m.Name=name

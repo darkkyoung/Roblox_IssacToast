@@ -121,14 +121,14 @@ test("GUI hit suppresses a world mouse click even if the input event was not con
     end
     r.click();assert(#r.sent==before and not r.g.view("1").objects["hand:1"])
 end)
-test("peer shoulder and spatula follow a committed flip and restore on reset/round cleanup",function()
+test("peer hand proxy and spatula follow a committed flip and restore on reset/round cleanup",function()
     local h=harness();local base=h.frame(0,1,0);local joint={C0=base,Parent={}}
     local peer={Character={FindFirstChild=function(_,name)
         if name=="RightShoulder" then return joint elseif name=="RightHand" then return h.hand end
     end}}
     local fx=h.module(loadWorkMotion)(h.F,{GetPlayerByUserId=function(_,n) assert(n==2);return peer end},"1",h.ws)
     fx.set({["2"]={action="Flip",seq=8,at=10}});fx.draw(10.21,h.ws.CurrentCamera,false)
-    assert(joint.C0~=base and h.find("WorkingSpatula") and not h.find("KitchenHands"))
+    assert(joint.C0==base and h.find("WorkingMitt") and h.find("WorkingSpatula") and not h.find("KitchenHands"))
     fx.set({});fx.draw(10.22,h.ws.CurrentCamera,false);assert(joint.C0==base and not h.find("WorkingSpatula"))
     fx.set({["2"]={action="Wrap",seq=9,at=11}});fx.draw(11.2,h.ws.CurrentCamera,false);fx.clear()
     assert(joint.C0==base)

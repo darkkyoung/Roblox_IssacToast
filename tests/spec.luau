@@ -155,7 +155,7 @@ end
 
 test("production Bootstrap, all XML markers & remotes (API doubles)",function()
     local g=setup()
-    assert(g.parts==364 and g.net.ActionRequest.Parent.Name=="ToastNet")
+    assert(g.parts==466 and g.net.ActionRequest.Parent.Name=="ToastNet")
     assert(g.net.StateSnapshot and g.net.ActionResult and g.view("1").phase=="Lobby")
 end)
 test("actual Main entry to READY, input adapter, free respawn and shutdown via API doubles",function()

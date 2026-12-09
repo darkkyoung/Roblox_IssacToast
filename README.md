@@ -1,24 +1,24 @@
 # FILAMENT — Toast Rush! (가칭)
 
 > Roblox 1~4인 협동 토스트 조리 게임. 기획 기준 v0.2 · 2026-12-07 (KST).
-> **Phase 1-E · 2026-12-10** — 개인 첫 주문 → 상점 거리 → 1~4인 공유 주방. 최종 자동 검사 74건 통과. 실제 Studio·모바일 및 DataStore 영속 검수 대기.
+> **Phase 1-F · Windows Studio 재검수 후보** — P1E 실기에서 드러난 C0 오류와 손 모델 누락을 수정하고 주방을 일체형 작업대로 교체했습니다. 80개 자동 검사 통과. Studio 실기 미실행; Phase 2 보류.
 
 ## 바로 실행
 
-1. [ToastRush-P1E.rbxl](build/ToastRush-P1E.rbxl) 또는 [XML 빌드](build/ToastRush-P1E.rbxlx)를 Roblox Studio에서 열고 **Play(F5)**. Rojo나 수동 배치가 필요 없습니다. 처음에는 자기 교실에서 시작합니다.
+1. [ToastRush-P1F.rbxl](build/ToastRush-P1F.rbxl) 또는 [XML 빌드](build/ToastRush-P1F.rbxlx)를 Roblox Studio에서 열고 **Play(F5)**. Rojo나 수동 배치가 필요 없습니다. 처음에는 자기 교실에서 시작합니다.
 2. WASD/스틱으로 걸어 보세요. 주방은 **1인칭**, 거리는 **3인칭**으로 시작합니다. V/시점 버튼으로 전환합니다. **클릭·직접 탭은 작업, E·회수 버튼은 회수, Q·버리기 버튼은 자기 손의 물품만 폐기/도구 반납**입니다. 모바일 회수는 화면 중앙 점으로 겨냥합니다.
-3. 교실의 초록 강조와 짧은 안내에 따라 첫 햄치즈 토스트를 만드세요. 마가린을 바른 후 바로 빵 통을 클릭해도 됩니다. 빵·햄은 한 면 약 3초, 계란은 5초입니다. 계란틀은 약 3.75초부터 회수할 수 있습니다. 익은 재료를 조립대나 구운 아래 빵에 쌓고, 소스·위 빵을 얹으세요. 포장대에 놓기 → 클릭해 포장 → E로 회수 → 손님 클릭으로 제출합니다. 개인 연습에는 주문 만료나 영업 종료가 없습니다.
+3. 교실의 초록 강조와 짧은 안내에 따라 첫 햄치즈 토스트를 만드세요. 마가린을 바른 후 바로 빵 통을 클릭해도 됩니다. 빵을 먼저 집었다면 민트색 PARK에 놓고 마가린을 바르세요. 받침에서 E를 누르면 도포구가 반납되고 같은 빵이 돌아옵니다. 빵·햄은 한 면 약 3초, 계란은 5초입니다. 계란틀은 약 3.75초부터 회수할 수 있습니다. 익은 재료를 조립대나 구운 아래 빵에 쌓고, 소스·위 빵을 얹으세요. 포장대에 놓기 → 클릭해 포장 → E로 회수 → 손님 클릭으로 제출합니다. 개인 연습에는 주문 만료나 영업 종료가 없습니다.
 4. 거리에 나오면 간판의 난이도와 **현재 인원/정원**을 보세요. 원하는 가게 건물을 클릭합니다. 1인점은 바로 출발합니다. 2~4인점은 방장이 먼저 시작할 수 있고 정원이 차면 5초 후 출발합니다. 영업은 180초입니다. 연습은 거리에서 다시 할 수 있습니다.
 
 **완료 기록:** Studio 기본은 현재 서버 메모리에만 저장합니다. Stop 후 새로 시작하면 처음부터 연습할 수 있습니다. 일반 서버는 별도 완료 플래그를 DataStore에 저장하도록 구현했으며 실제 서버 쓰기는 검증하지 않았습니다.
 
-[주방 조사·평면도·치수](docs/KITCHEN_PHASE_1E.md) · [교실·거리 설계](docs/TUTORIAL_STREET_PHASE_1E.md) · [구현 보고서](docs/PHASE_1E_REPORT.md) · [Studio 검수](docs/STUDIO_PHASE_1E.md) · [검사 원문](docs/qa/P1E-checks.txt). 기존 P1/P1A/P1B/P1C/P1CD는 비교용으로 보존합니다.
+[새 주방 도면·치수](docs/KITCHEN_PHASE_1F.md) · [C0와 손 모델 원인 분석](docs/PHASE_1F_REPORT.md) · [Studio 재검수표](docs/STUDIO_PHASE_1F.md) · [자동 검사 로그](docs/qa/P1F-checks.txt) · [해시](docs/qa/P1F-SHA256.txt). P1부터 P1E까지의 이전 빌드는 보존했습니다.
 
 ## 개발용 재빌드
 
 Python 3.10+ 및 [Rojo 7.7.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.7.1), [Luau 0.743](https://github.com/luau-lang/luau/releases/tag/0.743)의 luau / luau-analyze / luau-compile, [rbxmk 0.9.1](https://github.com/Anaminus/rbxmk/releases/tag/v0.9.1)을 PATH에 두고 저장소 루트에서 `python scripts/check.py`를 실행하세요. Linux는 `python3 scripts/check.py`입니다. `toolchain.lock.json`에 검증한 도구 버전과 Linux 실행 파일 해시를 고정했습니다. Python -O 금지. 별도 로그인 없이 월드 생성, 분석·컴파일, 두 형식 빌드, 독립 바이너리 검사, Luau 테스트를 수행합니다. 개발 중 동기화는 `rojo serve default.project.json`으로 선택 가능합니다.
 
-원본 문서의 8개 메뉴·예약 서버·성장/사건 관련 내용은 장기 기획입니다. 현재 실행 범위는 이 절과 Phase 1-E 보고서를 기준으로 합니다.
+원본 문서의 8개 메뉴·예약 서버·성장/사건 관련 내용은 장기 기획입니다. 현재 실행 범위는 이 절과 Phase 1-F 보고서를 기준으로 합니다.
 
 실제 한국식 토스트 메뉴 구성에서 영감을 얻어 주문을 받고, 철판에서 재료를 굽고, 조립·포장하여 손님에게 제공한다. 공용 로비에서 쉬움/보통/어려움 방을 선택하고 최대 4명이 같은 주방에서 협력한다. 혼자서도 시작할 수 있다.
 

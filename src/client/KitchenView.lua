@@ -1,5 +1,6 @@
 -- A projection of the last authoritative snapshot, never a second inventory.
-return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t,motionFactory)
+return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t,motionFactory,report)
+    report=report or warn
     local folder=Instance.new("Folder")
     folder.Name="ToastDisplay"
     folder.Parent=workspace
@@ -8,8 +9,11 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
     guideGlow.Name="CoachTarget";guideGlow.FillTransparency=.72;guideGlow.OutlineColor=Color3.fromRGB(105,255,164)
     guideGlow.Enabled=false;guideGlow.Parent=workspace
     local pads={}
-    local motion=motionFactory(F,players,actor,folder)
-    local room,match
+    local effects=Instance.new("Folder")
+    effects.Name="ToastGestures";effects.Parent=workspace
+    local motion=motionFactory(F,players,actor,effects)
+    local gestureState,fault=nil,false
+    local room,match,aimed
     local function badge(part,value,dy,range)
         local gui=Instance.new("BillboardGui")
         gui.Size=UDim2.fromOffset(106,22)
@@ -39,7 +43,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         return v.model
     end
     local function setup(s)
-        motion.clear();table.clear(pads)
+        motion.clear();effects:ClearAllChildren();fault=false;gestureState=nil;table.clear(pads)
         guideGlow.Enabled=false;guideGlow.Adornee=nil
         customers.clear()
         folder:ClearAllChildren()
@@ -68,13 +72,10 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             local part=parts[key]
             reverse[part]=key
             if d.ingredient then
-                prop(d.ingredient,part,CFrame.new(),1,key)
+                prop(d.ingredient,part,CFrame.new(),.52,key)
             elseif d.kind=="wrap" then
-                prop("Paper",part,CFrame.new(),1,key)
+                prop("Paper",part,CFrame.new(.62,0,.05),.44,key)
             elseif d.kind=="grill" then continue end
-            local label=d.ingredient or ({wrap="Wrap",trash="Discard",serve="Serve",rest="Rest",prep="Prep"})[d.kind]
-            local marker=badge(part,t(label),part.Size.Y/2+(d.ingredient=="SweetSauce" and 2.6 or 1.45),14)
-            marker.Parent.Parent=folder
         end
         reverse[room.BinOpening]="Trash"
         reverse[room.PaperRack]="WrapStation"
@@ -82,7 +83,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             local base=room["Grill"..letter]
             grills[base.Surface]="Grill"..letter
             grills[base.Lip]="Grill"..letter
-            prop("Spatula",base.Lip,CFrame.new(-2.3,.09,0),.75,nil)
+            prop("Spatula",base.Lip,CFrame.new(0,.04,0),.48,nil)
         end
     end
     local function meters(v)
@@ -114,11 +115,11 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         if not room or not match then return end
         customers.sync(s,room,time,selected)
         local level=config.levels[s.round.difficulty]
-        motion.set(s.gestures)
+        gestureState=s.gestures
         for key in pairs(s.coated or {}) do
             if not pads[key] then
                 local p=parts[key]
-                pads[key]=F.part(folder,"MargarineCoat",p.CFrame*CFrame.new(0,p.Size.Y/2+.012,0),2.55,.024,2.5,Color3.fromRGB(255,213,89))
+                pads[key]=F.part(folder,"MargarineCoat",p.CFrame*CFrame.new(0,p.Size.Y/2+.012,0),1.38,.024,1.38,Color3.fromRGB(255,213,89))
                 pads[key].Transparency=.26
             end
         end
@@ -146,23 +147,25 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
                 else
                     F.target(v.model,key)
                     local base=parts[key]
-                    v.at=base.CFrame*CFrame.new(0,(base.Size.Y+v.height)/2+.03,0)
+                    v.model:ScaleTo(.61)
+                    v.at=base.CFrame*CFrame.new(0,(base.Size.Y+v.height*.61)/2+.03,0)
                     v.model:PivotTo(v.at)
                     if item.since then
                         meters(v)
                         v.sizzle={}
                         for i=1,2 do
-                            local speck=F.part(v.model,"Sizzle",base.CFrame*CFrame.new(i==1 and -1.09 or 1.07,base.Size.Y/2+.045,i*.47-.74),
+                            local speck=F.part(v.model,"Sizzle",base.CFrame*CFrame.new(i==1 and -.65 or .65,base.Size.Y/2+.045,i*.47-.74),
                                 .12,.055,.12,Color3.fromRGB(255,232,180))
                             table.insert(v.sizzle,speck)
                         end
                     end
                     if item.moldId then
                         local ring=F.create({definitionId="EggMold"})
-                        ring.model:PivotTo(base.CFrame*CFrame.new(0,(base.Size.Y+ring.height)/2,0))
+                        ring.model:ScaleTo(.61)
+                        ring.model:PivotTo(base.CFrame*CFrame.new(0,(base.Size.Y+ring.height*.61)/2,0))
                         F.target(ring.model,key);ring.model.Parent=v.model
                     elseif item.layers and key:find("/Slot") then
-                        F.part(v.model,"InsulatedBoard",base.CFrame*CFrame.new(0,base.Size.Y/2+.03,0),2.8,.09,2.72,Color3.fromRGB(193,155,102))
+                        F.part(v.model,"InsulatedBoard",base.CFrame*CFrame.new(0,base.Size.Y/2+.03,0),1.49,.05,1.49,Color3.fromRGB(193,155,102))
                     end
                     v.model.Parent=folder
                 end
@@ -179,6 +182,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
                     p.Transparency=if stage=="Burnt" then 1 else .45+.53*math.sin(time*12+i*2)^2
                 end
                 if v.label then
+                    v.label.Parent.Enabled=(guideGlow.Adornee==parts[key] or parts[key]==aimed)
                     v.label.Text=t(stage).." · "..item.side
                     for i,n in ipairs({a,b}) do
                         local bar=v.bars[i]
@@ -193,30 +197,46 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             if not wanted[id] then v.model:Destroy();live[id]=nil end
         end
     end
+    local function firstPerson(camera)
+        return camera and (players.LocalPlayer.CameraMaxZoomDistance==.5 or not camera.Focus or
+            (camera.Focus.Position-camera.CFrame.Position).Magnitude<1)
+    end
+    local function drawGestures(time)
+        if not room or fault or not workspace.CurrentCamera then return end
+        motion.set(gestureState)
+        motion.draw(time,workspace.CurrentCamera,firstPerson(workspace.CurrentCamera))
+    end
+    local function gestures(time)
+        if fault then return end
+        local ok,err=xpcall(drawGestures,debug.traceback,time)
+        if not ok then
+            fault=true;effects:ClearAllChildren()
+            report("[TOAST] Optional hand animation disabled for this match: "..tostring(err))
+        end
+    end
     local function animate(time)
         if not room then return end
         customers.animate(room,time)
         local camera=workspace.CurrentCamera
-        local close=camera and (not camera.Focus or (camera.Focus.Position-camera.CFrame.Position).Magnitude<1)
-        local basis=motion.draw(time,camera,close)
+        local close=firstPerson(camera)
         for _,v in pairs(live) do
             local cf=v.at
             local first=v.actor==actor and close
             if v.actor then
-                local scale=if first then .54 else .78
+                local scale=if first then .57 else .76
                 if v.scale~=scale then v.model:ScaleTo(scale);v.scale=scale end
             end
             if first then
                 local cam=workspace.CurrentCamera
                 if cam then
                     local ratio=math.min(1,cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y))
-                    cf=cam.CFrame*CFrame.new(.69*ratio,-.53,-1.89)*basis*CFrame.Angles(.28,-.3,0)
+                    cf=cam.CFrame*CFrame.new(.64*ratio,-.53,-1.98)*CFrame.Angles(.42,-.24,0)
                 end
             elseif v.actor then
                 local player=players:GetPlayerByUserId(tonumber(v.actor))
                 local char=player and player.Character
-                local hand=char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
-                if hand then cf=hand.CFrame*CFrame.new(0,-.28,-.85) end
+                local palm=F.palm(char)
+                if palm then cf=palm*CFrame.new(0,-.05,-.75) end
             elseif v.placed and not v.flip then continue end
             if cf then
                 local angle=(v.side-1)*math.pi
@@ -232,9 +252,9 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             else v.model.Parent=nil end
         end
     end
-    return {guide=function(key)
+    return {aim=function(part) aimed=part end,guide=function(key)
         guideGlow.Adornee=room and parts[key] or nil;guideGlow.Enabled=guideGlow.Adornee~=nil
-    end,station=function(key) return room and parts[key] end,refresh=refresh,animate=animate,lookup=function(hit,point)
+    end,station=function(key) return room and parts[key] end,refresh=refresh,animate=animate,gestures=gestures,lookup=function(hit,point)
         local key=reverse[hit] or hit:GetAttribute("KitchenKey")
         if room and grills[hit] and point then
             -- Map gaps and the steel edge to the closest of the six real slots.

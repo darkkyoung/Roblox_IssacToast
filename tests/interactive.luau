@@ -27,7 +27,7 @@ test("free transport rejects cross-room, dead, missing, forged and distant inter
     local tr=D.LocalTransport(w,players,D.Interaction)
     tr.enter("a","easy",1)
     assert(root.Anchored==false and tr.active("a","easy","Trash"))
-    for _,key in ipairs({"Floor","WrapStation","../../Lobby","GetChildren"}) do assert(not tr.active("a","easy",key)) end
+    for _,key in ipairs({"Floor","RestA","../../Lobby","GetChildren"}) do assert(not tr.active("a","easy",key)) end
     assert(not tr.active("a","hard","Trash") and not tr.active("b","easy","Trash"))
     root.Position=w.easy.WrapStation.Position
     assert(tr.active("a","easy","WrapStation"))
@@ -67,10 +67,9 @@ test("four cooks using real RoomService + LocalTransport, physical work points a
     local at=D.Interaction.resolve(w.easy)
     local function approach(actor,key)
         local p=at[key].Position
-        local x,z=p.X,p.Z+4
-        if key:find("Bin_") or key=="PrepA" or key=="RestA" then z=p.Z-4
-        elseif key=="WrapStation" then x,z=p.X-3.5,p.Z
-        elseif key==slot then z=p.Z-4 end
+        -- Front cook aisle, service aisle and bin side are actual walkable points.
+        local x,z=p.X,w.easy.Spawn01.Position.Z-.6
+        if key=="ServeStation" then z=p.Z+3.5 elseif key=="Trash" then x,z=p.X+2.2,p.Z end
         roots[actor].Position={X=x,Y=3,Z=z}
     end
     local function use(actor,action,key,ticket)
@@ -182,7 +181,7 @@ end
 local function scene(g,h)
     local s=g.view("1")
     h.v.refresh(s,g.now(),s.orders and s.orders[1] and s.orders[1].orderId)
-    h.v.animate(g.now())
+    h.v.animate(g.now());h.v.gestures(g.now())
     return s
 end
 test("project real food geometry, handoff, 180 degree flip, burn smoke and disposal (API doubles)",function()

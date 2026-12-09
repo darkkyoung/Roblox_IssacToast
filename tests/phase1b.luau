@@ -137,6 +137,7 @@ local function rig(touch,training)
     h.input.TouchEnabled=touch
     local heartbeat,snapshot,ack=signal(),signal(),signal()
     local sent={}
+    local draws={}
     local net=obj({ActionResult={OnClientEvent=ack},StateSnapshot={OnClientEvent=snapshot}})
     local function sync() snapshot.fire(g.view("1")) end
     net.ActionRequest={FireServer=function(_,req)
@@ -146,7 +147,7 @@ local function rig(touch,training)
     end}
     local storage=obj({Toast=obj(table.clone(D)),ToastNet=net})
     local services={Players=h.players,ReplicatedStorage=storage,UserInputService=h.input,
-        RunService={Heartbeat=heartbeat,BindToRenderStep=function(_,_,_,fn) heartbeat.render=fn end}}
+        RunService={Heartbeat=heartbeat,BindToRenderStep=function(_,_,priority,fn) draws[priority]=fn end}}
     local modules=obj({Widgets=W,StreetView=h.module(loadStreetView),InputController=inputFactory,OrderView=h.module(loadOrderView),
         RecipeBook=h.module(loadRecipeBook),WorldInput=h.module(loadWorldInput),
         CameraController=h.module(loadCameraController),KitchenView=h.module(loadKitchenView),
@@ -162,7 +163,7 @@ local function rig(touch,training)
         {ScreenInsets={},ZIndexBehavior={},RenderPriority={Camera={Value=100}}},
         {new=h.frame,fromScale=h.frame,fromOffset=h.frame},{fromRGB=h.frame})
     local function step(dt)
-        g.wait(dt or .1);sync();heartbeat.fire(.1);heartbeat.render()
+        g.wait(dt or .1);sync();heartbeat.fire(.1);draws[101]();draws[102]()
     end
     local function press(key)
         local b=assert(widget(key),"missing button "..key)

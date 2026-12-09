@@ -98,7 +98,8 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         return true,"Flipped"
     end)
     register("Pick",function(actor,req,now,station)
-        if objects[hand(actor)] then return false,"HandsFull" end
+        local current=objects[hand(actor)]
+        if current and (station.type~="rest" or current.kind~="tool") then return false,"HandsFull" end
         local item=objects[req.target]
         if not item then return false,"Empty" end
         if item.moldId then return false,"NeedUnmold" end
@@ -109,6 +110,9 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
                 score.credit(actor,"cooked")
             end
         end
+        -- Removing a parked item can return a reusable tool in the same checked move.
+        -- Only after all refusals, so a stale or empty tray never consumes a tool.
+        if current then record("ToolReturned",{itemId=current.itemId}) end
         move(req.target,hand(actor),actor)
         return true,"Taken"
     end)

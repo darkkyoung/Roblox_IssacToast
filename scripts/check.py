@@ -13,8 +13,10 @@ run('luau-analyze',*files)
 for file in files:run('luau-compile',file,stdout=subprocess.DEVNULL)
 print('PASS analyze + compile',len(files),'sources',flush=True)
 Path('build').mkdir(exist_ok=True)
-for suffix in ['rbxl','rbxlx']:run('rojo','build','default.project.json','-o','build/ToastRush-P1E.'+suffix)
+for suffix in ['rbxl','rbxlx']:run('rojo','build','default.project.json','-o','build/ToastRush-P1F.'+suffix)
 coords=validate()
+from sightlines import check as sightlines
+sightlines(coords)
 test=Path('tests/_generated.luau')
 try:
     code=['local D={}']
@@ -36,7 +38,7 @@ try:
         code.append(Path('src/client/'+module+'.lua').read_text(encoding='utf8'))
         code.append('end')
     code.append('local function instanceFactory(Vector3)\n'+Path('src/server/KitchenInstances.lua').read_text(encoding='utf8')+'\nend')
-    for name in ['spec','interactive','phase1b','sprint1','phase1e']:
+    for name in ['spec','interactive','phase1b','sprint1','phase1e','phase1f']:
         code.append(Path('tests/'+name+'.luau').read_text(encoding='utf8'))
     test.write_text('\n'.join(code),encoding='utf8')
     sys.stdout.flush()

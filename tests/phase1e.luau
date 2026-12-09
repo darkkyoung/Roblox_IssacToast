@@ -26,7 +26,7 @@ test("street server rejects far and dead join; center workstation reaches all ho
     local tr=D.LocalTransport(w,players,D.Interaction);assert(not tr.nearStore("x","easy"))
     root.Position=w.Lobby.easy.Position;assert(tr.nearStore("x","easy"));health.Health=0;assert(not tr.nearStore("x","easy"))
     for _,room in ipairs(D.Config.rooms) do
-        local r=w[room];local pos={X=r.Floor.Position.X,Y=3,Z=r.GrillA.Surface.Position.Z}
+        local r=w[room];local pos={X=r.Floor.Position.X,Y=3,Z=r.Floor.Position.Z+5}
         for key,p in pairs(D.Interaction.resolve(r)) do
             if key:find("/Slot") or key:find("Bin_") or key:find("Rack") then assert(D.Interaction.within(pos,p),key) end
         end
@@ -158,4 +158,3 @@ test("failed tutorial save is visible and retryable only after validated service
     g.act("1","RetrySave","");assert(attempts==2 and g.view("1").profile=="Saved")
     denied(g,"1","RetrySave","")
 end)
-print(total.." checks passed (Luau + API doubles, NOT Studio)")

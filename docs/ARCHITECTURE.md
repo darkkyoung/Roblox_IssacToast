@@ -118,3 +118,7 @@ PlayerRemoving: 대기방 제거, 주방 held 잠금 해제 및 아이템 원위
 
 ## 8. 확장 계약
 매치별 상태와 수명 관리, 고객-주문 ID 연결, 안정 아이템/시설 ID, 등록형 액션, 커밋 후 도메인 이벤트를 Phase 1부터 적용. classic 모드에서 사건 OFF. 미래 사건은 도메인 공개 API로만 접근하고 조리 규칙을 수정하지 않는다. 모드별 기록은 modeId/rulesVersion으로 분리. 실제 상세 계약은 EXTENSIBILITY.md를 따른다.
+
+## Phase 1-F · 2026-12-10
+
+손 모델과 HUD는 동일한 objects[hand:actor] 스냅샷을 투영한다. 관절 쓰기 없이 FoodModels.palm으로 손의 위치만 읽는다. 선택적 장갑/도구는 별도 콜백·폴더에 그리며 오류 시 해당 매치에서만 1회 경고 후 중단한다. 공유 받침의 Pick은 동일 revision 검사 안에서 도구 반납과 원래 물품 이동을 처리한다.

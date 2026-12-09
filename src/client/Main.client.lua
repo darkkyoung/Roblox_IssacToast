@@ -164,7 +164,7 @@ local function context(key,ticket)
         elseif d.kind=="prep" and carry and def and stage~="Ready" then reason="NotReady"
         elseif d.kind=="prep" and not item then reason="HintOpen"
         elseif d.kind=="wrap" and not item then reason="NeedClosed"
-        elseif d.kind=="bin" and carry then reason="HandsFull"
+        elseif d.kind=="bin" and carry then reason="UseTray"
         elseif carry and item then reason="Busy" end
     end
     return {key=key,title=title,move=move,operate=operate,reason=reason,order=orderId}
@@ -241,8 +241,7 @@ local function kitchen(s,w,h,time,info)
                 local p=hrp.Position;lessonOrigin=lessonOrigin or p
                 walked=walked or ((p.X-lessonOrigin.X)^2+(p.Z-lessonOrigin.Z)^2>=1.5^2)
             end
-            if not walked then coach.Text=t("GuideMove")
-            elseif not switched then coach.Text=t("GuideCamera") end
+            if not walked or not switched then coach.Text=t("GuideStart") end
         end
         if s.profile=="LoadFailed" then coach.Text=t("LoadFailed").." · "..coach.Text end
         local cw=math.min(w-(touch and (l.short and 111 or 65) or 16),450)
@@ -332,6 +331,7 @@ local function refresh()
     aimGui.Enabled=touch and gameView.Visible and not reading
     view.refresh(state,time,selected)
     local info=controls.update(gameView.Visible)
+    if view.aim then view.aim(info and info.part) end
     if inLobby then lobbyView(state,w,h,time)
     elseif gameView.Visible then kitchen(state,w,h,time,info)
     else resultView(state,w,h,time) end
@@ -362,6 +362,9 @@ net.ActionResult.OnClientEvent:Connect(function(_,ok,msg)
 end)
 game:GetService("RunService"):BindToRenderStep("ToastRushHands",Enum.RenderPriority.Camera.Value+1,function()
     if gameView.Visible then view.animate(now()) end
+end)
+game:GetService("RunService"):BindToRenderStep("ToastRushGestures",Enum.RenderPriority.Camera.Value+2,function()
+    if gameView.Visible then view.gestures(now()) end
 end)
 local elapsed,resync=0,0
 game:GetService("RunService").Heartbeat:Connect(function(dt)

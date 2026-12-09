@@ -89,36 +89,59 @@ def layout():
                 light['Children']=[dict(ClassName='PointLight',Name='Light',Properties=dict(
                     Range=19,Brightness=.68,Color=[1,.94,.83],Shadows=False))]
                 room.append(light)
-        for i,(x,z) in enumerate(((0,1),(0,-2.8),(-11,6.8),(11,6.8))):
+        for i,(x,z) in enumerate(cfg['cookSpawns']):
             mark(f'Spawn{i+1:02}',x,3.3,z)
         for i in range(6):
             mark(f'Customer{i+1:02}',-12.5+5*i,.05,-13)
+        def steelbox(name,x,y,z,w,h,d,color=steel,decor=False):
+            p=box(name,x,y,z,w,h,d,color)
+            p['Properties'].update(Material='Metal',Reflectance=.04)
+            if decor:p['Properties'].update(CanCollide=False,CanQuery=False,CanTouch=False)
+            return p
+        def topmark(p,text,color):
+            p['Children']=[dict(Name='Legend',ClassName='SurfaceGui',Properties=dict(Face='Top',
+                CanvasSize=[240,150],LightInfluence=.35),Children=[dict(Name='Ink',ClassName='TextLabel',
+                Properties=dict(Size={'UDim2':[[1,0],[1,0]]},BackgroundTransparency=1,
+                TextColor3=list(color),Font='GothamBold',TextSize=23,TextYAlignment='Bottom',Text=text))])]
+            return p
+        # One continuous top. Only work surfaces and deliberate hit areas can intercept clicks.
+        room.extend([steelbox('Plinth',0,.18,-1.67,21.9,.36,4.58,ink),
+                     steelbox('WorkCabinet',0,1.22,-1.67,22.35,1.78,4.75),
+                     steelbox('CounterTop',0,2.18,-1.67,22.6,.16,5.08),
+                     steelbox('RailBack',0,2.37,-4.16,22.6,.29,.10,steel,True)])
+        for i,x in enumerate((-9,-6,-3,0,3,6,9)):
+            room.append(steelbox('Drawer'+str(i),x,1.35,.74,2.82,1.10,.09,(136,152,156),True))
+            room.append(steelbox('Pull'+str(i),x,1.72,.82,1.12,.07,.14,ink,True))
         for grill,x in cfg['grills'].items():
-            slots=[box('Surface',x,1.17,0,6.2,2.34,9.4,ink,grill[-1])]
+            slots=[steelbox('Surface',x,2.30,-.98,5.1,.12,3.32,(65,72,74))]
             for i in range(6):
                 dx,dz=cfg['slotSpacing']
-                slots.append(box(f'Slot{i+1:02}',x+(i%2-.5)*dx,2.43,(i//2-1)*dz,
-                                 2.97,.18,3,(84,96,108)))
-            slots.append(box('Lip',x,2.55,-4.62,6.2,.38,.14,steel))
+                tile=steelbox(f'Slot{i+1:02}',x+(i%3-1)*dx,2.375,-.98+(.5-i//3)*dz,1.64,.03,1.49,(65,72,74))
+                tile['Properties'].update(CanCollide=False,CanTouch=False,CanQuery=True)
+                slots.append(tile)
+                # Small engraved corner, not twelve raised tiles.
+                slots.append(steelbox(f'Mark{i+1:02}',tile['Properties']['CFrame'][0]-ox-.65,2.366,
+                    tile['Properties']['CFrame'][2]-oz+.64,.20,.012,.045,(171,177,167),True))
+            slots.append(steelbox('Lip',x,2.32,.74,5.1,.12,.11))
             room.append(group(grill,slots))
-        for i,id_ in enumerate(cfg['bins']):
-            x,z=cfg['supplyPositions'][id_]
-            name=('SauceBin_' if id_=='SweetSauce' else 'IngredientBin_')+id_
-            room.append(box(name,x,1.1,z,2.55,2.2,1.9,steel))
+        for name,(x,z) in {**{('SauceBin_' if key=='SweetSauce' else 'IngredientBin_')+key:v
+                for key,v in cfg['supplyPositions'].items()},**{k:v[:2] for k,v in cfg['toolRacks'].items()}}.items():
+            room.append(steelbox(name,x,2.285,z,1.51,.13,1.12,(101,115,119)))
             for sign in (-1,1):
-                room.append(box(name+'Rim'+str(sign),x+sign*1.22,2.26,z,.10,.12,1.9,ink))
-        for name,(x,z,label) in cfg['toolRacks'].items():
-            room.append(box(name,x,1.2,z,2.3,2.4,2.6,steel,label))
+                room.append(steelbox(name+'Rim'+str(sign),x+sign*.74,2.36,z,.045,.07,1.12,steel,True))
         x,z=cfg['pickupReserve']
         room.append(box('FuturePickup',x,.045,z,4,.09,3,steel,'RESERVED'))
-        sizes={'ServeStation':(32,3,3),'WrapStation':(3.6,2.6,2.1),'Trash':(3.2,2.8,3.2)}
-        colors={'WrapStation':(66,157,155),'Trash':(171,61,48),'ServeStation':orange,
-                'RestA':steel,'RestB':steel}
         for name,(x,z) in cfg['stations'].items():
-            w,h,d=sizes.get(name,(3.9,2.55,3.5))
-            room.append(box(name,x,h/2,z,w,h,d,colors.get(name,(217,161,85))))
-        room.append(box('BinOpening',15.8,2.81,-4,2.7,.04,2.7,ink))
-        room.append(box('PaperRack',1.65,1.6,-6.6,.22,3.2,2,ink))
+            if name=='ServeStation':room.append(box(name,x,1.47,z,32,2.94,3,orange))
+            elif name=='Trash':room.append(box(name,x,1.14,z,2.45,2.28,2.45,(143,82,68)))
+            else:
+                isrest=name.startswith('Rest')
+                w,d=(3.2,3.46) if name=='WrapStation' else (2.86,1.77)
+                board=box(name,x,2.315,z,w,.11,d,(116,179,169) if isrest else
+                    (239,224,184) if name=='WrapStation' else (197,151,102))
+                room.append(topmark(board,'PARK' if isrest else 'WRAP' if name=='WrapStation' else 'BUILD',(.16,.23,.22)))
+        x,z=cfg['stations']['Trash'];room.append(box('BinOpening',x,2.30,z,2.12,.04,2.12,ink))
+        x,z=cfg['stations']['WrapStation'];room.append(steelbox('PaperRack',x+1.3,2.52,z,.20,.48,1.06))
         world.append(group(key,room))
     return dict(ClassName='Model',Children=world)
 

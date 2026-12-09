@@ -4,7 +4,7 @@ import hashlib, json, math, subprocess, tempfile
 from xml.etree import ElementTree as ET
 from world import ROOT, layout, geometry, identity, cfg, lua
 
-base=ROOT/'build/ToastRush-P1E'
+base=ROOT/'build/ToastRush-P1F'
 classes={'Part','SpawnLocation'}
 scripts={'ModuleScript','Script','LocalScript'}
 fields='X Y Z R00 R01 R02 R10 R11 R12 R20 R21 R22'.split()
@@ -41,7 +41,7 @@ def validate():
     expected=geometry(layout())
     model=json.loads((ROOT/'src/world.model.json').read_text(encoding='utf8'))
     assert model==layout() and '"Position":' not in json.dumps(model)
-    assert len(expected)==364,len(expected)
+    assert len(expected)==466,len(expected)
     assert expected['Lobby/Spawn'][0]=='SpawnLocation'
     for room,offset in cfg['kitchens'].items():
         for grill in ('GrillA','GrillB'):
@@ -67,6 +67,13 @@ def validate():
         compare(other,expected)
         compare(other,coords)
         for tree in (xml,binary):
+            for node in tree.findall('.//Item[@class="Part"]'):
+                props={p.get('name'):p.text for p in node.find('Properties')}
+                n=props['Name']
+                if n.startswith('Slot') or n.startswith(('IngredientBin_','SauceBin_')) and 'Rim' not in n:
+                    assert props.get('CanQuery','true')=='true' and float(props.get('Transparency',0))==0,n
+                if n.startswith(('Mark','Drawer','Pull')) or 'Rim' in n:
+                    assert props['CanQuery']==props['CanCollide']=='false',n
             counts=Counter(i.get('class') for i in tree.findall('.//Item'))
             assert counts['PointLight']==18
             assert counts['Script']==counts['LocalScript']==counts['SpawnLocation']==1

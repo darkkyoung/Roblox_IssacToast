@@ -89,7 +89,7 @@ function I.intent(kind,held,item,def,heldStage,order,surface)
         if not held and item then return if item.state=="Closed" then "Wrap" else nil,"Pick" end
     elseif kind=="rest" then
         if held and not item then return "Rest" end
-        if item and not held then return nil,"Pick" end
+        if item and (not held or (def and def.tool)) then return nil,"Pick" end
     end
     return nil
 end
