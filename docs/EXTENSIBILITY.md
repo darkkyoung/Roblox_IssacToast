@@ -77,3 +77,6 @@ Catalog/registry에 명시적 등록, 중복 ID/누락 참조 검사. modeId, ru
 기존 1~4인 조리 구현 + 매치별 MatchContext + 고객/주문 연결 + 공통 ID/위치 + 등록형 action/시설 + 최소 커밋 후 이벤트 + classic 모드/빈 사건 등록소.
 테스트 전용 incident subscriber가 OrderServed 뒤 알림 한 번만 발생하는 예제로 확장 계약을 검증한다. 실패/중복 제출 알림 없음, 두 매치 격리, 구독 오류 격리 및 종료 해제, 기능 OFF 시 기존 결과 동일. 테스트 fixture는 라이브에서 등록 금지.
 새 레시피와 테스트 사건 등록 시 기존 CookingRules/AssemblyRules/Order 판정을 수정하지 않아야 한다. 실제 절도/음료/진상/보스/시설 고장 콘텐츠는 이번 단계에 구현하지 않는다. 실제 Studio 조리와 1~4인 QA 우선. 새 모듈 등록 방법을 문서화한다.
+
+## 장기 다중 매장/상품 확장 (2026-12-09)
+[PRODUCT_VISION.md](PRODUCT_VISION.md) §4의 공통 Product/Recipe/Process/Station/Order/Store/Progression/Event 계약은 후속 승인 단계의 목표다. 현재 빵 2장/양면 조리/단일 메뉴 주문은 초기 토스트 구현 전용 제약으로 유지하며 이후 제품별 공정과 복수 품목 주문, 비식품 포장에 맞춰 점진적으로 일반화한다. 기존 조리와 멀티플레이 회귀 방지, 권리 검토 및 실제 검수를 유지한다.
