@@ -22,7 +22,7 @@ local W=require(child(script.Parent,"Widgets"))
 local I=require(child(shared,"Interaction"))
 local camera=require(child(script.Parent,"CameraController"))(player)
 local view=require(child(script.Parent,"KitchenView"))(world,catalog,cooking,config,I,
-    require(child(script.Parent,"FoodModels")),require(child(script.Parent,"CustomerView")),players,actor,t)
+    require(child(script.Parent,"FoodModels")),require(child(script.Parent,"CustomerView")),players,actor,t,require(child(script.Parent,"WorkMotion")))
 local send=require(child(script.Parent,"InputController"))(net,actor,I)
 local gui=W.make(child(player,"PlayerGui"),"ScreenGui",{Name="ToastRush",ResetOnSpawn=false,
     ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets,DisplayOrder=15,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
@@ -144,11 +144,15 @@ local function context(key,ticket)
             end
         end
     end
-    local move,operate=I.intent(d.kind,carry,item,def,stage,orderId)
+    local targetDef=item and catalog.ingredient(item.definitionId)
+    local targetStage=targetDef and cooking.evaluate(item,now(),targetDef,level)
+    local set=item and item.moldId and cooking.heat(item,now())>=targetDef.seconds*targetDef.setAt
+    local move,operate=I.intent(d.kind,carry,item,def,stage,orderId,{supply=d.ingredient,ready=targetStage=="Ready",
+        set=set,edge=catalog.assembly.edge,coated=state.coated and state.coated[key]})
     local title,reason="",nil
     if d.ingredient then title=t(d.ingredient)
     elseif number then title="#"..number
-    elseif item and d.kind=="grill" then
+    elseif targetDef and targetDef.seconds and d.kind=="grill" then
         title=t(item.definitionId).." · "..t(cooking.evaluate(item,now(),catalog.ingredient(item.definitionId),level))
     elseif item and item.layers and item.state=="Open" then
         local layers={}
@@ -157,6 +161,9 @@ local function context(key,ticket)
     elseif item then title=t(item.state or item.definitionId) end
     if not move and not operate then
         if d.kind=="serve" then reason=if orderId then "NeedWrap" else "Select"
+        elseif d.kind=="grill" and item and item.moldId then reason=if set then "NeedUnmold" else "WaitSet"
+        elseif d.kind=="grill" and not item and carry and def and def.process=="coat" and not carry.buttered then reason="NeedGrease"
+        elseif d.kind=="grill" and carry and def and def.dose then reason="NeedMold"
         elseif d.kind=="grill" then reason=if carry then "NoGrill" else "NeedIngredient"
         elseif d.kind=="prep" and carry and def and stage~="Ready" then reason="NotReady"
         elseif d.kind=="prep" and not item then reason="HintOpen"
@@ -234,7 +241,7 @@ local function kitchen(s,w,h,time,info)
         elseif info.reason then muted=true;msg=t(info.reason)
         else
             if info.move then table.insert(actions,"["..t(touch and "Tap" or "Left").."] "..t(info.move)) end
-            if info.operate then table.insert(actions,"["..(touch and t("Function") or "E").."] "..t(info.operate)) end
+            if info.operate then table.insert(actions,"["..(touch and t("RecoverKey") or "E").."] "..t(info.operate)) end
             if #actions>0 then
                 msg=(info.title~="" and info.title.."  ·  " or "")..table.concat(actions,"  /  ")
             end

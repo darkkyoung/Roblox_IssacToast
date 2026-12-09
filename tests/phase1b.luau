@@ -6,7 +6,7 @@ test("fixed move / function contract across all four heat states and disabled hi
     for _,stage in ipairs({"Raw","Cooking","Ready","Burnt"}) do
         local move,act=intent("grill",nil,{definitionId="Bread",stage=stage})
         assert(move=="Flip" and act=="Pick")
-        assert(intent("grill",held,nil,bread,stage)=="Place")
+        assert(intent("grill",held,nil,bread,stage,nil,{coated=true})=="Place")
         assert((intent("prep",held,nil,bread,stage)=="Stack")==(stage=="Ready"))
     end
     assert(not intent("grill",held,nil,cheese))
@@ -19,7 +19,7 @@ test("fixed move / function contract across all four heat states and disabled hi
 end)
 test("undercooked pickup and teammate re-placement preserve ID, paused heat and face",function()
     local g=setup();g.start(2,"normal")
-    take(g,"1","CornEgg")
+    take(g,"1","Ham")
     local id=g.view("1").objects["hand:1"].itemId
     g.act("1","Place",slot);g.wait(1);g.act("1","Flip",slot);g.wait(.5)
     g.act("2","Pick",slot);g.wait(8);denied(g,"2","Stack","PrepA")
@@ -30,7 +30,7 @@ test("undercooked pickup and teammate re-placement preserve ID, paused heat and 
     assert(obj.itemId==id and obj.side==2 and a==1 and b==1.5)
 end)
 local function baseSlice(g)
-    take(g,"1","Bread");g.act("1","Place",slot);g.wait(3);g.act("1","Flip",slot)
+    coat(g,"1",slot);take(g,"1","Bread");g.act("1","Place",slot);g.wait(3);g.act("1","Flip",slot)
     g.wait(3);g.act("1","Pick",slot);g.act("1","Stack","PrepA")
 end
 test("sauce uses a single fresh dose; bad target, wrong action and stale repeat cannot consume",function()
@@ -150,7 +150,7 @@ local function rig(touch)
     local modules=obj({Widgets=W,InputController=inputFactory,OrderView=h.module(loadOrderView),
         RecipeBook=h.module(loadRecipeBook),WorldInput=h.module(loadWorldInput),
         CameraController=h.module(loadCameraController),KitchenView=h.module(loadKitchenView),
-        FoodModels=h.F,CustomerView=h.module(loadCustomerView)})
+        WorkMotion=h.module(loadWorkMotion),FoodModels=h.F,CustomerView=h.module(loadCustomerView)})
     local world=obj(h.world)
     obj(world.Lobby)
     local ws=obj(h.ws)
@@ -186,6 +186,7 @@ end
 test("recipe button, live multiplayer heat and expiry, world lock, close guard and camera restore",function()
     local r=rig(false)
     local cam=r.h.ws.CurrentCamera
+    r.aim(r.h.room.GreaserRack);r.click();r.aim(r.h.room.GrillA.Slot01);r.click();r.aim(r.h.room.GreaserRack);r.click()
     r.aim(r.h.room.IngredientBin_Bread);r.click();r.aim(r.h.room.GrillA.Slot01);r.click()
     r.press("RecipeBook")
     assert(r.widget("RecipeSheet") and r.widget("식빵 × 2") and r.widget("한 면 5초 × 양면"))
@@ -200,13 +201,13 @@ test("recipe button, live multiplayer heat and expiry, world lock, close guard a
     assert(r.widget("RecipeSheet") and r.g.view("2").stats.expired>=1)
     r.press("닫기");r.tap()
     assert(not r.widget("RecipeSheet") and cam.CameraType=="Custom" and r.h.input.MouseBehavior=="Locked")
-    assert(not r.h.input.MouseIconEnabled and r.h.players.LocalPlayer.CameraMode=="Classic")
+    assert(r.h.input.MouseIconEnabled and r.h.players.LocalPlayer.CameraMode=="Classic")
     assert(r.g.view("1").objects[slot])
     r.step(.3);r.e();assert(r.g.view("1").objects["hand:1"])
     r.aim(nil);r.e();assert(not r.widget("RecipeSheet"));r.press("RecipeBook")
     r.step(90);assert(not r.widget("RecipeSheet") and r.h.players.LocalPlayer.CameraMode=="Classic")
 end)
-test("locked look-up button and narrow HUD keep cards usable without a world click",function()
+test("persistent book button and narrow HUD keep cards usable without a world click",function()
     local r=rig(false)
     r.h.ws.CurrentCamera.CFrame.LookVector={Y=.7}
     r.aim(nil)
@@ -222,7 +223,7 @@ test("locked look-up button and narrow HUD keep cards usable without a world cli
         assert(l.cardY+l.cardH<=l.bookTop and size[2]-l.bookTop>110)
     end
 end)
-test("touch transfers, separate action button flips; book taps and closing never transfer",function()
+test("touch flips, separate recovery button retrieves; book taps and closing never transfer",function()
     local r=rig(true)
     r.aim(r.h.room.IngredientBin_Ham);r.tap()
     r.aim(r.h.room.GrillA.Slot01);r.tap()
@@ -230,17 +231,19 @@ test("touch transfers, separate action button flips; book taps and closing never
     assert(r.g.view("2").objects[slot].side==2)
     r.press("RecipeBook");r.step(1);r.tap();r.press("닫기");r.tap()
     assert(r.g.view("2").objects[slot].side==2)
-    r.step(.3);r.press("집기");assert(r.g.view("1").objects["hand:1"].definitionId=="Ham")
+    r.step(.3);r.press("회수");assert(r.g.view("1").objects["hand:1"].definitionId=="Ham")
 end)
 test("full click/E production input, two matching tickets, direct aimed customer overrides card",function()
     local r=rig(false)
     local room=r.h.room
     local function move(part) r.aim(part);r.click() end
     for _,id in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce","Bread"}) do
+        if id=="Bread" then move(room.GreaserRack);move(room.GrillA.Slot01);move(room.GreaserRack)
+        elseif id=="CornEgg" then move(room.MoldRack);move(room.GrillA.Slot01) end
         move(room[(id=="SweetSauce" and "SauceBin_" or "IngredientBin_")..id])
         local sec=D.Catalog.new().ingredient(id).seconds
         if sec then
-            move(room.GrillA.Slot01);r.step(sec);r.click();r.step(sec);r.e()
+            move(room.GrillA.Slot01);r.step(sec);if id=="CornEgg" then r.e();move(room.MoldRack);r.aim(room.GrillA.Slot01) end;r.click();r.step(sec);r.e()
         end
         r.aim(room.PrepA)
         if id=="SweetSauce" then
@@ -263,4 +266,3 @@ test("full click/E production input, two matching tickets, direct aimed customer
     local s=r.g.view("2")
     assert(s.stats.served==1 and s.orders[1].orderId==one.orderId and not s.objects["hand:1"])
 end)
-print(total.." checks passed (Luau + API doubles, NOT Studio)")

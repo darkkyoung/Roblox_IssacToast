@@ -4,7 +4,7 @@ import hashlib, json, math, subprocess, tempfile
 from xml.etree import ElementTree as ET
 from world import ROOT, layout, geometry, identity, cfg, lua
 
-base=ROOT/'build/ToastRush-P1C'
+base=ROOT/'build/ToastRush-P1CD'
 classes={'Part','SpawnLocation'}
 scripts={'ModuleScript','Script','LocalScript'}
 fields='X Y Z R00 R01 R02 R10 R11 R12 R20 R21 R22'.split()
@@ -41,13 +41,13 @@ def validate():
     expected=geometry(layout())
     model=json.loads((ROOT/'src/world.model.json').read_text(encoding='utf8'))
     assert model==layout() and '"Position":' not in json.dumps(model)
-    assert len(expected)==228,len(expected)
+    assert len(expected)==237,len(expected)
     assert expected['Lobby/Spawn'][0]=='SpawnLocation'
     for room,offset in cfg['kitchens'].items():
         for grill in ('GrillA','GrillB'):
             slots=[expected[f'{room}/{grill}/Slot{i:02}'][1][:3] for i in range(1,7)]
             assert len(set(map(tuple,slots)))==6
-        for key in ['Entrance','Exit','Ceiling','Door','WestWall','EastWall','ServeStation','WrapStation','RestA','RestB']+[f'Spawn{i:02}' for i in range(1,5)]+[f'Customer{i:02}' for i in range(1,7)]:
+        for key in ['Entrance','Exit','Ceiling','Door','GreaserRack','MoldRack','FuturePickup','WestWall','EastWall','ServeStation','WrapStation','RestA','RestB']+[f'Spawn{i:02}' for i in range(1,5)]+[f'Customer{i:02}' for i in range(1,7)]:
             assert room+'/'+key in expected
         assert expected[room+'/Entrance'][1][2]<expected[room+'/ServeStation'][1][2]<offset[2]
     xml=ET.parse(str(base)+'.rbxlx')

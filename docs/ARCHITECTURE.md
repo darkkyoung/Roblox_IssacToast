@@ -1,5 +1,9 @@
 # 기술 아키텍처 v0.2
 
+### Sprint 1-C/D 실행 경로 (현행)
+
+WorldInput은 화면 좌표 또는 터치 좌표를 Primary / Recover 의도로 바꾼다. 슬롯과 손 버전은 기존 InputController → RoomService → MatchContext에서 검사한다. ItemService는 도포 여부와 계란을 둘러싼 틀을 매치별로 소유한다. 같은 틀·식품 ID가 두 곳에 동시에 존재하지 않는다. 첫 유효 적층은 아래 빵 가열 종료와 단열 받침 생성을 한 요청에서 처리한다. 작업물은 회수 후 다른 조립대나 빈 철판에서 이어간다. 매치 스냅숏의 최근 승인 작업(작업자, 대상, 요청 번호, 서버 시각)만 WorkMotion이 최대 0.46초 동안 투영한다. 실패 요청으로 동작을 재생하지 않는다. 일시적인 팔·도구 표현은 서버 상태를 쓰지 않는다. 캐릭터 리셋은 그 사람의 손만 비우며 공용 작업물은 유지한다.
+
 ### Phase 1-B 입력과 서버 확정
 
 WorldInput이 마우스 클릭/직접 탭을 이동, E/기능 버튼을 실행으로 구분한다. Interaction.intent는 가능한 두 명령을 반환한다. InputController의 요청 형식은 유지한다. 서버에서 Stack과 ApplySauce가 재료 유형을 구별한 뒤 동일한 원자적 적층 함수를 사용한다. Rest는 포장대에서 Closed 또는 Wrapped만 허용한다. Wrap은 빈손으로 작업대의 Closed 개체에만 적용하며 ID를 유지하고 점유 버전과 revision을 올려 ItemWrapped를 발행한다. 포장 기여도는 성공한 한 명에게만 귀속된다.

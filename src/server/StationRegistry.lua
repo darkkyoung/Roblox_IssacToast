@@ -16,12 +16,15 @@ return function(catalog)
     for _,id in ipairs({"GrillA","GrillB"}) do
         local keys={}
         for i=1,6 do table.insert(keys,id..string.format("/Slot%02d",i)) end
-        register(id,"grill",{Place=true,Flip=true,Pick=true},keys)
+        register(id,"grill",{Place=true,Flip=true,Pick=true,Rest=true,Grease=true,Mount=true,Pour=true,Unmold=true,Stack=true,ApplySauce=true},keys)
     end
     for _,id in ipairs({"PrepA","PrepB"}) do register(id,"prep",{Stack=true,ApplySauce=true,Pick=true,Clear=true,Rest=true},{id}) end
     for _,id in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce"}) do
         local name=(id=="SweetSauce" and "SauceBin_" or "IngredientBin_")..id
-        register(name,"bin",{Take=true},{name},id)
+        register(name,"bin",{Take=true},{name},id=="CornEgg" and "Batter" or id)
+    end
+    for name,id in pairs({GreaserRack="Greaser",MoldRack="EggMold"}) do
+        register(name,"bin",{Take=true,ReturnTool=true},{name},id)
     end
     for _,id in ipairs({"RestA","RestB"}) do register(id,"rest",{Rest=true,Pick=true},{id}) end
     register("WrapStation","wrap",{Rest=true,Wrap=true,Pick=true},{"WrapStation"})

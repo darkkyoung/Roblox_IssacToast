@@ -91,11 +91,12 @@ return function(W,parent,t,catalog,guide,touch,toggle)
         paragraph(t("Layers"),16,W.steel)
         local steps={}
         for i,id in ipairs(entry.layers) do
-            table.insert(steps,t(if i==1 then "Bottom" elseif i==#entry.layers then "Top" else id))
+            table.insert(steps,t(if entry.edge and i==1 then "Bottom" elseif entry.edge and i==#entry.layers then "Top" else id))
         end
         table.insert(steps,t("Wrap"))
         paragraph(table.concat(steps," → "),15)
         paragraph(t("Method"),16,W.steel)
+        if entry.edge then paragraph(t("ProcessGuide"),15) end
         local key=t(touch and "Tap" or "Left")
         paragraph(string.format(t("GrillGuide"),key),15)
         if entry.sauce then paragraph(string.format(t("SauceGuide"),key),15) end

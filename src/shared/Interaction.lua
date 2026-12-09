@@ -11,8 +11,9 @@ function I.targets()
         add("Rest"..letter,"rest")
     end
     for _,id in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce"}) do
-        add((id=="SweetSauce" and "SauceBin_" or "IngredientBin_")..id,"bin",id)
+        add((id=="SweetSauce" and "SauceBin_" or "IngredientBin_")..id,"bin",id=="CornEgg" and "Batter" or id)
     end
+    add("GreaserRack","bin","Greaser");add("MoldRack","bin","EggMold")
     add("ServeStation","serve")
     add("Trash","trash")
     add("WrapStation","wrap")
@@ -43,20 +44,40 @@ function I.version(objects,versions,actor,key)
 end
 -- Primary works the target; recovery removes the object independently of cook state.
 -- The caller computes heldStage from the same cooking rules used on the server.
-function I.intent(kind,held,item,def,heldStage,order)
-    if kind=="bin" then return if held then nil else "Take" end
+function I.intent(kind,held,item,def,heldStage,order,surface)
+    surface=surface or {}
+    if kind=="bin" then
+        if not held then return "Take" end
+        return if def and def.tool and held.definitionId==surface.supply then "ReturnTool" else nil
+    end
     if kind=="serve" then return if order and held and held.state=="Wrapped" then "Serve" else nil end
     if kind=="trash" then return if held then "Discard" else nil end
     if kind=="grill" then
-        if item then if not held then return "Flip","Pick" end;return nil end
-        return if def and def.seconds then "Place" else nil
+        if item then
+            if item.definitionId=="EggMold" then
+                if held and def and def.dose then return "Pour" end
+                return nil,if not held then "Pick" else nil
+            elseif item.moldId then return nil,if not held and surface.set then "Unmold" else nil
+            elseif not held then return if not item.layers then "Flip" else nil,"Pick"
+            elseif def and not def.tool and not def.dose and heldStage=="Ready" and
+                ((item.state=="Open" and #item.layers<12) or (item.definitionId==surface.edge and surface.ready)) then
+                return if def.sauce then "ApplySauce" else "Stack"
+            end
+            return nil
+        end
+        if held and held.layers and held.state~="Wrapped" then return "Rest" end
+        if def and def.tool then
+            if held.definitionId=="Greaser" and not surface.coated then return "Grease" end
+            if held.definitionId=="EggMold" then return "Mount" end
+        end
+        return if def and def.seconds and (def.process~="coat" or held.buttered or surface.coated) then "Place" else nil
     end
     if kind=="prep" then
         if not held then
             if item then return nil,"Pick" end
-        elseif held.layers and not item then return "Rest"
-        elseif def and heldStage=="Ready" then
-            if not item then return if held.definitionId=="Bread" then "Stack" else nil end
+        elseif held.layers and held.state~="Wrapped" and not item then return "Rest"
+        elseif def and not def.tool and not def.dose and heldStage=="Ready" then
+            if not item then return if held.definitionId==(surface.edge or "Bread") then "Stack" else nil end
             if item.state=="Open" and #item.layers<12 then
                 if def.sauce then return "ApplySauce" end
                 return "Stack"

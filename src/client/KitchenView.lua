@@ -1,9 +1,11 @@
 -- A projection of the last authoritative snapshot, never a second inventory.
-return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t)
+return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t,motionFactory)
     local folder=Instance.new("Folder")
     folder.Name="ToastDisplay"
     folder.Parent=workspace
     local live,parts,reverse,grills={},{},{},{}
+    local pads={}
+    local motion=motionFactory(F,players,actor,folder)
     local room,match
     local function badge(part,value,dy,range)
         local gui=Instance.new("BillboardGui")
@@ -34,6 +36,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         return v.model
     end
     local function setup(s)
+        motion.clear();table.clear(pads)
         customers.clear()
         folder:ClearAllChildren()
         table.clear(live)
@@ -63,7 +66,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             local base=room["Grill"..letter]
             grills[base.Surface]="Grill"..letter
             grills[base.Lip]="Grill"..letter
-            prop("Butter",base.Lip,CFrame.new(-4.6,.03,0),.75,nil)
+            prop("Spatula",base.Lip,CFrame.new(-4.6,.09,0),.75,nil)
         end
     end
     local function meters(v)
@@ -94,14 +97,30 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         if match~=s.matchId then setup(s) end
         customers.sync(s,room,time,selected)
         local level=config.levels[s.round.difficulty]
+        motion.set(s.gestures)
+        for key in pairs(s.coated or {}) do
+            if not pads[key] then
+                local p=parts[key]
+                pads[key]=F.part(folder,"MargarineCoat",p.CFrame*CFrame.new(0,p.Size.Y/2+.012,0),2.55,.024,2.5,Color3.fromRGB(255,213,89))
+                pads[key].Transparency=.26
+            end
+        end
+        for key,p in pairs(pads) do if not s.coated[key] then p:Destroy();pads[key]=nil end end
         local wanted={}
         for key,item in pairs(s.objects) do
             local id=item.itemId
             wanted[id]=true
             local v=live[id]
-            if not v or v.key~=key or v.state~=item.state or v.layers~=(item.layers and #item.layers) then
+            local phase
+            if item.moldId then
+                local d=catalog.ingredient(item.definitionId)
+                local ratio=cooking.heat(item,time)/d.seconds
+                phase=if ratio>=d.setAt then "set" elseif ratio>=d.setAt/2 then "setting" else "liquid"
+            end
+            if not v or v.mold~=item.moldId or v.phase~=phase or v.key~=key or v.state~=item.state or v.layers~=(item.layers and #item.layers) then
                 if v then v.model:Destroy() end
-                v=F.create(item)
+                local display=table.clone(item);display.eggPhase=phase
+                v=F.create(display);v.phase=phase;v.mold=item.moldId
                 v.key,v.state,v.layers=key,item.state,item.layers and #item.layers
                 v.actor=item.heldBy
                 v.side=item.side or 1
@@ -114,19 +133,23 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
                     v.model:PivotTo(v.at)
                     if item.since then
                         meters(v)
-                        if item.side==1 and item.heat[1]+item.heat[2]==0 and time-item.since<.55 then
-                            v.melt=F.part(v.model,"MeltingButter",base.CFrame*CFrame.new(0,base.Size.Y/2+.014,0),
-                                2.6,.025,2.6,Color3.fromRGB(255,220,96))
+                        v.sizzle={}
+                        for i=1,2 do
+                            local speck=F.part(v.model,"Sizzle",base.CFrame*CFrame.new(i==1 and -1.09 or 1.07,base.Size.Y/2+.045,i*.47-.74),
+                                .12,.055,.12,Color3.fromRGB(255,232,180))
+                            table.insert(v.sizzle,speck)
                         end
+                    end
+                    if item.moldId then
+                        local ring=F.create({definitionId="EggMold"})
+                        ring.model:PivotTo(base.CFrame*CFrame.new(0,(base.Size.Y+ring.height)/2,0))
+                        F.target(ring.model,key);ring.model.Parent=v.model
+                    elseif item.layers and key:find("/Slot") then
+                        F.part(v.model,"InsulatedBoard",base.CFrame*CFrame.new(0,base.Size.Y/2+.03,0),2.8,.09,2.72,Color3.fromRGB(193,155,102))
                     end
                     v.model.Parent=folder
                 end
                 live[id]=v
-            end
-            if v.melt then
-                local fade=math.clamp((time-item.since)/.55,0,1)
-                v.melt.Transparency=fade
-                if fade==1 or v.side~=item.side then v.melt:Destroy();v.melt=nil end
             end
             if item.side and v.side~=item.side then
                 v.side=item.side
@@ -135,6 +158,9 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             if item.heat and catalog.ingredient(item.definitionId).seconds then
                 local stage,a,b=cooking.evaluate(item,time,catalog.ingredient(item.definitionId),level)
                 F.heat(v,a,b,level)
+                for i,p in ipairs(v.sizzle or {}) do
+                    p.Transparency=if stage=="Burnt" then 1 else .45+.53*math.sin(time*12+i*2)^2
+                end
                 if v.label then
                     v.label.Text=t(stage).." · "..item.side
                     for i,n in ipairs({a,b}) do
@@ -153,10 +179,12 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
     local function animate(time)
         if not room then return end
         customers.animate(room,time)
+        local camera=workspace.CurrentCamera
+        local close=camera and (not camera.Focus or (camera.Focus.Position-camera.CFrame.Position).Magnitude<1)
+        local basis=motion.draw(time,camera,close)
         for _,v in pairs(live) do
             local cf=v.at
-            local camera=workspace.CurrentCamera
-            local first=v.actor==actor and camera and (not camera.Focus or (camera.Focus.Position-camera.CFrame.Position).Magnitude<1)
+            local first=v.actor==actor and close
             if v.actor then
                 local scale=if first then .32 else .61
                 if v.scale~=scale then v.model:ScaleTo(scale);v.scale=scale end
@@ -165,7 +193,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
                 local cam=workspace.CurrentCamera
                 if cam then
                     local ratio=math.min(1,cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y))
-                    cf=cam.CFrame*CFrame.new(.85*ratio,-.69,-1.94)*CFrame.Angles(.28,-.3,0)
+                    cf=cam.CFrame*CFrame.new(.85*ratio,-.69,-1.94)*basis*CFrame.Angles(.28,-.3,0)
                 end
             elseif v.actor then
                 local player=players:GetPlayerByUserId(tonumber(v.actor))

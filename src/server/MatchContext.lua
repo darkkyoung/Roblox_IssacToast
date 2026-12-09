@@ -8,7 +8,7 @@ return function(D,matchId,difficulty,roster,start,report)
     local incidents=D.IncidentRegistry()
     local events=D.DomainEvents(matchId,report)
     local serial,revision,phase,leaver,locked=0,0,"Playing",false,false
-    local members,queued={},{}
+    local members,queued,gestures={},{},{}
     for _,actor in ipairs(roster) do members[actor]=true end
     local function newId(prefix)
         serial+=1
@@ -41,7 +41,7 @@ return function(D,matchId,difficulty,roster,start,report)
         orders.tick(now)
         if now>=round.finish then
             phase="Finished"
-            items.clear()
+            items.clear();table.clear(gestures)
             record("RoundEnded",{})
         end
         commit(now)
@@ -53,17 +53,19 @@ return function(D,matchId,difficulty,roster,start,report)
         if phase~="Playing" then return false,"Ended" end
         if items.version(actor,req.target)~=req.version then return false,"Stale" end
         local ok,msg=router.run(actor,req,now)
+        if ok then gestures[actor]={action=req.action,target=req.target,at=now,seq=req.id} end
         commit(now)
         return ok,msg
     end
     local function snapshot()
-        local objects,versions=items.view()
+        local objects,versions,coated=items.view()
         return {matchId=matchId,phase=phase,round=round,revision=revision,orders=orders.view(),servedAt=orders.receipts(),
-            objects=objects,versions=versions,stats=score.view(),leaver=leaver}
+            objects=objects,versions=versions,coated=coated,gestures=table.clone(gestures),stats=score.view(),leaver=leaver}
     end
     local function leave(actor,now)
         if locked or not members[actor] then return end
         members[actor]=nil
+        gestures[actor]=nil
         if phase=="Playing" then
             leaver=true
             items.leave(actor)
@@ -79,7 +81,9 @@ return function(D,matchId,difficulty,roster,start,report)
     end
     record("RoundStarted",{})
     tick(start)
-    return {run=run,tick=tick,leave=leave,snapshot=snapshot,version=items.version,
+    return {reset=function(actor,now)
+        if members[actor] and phase=="Playing" then items.leave(actor);gestures[actor]=nil;record("WorkReset",{actor=actor});commit(now) end
+    end,run=run,tick=tick,leave=leave,snapshot=snapshot,version=items.version,
         revision=function() return revision end,finished=function() return phase=="Finished" end,
         returnAt=round.finish+config.returnDelay,empty=events.empty}
 end

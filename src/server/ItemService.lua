@@ -1,6 +1,7 @@
 -- Each live object has exactly one location. Only this service changes occupancy.
 return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
-    local objects,versions={},{}
+    local objects,versions,coated,molds={},{},{},{}
+    local edge=catalog.assembly.edge
     local function hand(actor) return "hand:"..actor end
     local function put(where,item,actor)
         versions[where]=(versions[where] or 0)+1
@@ -26,16 +27,47 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
     register("Take",function(actor,_,_,station)
         local key=hand(actor)
         if objects[key] then return false,"HandsFull" end
-        local item={itemId=newId("i"),definitionId=station.ingredient,kind="ingredient",revision=0,heat={0,0},side=1}
+        local item={itemId=newId("i"),definitionId=station.ingredient,kind=if catalog.ingredient(station.ingredient).tool then "tool" else "ingredient",revision=0,heat={0,0},side=1}
         put(key,item,actor)
         record("ItemMoved",{itemId=item.itemId,locationRef=key})
         return true,"Taken"
+    end)
+    register("ReturnTool",function(actor,_,_,station)
+        local key=hand(actor);local tool=objects[key]
+        if not tool or tool.kind~="tool" or tool.definitionId~=station.ingredient then return false,"Invalid" end
+        put(key,nil);record("ToolReturned",{itemId=tool.itemId});return true,"Returned"
+    end)
+    register("Grease",function(actor,req)
+        local item=objects[hand(actor)]
+        if not item or item.definitionId~="Greaser" or objects[req.target] or coated[req.target] then return false,"Busy" end
+        coated[req.target]=true;put(req.target,nil)
+        record("SurfaceCoated",{locationRef=req.target});return true,"Coated"
+    end)
+    register("Mount",function(actor,req)
+        local key=hand(actor);local item=objects[key]
+        if not item or item.definitionId~="EggMold" or objects[req.target] then return false,"Invalid" end
+        move(key,req.target);return true,"Placed"
+    end)
+    register("Pour",function(actor,req,now)
+        local key=hand(actor);local dose,mold=objects[key],objects[req.target]
+        if not dose or dose.definitionId~="Batter" or not mold or mold.definitionId~="EggMold" then return false,"NeedMold" end
+        molds[req.target]=mold
+        dose.definitionId="CornEgg";dose.moldId=mold.itemId;dose.since=now
+        move(key,req.target);return true,"Poured"
+    end)
+    register("Unmold",function(actor,req,now)
+        local key=hand(actor);local egg,mold=objects[req.target],molds[req.target]
+        if objects[key] or not egg or not mold then return false,"Invalid" end
+        local def=catalog.ingredient(egg.definitionId)
+        if cooking.heat(egg,now)<def.seconds*def.setAt then return false,"WaitSet" end
+        molds[req.target]=nil;egg.moldId=nil;put(req.target,egg);put(key,mold,actor)
+        record("ItemMoved",{itemId=mold.itemId,locationRef=key});return true,"Unmolded"
     end)
     register("Rest",function(actor,req,_,station)
         if objects[req.target] then return false,"Busy" end
         local held=objects[hand(actor)]
         if not held then return false,"Empty" end
-        if station.type=="prep" and (not held.layers or held.state=="Wrapped") then return false,"Invalid" end
+        if (station.type=="grill" or station.type=="prep") and (not held.layers or held.state=="Wrapped") then return false,"Invalid" end
         if station.type=="wrap" and held.state~="Closed" and held.state~="Wrapped" then return false,"NeedClosed" end
         move(hand(actor),req.target)
         return true,"Placed"
@@ -44,6 +76,10 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         local item=objects[hand(actor)]
         if objects[req.target] then return false,"Busy" end
         if not item or item.kind~="ingredient" or not catalog.ingredient(item.definitionId).seconds then return false,"NoGrill" end
+        if catalog.ingredient(item.definitionId).process=="coat" and not item.buttered then
+            if not coated[req.target] then return false,"NeedGrease" end
+            coated[req.target]=nil;item.buttered=true
+        end
         item.since=now
         move(hand(actor),req.target)
         return true,"Placed"
@@ -51,7 +87,7 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
     register("Flip",function(actor,req,now)
         if objects[hand(actor)] then return false,"HandsFull" end
         local item=objects[req.target]
-        if not item then return false,"Empty" end
+        if not item or item.kind~="ingredient" or item.moldId or not item.since then return false,"Invalid" end
         cooking.stop(item,now)
         item.side=3-item.side
         item.since=now
@@ -63,7 +99,8 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         if objects[hand(actor)] then return false,"HandsFull" end
         local item=objects[req.target]
         if not item then return false,"Empty" end
-        if station.type=="grill" then
+        if item.moldId then return false,"NeedUnmold" end
+        if station.type=="grill" and item.since then
             cooking.stop(item,now)
             if not item.credited and cooking.evaluate(item,now,catalog.ingredient(item.definitionId),level)=="Ready" then
                 item.credited=true
@@ -73,18 +110,29 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         move(req.target,hand(actor),actor)
         return true,"Taken"
     end)
-    local function stackIngredient(actor,req,now)
+    local function stackIngredient(actor,req,now,station)
         local key=hand(actor)
         local item,stack=objects[key],objects[req.target]
         if not item or item.kind~="ingredient" then return false,"NeedIngredient" end
         local def=catalog.ingredient(item.definitionId)
+        if def.dose or def.tool then return false,"Invalid" end
         if (req.action=="ApplySauce")~=(def.sauce==true) then return false,"Invalid" end
         if cooking.evaluate(item,now,def,level)~="Ready" then return false,"NotReady" end
+        -- On the hot plate only a fully cooked base can be transferred onto the insulated board.
+        if station.type=="grill" and not stack then return false,"NeedBread" end
+        if station.type=="grill" and stack and not stack.layers then
+            if stack.definitionId~=edge or cooking.evaluate(stack,now,catalog.ingredient(edge),level)~="Ready" then return false,"NeedBread" end
+            local base=stack
+            cooking.stop(base,now)
+            if not base.credited then base.credited=true;score.credit(actor,"cooked") end
+            stack={itemId=newId("s"),definitionId="sandwich",kind="sandwich",revision=0,layers={base},state="Open"}
+            base.locationRef=stack.itemId;base.revision+=1
+        end
         if not stack then
-            if item.definitionId~="Bread" then return false,"NeedBread" end
+            if item.definitionId~=edge then return false,"NeedBread" end
             stack={itemId=newId("s"),definitionId="sandwich",kind="sandwich",revision=0,layers={},state="Open"}
         elseif stack.state~="Open" or #stack.layers>=12 then return false,"Busy"
-        elseif item.definitionId=="Bread" then stack.state="Closed" end
+        elseif item.definitionId==edge then stack.state="Closed" end
         put(key,nil)
         item.locationRef=stack.itemId
         item.heldBy=nil
@@ -131,8 +179,8 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
             else value.heat=table.clone(item.heat) end
             copy[key]=value
         end
-        return copy,table.clone(versions)
+        return copy,table.clone(versions),table.clone(coated)
     end
     return {check=check,version=version,view=view,consume=function(actor) put(hand(actor),nil) end,
-        leave=function(actor) discard(hand(actor)) end,clear=function() table.clear(objects);table.clear(versions) end}
+        leave=function(actor) discard(hand(actor)) end,clear=function() table.clear(objects);table.clear(versions);table.clear(coated);table.clear(molds) end}
 end

@@ -15,12 +15,17 @@ return function(player)
             previous={mode=player.CameraMode,min=player.CameraMinZoomDistance,max=player.CameraMaxZoomDistance,fov=camera.FieldOfView,kind=camera.CameraType,
                 icon=input.MouseIconEnabled,mouse=input.MouseBehavior}
             camera.CameraType=Enum.CameraType.Custom
+            input.MouseIconEnabled=true
             player.CameraMode=Enum.CameraMode.Classic
             player.CameraMaxZoomDistance=11
-            player.CameraMinZoomDistance=.5
+            player.CameraMinZoomDistance=7 -- let the native camera enter the kitchen in third person
+            previous.releaseZoom=true
             camera.FieldOfView=78
             local human=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
             if human then camera.CameraSubject=human end
+        elseif playing and previous and previous.releaseZoom then
+            player.CameraMinZoomDistance=.5
+            previous.releaseZoom=false
         elseif not playing and previous then
             player.CameraMode=previous.mode
             player.CameraMaxZoomDistance=previous.max

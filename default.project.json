@@ -1,5 +1,5 @@
 {
-  "name": "Toast Rush - Phase 1-C",
+  "name": "Toast Rush - Phase 1-CD",
   "tree": {
     "$className": "DataModel",
     "Workspace": {"$properties":{"StreamingEnabled":false},"Blockout":{"$path":"src/world.model.json"}},

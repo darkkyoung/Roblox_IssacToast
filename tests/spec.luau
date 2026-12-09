@@ -76,20 +76,31 @@ local slot="GrillA/Slot01"
 local function take(g,a,key)
     g.act(a,"Take",(key=="SweetSauce" and "SauceBin_" or "IngredientBin_")..key)
 end
+local function coat(g,actor,key)
+    g.act(actor,"Take","GreaserRack");g.act(actor,"Grease",key);g.act(actor,"ReturnTool","GreaserRack")
+end
+local function mount(g,actor,key)
+    g.act(actor,"Take","MoldRack");g.act(actor,"Mount",key)
+end
+local function freeMold(g,actor,key)
+    g.act(actor,"Unmold",key);g.act(actor,"ReturnTool","MoldRack")
+end
 local function denied(g,actor,action,target,order)
     assert(not g.run(actor,g.req(actor,action,target,order)),action)
 end
 local function prepare(g,n,wrong)
     local b,c,d=tostring(math.min(n,2)),tostring(math.min(n,3)),tostring(n)
     local function grill(i) return "GrillA/Slot0"..i end
+    g.act("1","Take","GreaserRack");g.act("1","Grease",grill(1));g.act("1","Grease",grill(2));g.act("1","ReturnTool","GreaserRack")
+    mount(g,"1",grill(4));g.wait(1)
     for i,key in ipairs({"Bread","Bread","Ham","CornEgg"}) do
         take(g,"1",key)
-        g.act("1","Place",grill(i))
+        g.act("1",key=="CornEgg" and "Pour" or "Place",grill(i))
     end
     g.wait(3)
     for i=1,3 do g.act("1","Flip",grill(i)) end
     g.wait(2)
-    g.act("1","Flip",grill(4))
+    freeMold(g,"1",grill(4));g.act("1","Flip",grill(4))
     g.wait(1)
     for i=1,3 do
         g.act(b,"Pick",grill(i))
@@ -121,11 +132,13 @@ end
 local function solo(g,wrong)
     for _,id in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce","Bread"}) do
         if wrong and id=="Cheddar" then continue end
+        if id=="Bread" then coat(g,"1",slot) elseif id=="CornEgg" then mount(g,"1",slot) end
         take(g,"1",id)
         local def=D.Catalog.new().ingredient(id)
         if def.seconds then
-            g.act("1","Place",slot)
+            g.act("1",id=="CornEgg" and "Pour" or "Place",slot)
             g.wait(def.seconds)
+            if id=="CornEgg" then freeMold(g,"1",slot) end
             g.act("1","Flip",slot)
             g.wait(def.seconds)
             g.act("1","Pick",slot)
@@ -142,7 +155,7 @@ end
 
 test("production Bootstrap, all XML markers & remotes (API doubles)",function()
     local g=setup()
-    assert(g.parts==228 and g.net.ActionRequest.Parent.Name=="ToastNet")
+    assert(g.parts==237 and g.net.ActionRequest.Parent.Name=="ToastNet")
     assert(g.net.StateSnapshot and g.net.ActionResult and g.view("1").phase=="Lobby")
 end)
 test("actual Main entry to READY, input adapter, free respawn and shutdown via API doubles",function()
@@ -183,7 +196,7 @@ test("actual Main entry to READY, input adapter, free respawn and shutdown via A
     end
     main(game,ws,{Parent=server},{new=create},function(m) return D[m.Name] end,{spawn=function(fn,...) fn(...) end},error)
     assert(storage.ToastBoot=="READY" and #remotes==3)
-    local player={UserId=12,CharacterAdded=signal()}
+    local player={UserId=12,CharacterAdded=signal(),CharacterRemoving=signal()}
     players.PlayerAdded.fire(player)
     local input=inputFactory({ActionRequest={FireServer=function(_,req) remotes[1].OnServerEvent.fire(player,req) end}},"12",D.Interaction)
     input(snapshot,"Join","easy")
@@ -206,7 +219,10 @@ test("actual Main entry to READY, input adapter, free respawn and shutdown via A
     player.Character.HumanoidRootPart.Position=world.easy.IngredientBin_Bread.Position
     input(snapshot,"Take","IngredientBin_Bread")
     assert(feedback and snapshot.objects["hand:12"])
-    spawn()
+    player.CharacterRemoving.fire(player.Character);spawn()
+    assert(not snapshot.objects["hand:12"])
+    player.Character.HumanoidRootPart.Position=world.easy.IngredientBin_Ham.Position
+    input(snapshot,"Take","IngredientBin_Ham")
     player.Character.HumanoidRootPart.Position=world.easy.GrillA.Slot01.Position
     input(snapshot,"Place",slot)
     assert(feedback and snapshot.objects[slot])
@@ -272,7 +288,7 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
         return {update=function() end}
     end
     local modules=obj({Widgets=W,RecipeBook=function() return {icon=widget,update=function() end} end,OrderView=orders,CameraController=standin,KitchenView=function()
-        return {refresh=function() end} end,FoodModels={},CustomerView={},WorldInput=controller,InputController=inputFactory})
+        return {refresh=function() end} end,WorkMotion={},FoodModels={},CustomerView={},WorldInput=controller,InputController=inputFactory})
     local function stub() return {} end
     client({GetService=function(_,k) return services[k] end},obj({Blockout=world,GetServerTimeNow=g.now}),
         {Parent=modules},function(v) return v end,{ScreenInsets={},ZIndexBehavior={},RenderPriority={Camera={Value=100}}},{new=stub,fromScale=stub,fromOffset=stub},{fromRGB=stub})
@@ -290,11 +306,13 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
     end
     tap("Easy  0/4\nJoin");tap("Start")
     for _,key in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce","Bread"}) do
+        if key=="Bread" then use("GreaserRack");use(slot);use("GreaserRack")
+        elseif key=="CornEgg" then use("MoldRack");use(slot) end
         use((key=="SweetSauce" and "SauceBin_" or "IngredientBin_")..key)
         local seconds=D.Catalog.new().ingredient(key).seconds
         if seconds then
             use(slot)
-            g.wait(seconds);use(slot)
+            g.wait(seconds);if key=="CornEgg" then use(slot,true);use("MoldRack") end;use(slot)
             g.wait(seconds);use(slot,true)
         end
         use("PrepA")
@@ -369,7 +387,7 @@ for _,difficulty in ipairs(D.Config.rooms) do
 end
 test("heat only on active face; held pause; raw and burnt assembly refused",function()
     local g=setup();g.start(1,"easy")
-    take(g,"1","Bread");denied(g,"1","Stack","PrepA")
+    coat(g,"1",slot);take(g,"1","Bread");denied(g,"1","Stack","PrepA")
     g.act("1","Place",slot);g.wait(2);g.act("1","Pick",slot);g.wait(30)
     local a,b=D.CookingRules.heat(g.view("1").objects["hand:1"],g.now())
     assert(a==2 and b==0)
@@ -389,7 +407,7 @@ test("inclusive heat thresholds at epoch scale and 1 ms either side",function()
 end)
 test("same slot first writer wins; stale flip and concurrent pickup refused",function()
     local g=setup();g.start(2,"normal")
-    take(g,"1","Bread");take(g,"2","Ham")
+    coat(g,"1",slot);take(g,"1","Bread");take(g,"2","Ham")
     local first,second=g.req("1","Place",slot),g.req("2","Place",slot)
     assert(g.run("1",first) and not g.run("2",second))
     g.act("2","Discard","Trash")
@@ -436,7 +454,7 @@ test("duplicate sauce and missing cheese do not score; wrapped item can be disca
 end)
 test("early closed sandwich can be cleared; stale clearing cannot destroy replacement",function()
     local g=setup();g.start(1,"easy")
-    take(g,"1","Bread");g.act("1","Place",slot);g.wait(3);g.act("1","Flip",slot)
+    coat(g,"1",slot);take(g,"1","Bread");g.act("1","Place",slot);g.wait(3);g.act("1","Flip",slot)
     g.wait(3);g.act("1","Pick",slot);g.act("1","Stack","PrepA")
     local stale=g.req("1","Clear","PrepA")
     stale.id+=20

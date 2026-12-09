@@ -2733,9 +2733,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -126.8,
+              -127,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2769,9 +2769,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -128.39,
+              -128.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2805,9 +2805,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -125.21,
+              -125.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2841,9 +2841,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -123.4,
+              -123.5,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2877,9 +2877,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -124.99,
+              -125.09,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2913,9 +2913,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -121.81,
+              -121.91,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2949,9 +2949,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -120.0,
+              -120,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -2987,7 +2987,7 @@
             "CFrame": [
               -121.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3023,7 +3023,7 @@
             "CFrame": [
               -118.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3057,9 +3057,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -116.6,
+              -116.5,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3093,9 +3093,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -118.19,
+              -118.09,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3129,9 +3129,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -115.01,
+              -114.91,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3165,9 +3165,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -113.2,
+              -113,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3201,9 +3201,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -114.79,
+              -114.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3237,9 +3237,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -111.61,
+              -111.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -3267,6 +3267,240 @@
             "TopSurface": "Smooth",
             "BottomSurface": "Smooth"
           }
+        },
+        {
+          "Name": "GreaserRack",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -121.3,
+              1.2,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              2.3,
+              2.4,
+              2.6
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "MARGARINE"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "MoldRack",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -118.7,
+              1.2,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              2.3,
+              2.4,
+              2.6
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "EGG MOLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "FuturePickup",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -102,
+              0.045,
+              -205,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              4,
+              0.09,
+              3
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "RESERVED"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "Name": "PrepA",
@@ -5757,9 +5991,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -6.8,
+              -7,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -5793,9 +6027,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -8.39,
+              -8.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -5829,9 +6063,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -5.21,
+              -5.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -5865,9 +6099,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -3.4,
+              -3.5,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -5901,9 +6135,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -4.99,
+              -5.09,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -5937,9 +6171,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              -1.8099999999999998,
+              -1.91,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -5973,9 +6207,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              0.0,
+              0,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6011,7 +6245,7 @@
             "CFrame": [
               -1.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6047,7 +6281,7 @@
             "CFrame": [
               1.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6081,9 +6315,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              3.3999999999999995,
+              3.5,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6117,9 +6351,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              1.8099999999999994,
+              1.91,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6153,9 +6387,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              4.989999999999999,
+              5.09,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6189,9 +6423,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              6.8,
+              7,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6225,9 +6459,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              5.21,
+              5.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6261,9 +6495,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              8.39,
+              8.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -6291,6 +6525,240 @@
             "TopSurface": "Smooth",
             "BottomSurface": "Smooth"
           }
+        },
+        {
+          "Name": "GreaserRack",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              -1.3,
+              1.2,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              2.3,
+              2.4,
+              2.6
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "MARGARINE"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "MoldRack",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              1.3,
+              1.2,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              2.3,
+              2.4,
+              2.6
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "EGG MOLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "FuturePickup",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              18,
+              0.045,
+              -205,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              4,
+              0.09,
+              3
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "RESERVED"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "Name": "PrepA",
@@ -8781,9 +9249,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              113.2,
+              113,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -8817,9 +9285,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              111.61,
+              111.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -8853,9 +9321,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              114.79,
+              114.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -8889,9 +9357,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              116.6,
+              116.5,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -8925,9 +9393,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              115.01,
+              114.91,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -8961,9 +9429,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              118.19,
+              118.09,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -8997,9 +9465,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              120.0,
+              120,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9035,7 +9503,7 @@
             "CFrame": [
               118.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9071,7 +9539,7 @@
             "CFrame": [
               121.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9105,9 +9573,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              123.4,
+              123.5,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9141,9 +9609,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              121.81,
+              121.91,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9177,9 +9645,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              124.99,
+              125.09,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9213,9 +9681,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              126.8,
+              127,
               1.28,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9249,9 +9717,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              125.21,
+              125.41,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9285,9 +9753,9 @@
           "ClassName": "Part",
           "Properties": {
             "CFrame": [
-              128.39,
+              128.59,
               2.69,
-              -179.5,
+              -181,
               1,
               0,
               0,
@@ -9315,6 +9783,240 @@
             "TopSurface": "Smooth",
             "BottomSurface": "Smooth"
           }
+        },
+        {
+          "Name": "GreaserRack",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              118.7,
+              1.2,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              2.3,
+              2.4,
+              2.6
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "MARGARINE"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "MoldRack",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              121.3,
+              1.2,
+              -190,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              2.3,
+              2.4,
+              2.6
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "EGG MOLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "Name": "FuturePickup",
+          "ClassName": "Part",
+          "Properties": {
+            "CFrame": [
+              138,
+              0.045,
+              -205,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Size": [
+              4,
+              0.09,
+              3
+            ],
+            "Color": [
+              0.6666666666666666,
+              0.7254901960784313,
+              0.7490196078431373
+            ],
+            "Anchored": true,
+            "CanCollide": true,
+            "Transparency": 0,
+            "Material": "SmoothPlastic",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          },
+          "Children": [
+            {
+              "ClassName": "SurfaceGui",
+              "Name": "Face",
+              "Properties": {
+                "Face": "Back",
+                "CanvasSize": [
+                  660,
+                  150
+                ]
+              },
+              "Children": [
+                {
+                  "ClassName": "TextLabel",
+                  "Name": "Label",
+                  "Properties": {
+                    "Size": {
+                      "UDim2": [
+                        [
+                          1,
+                          0
+                        ],
+                        [
+                          1,
+                          0
+                        ]
+                      ]
+                    },
+                    "BackgroundTransparency": 1,
+                    "TextColor3": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "Font": "GothamBold",
+                    "TextScaled": true,
+                    "Text": "RESERVED"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "Name": "PrepA",

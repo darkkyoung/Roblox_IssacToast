@@ -108,12 +108,35 @@ function F.create(item)
             layer(m,key,y+heights[key]/2,faces,true)
             y+=heights[key]
         end
+    elseif id=="EggMold" then
+        h=.42
+        for _,s in ipairs({-1,1}) do
+            part(m,"MoldWall",CFrame.new(s*1.09,0,0),.12,h,2.16,rgb(159,177,184))
+            part(m,"MoldWall",CFrame.new(0,0,s*1.03),2.26,h,.12,rgb(159,177,184))
+        end
+        part(m,"Grip",CFrame.new(1.47,.12,0),.68,.2,.25,crust)
+    elseif id=="Batter" then
+        h=1.25
+        disk(m,"Pitcher",0,-.1,0,1.05,1,rgb(213,222,218))
+        disk(m,"Liquid",0,.415,0,.91,.04,rgb(255,214,66))
+        disk(m,"Corn",.18,.451,.15,.16,.04,cream)
+        part(m,"Handle",CFrame.new(.64,.06,0),.35,.4,.16,crust)
+    elseif id=="Greaser" or id=="Spatula" then
+        h=.32
+        part(m,"Grip",CFrame.new(0,.1,.58),.22,.2,.99,crust)
+        part(m,id=="Greaser" and "Butter" or "Blade",CFrame.new(0,0,-.19),1,.15,.9,
+            id=="Greaser" and rgb(251,216,82) or rgb(176,193,202))
     elseif id=="SweetSauce" then
         h=2
         disk(m,"Bottle",0,-.23,0,.84,1.54,rgb(255,205,107))
         disk(m,"Label",0,-.21,0,.86,.52,paper)
         disk(m,"Cap",0,.63,0,.68,.2,crust)
         disk(m,"Spout",0,.865,0,.19,.27,crust)
+    elseif id=="CornEgg" and item.eggPhase and item.eggPhase~="set" then
+        h=if item.eggPhase=="liquid" then .075 else .16
+        local p=part(m,item.eggPhase,CFrame.new(),1.98,h,1.92,rgb(255,212,69))
+        p.Transparency=if item.eggPhase=="liquid" then .28 else .08
+        for i=1,4 do disk(m,"Corn",i*.35-.9,h/2,i%2-.5,.18,.035,cream) end
     else layer(m,id,0,faces,false) end
     return {model=m,height=h,faces=faces,id=id}
 end

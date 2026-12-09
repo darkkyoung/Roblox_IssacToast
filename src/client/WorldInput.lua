@@ -1,4 +1,4 @@
--- Center aim for mouse/keyboard, actual tap coordinates for touch.
+-- Mouse cursor in either zoom; touch selects a point, recovery uses the center reticle.
 -- TouchTap excludes camera drags, processed taps exclude the thumbstick and UI.
 return function(view,players,I,context,perform,ui)
     local input=game:GetService("UserInputService")
@@ -11,6 +11,7 @@ return function(view,players,I,context,perform,ui)
     outline.Parent=workspace
     local query=RaycastParams.new()
     query.FilterType=Enum.RaycastFilterType.Exclude
+    local mouseAim=not input.TouchEnabled
     local function trace(point)
         local camera=workspace.CurrentCamera
         local char=players.LocalPlayer.Character
@@ -21,7 +22,7 @@ return function(view,players,I,context,perform,ui)
             if p.Character then table.insert(ignore,p.Character) end
         end
         query.FilterDescendantsInstances=ignore
-        local at=point or (not input.TouchEnabled and input:GetMouseLocation()) or camera.ViewportSize*.5
+        local at=point or (mouseAim and input:GetMouseLocation()) or camera.ViewportSize*.5
         local ray=camera:ViewportPointToRay(at.X,at.Y)
         local hit=workspace:Raycast(ray.Origin,ray.Direction*36,query)
         if not hit then return end
@@ -43,10 +44,13 @@ return function(view,players,I,context,perform,ui)
         if processed or not playing or input:GetFocusedTextBox() then return end
         local binding=if event.UserInputType==Enum.UserInputType.MouseButton1 then "Primary"
             elseif event.KeyCode==Enum.KeyCode.E then "Recover" else nil
-        if binding then use(binding=="Recover") end
+        if binding then
+            mouseAim=true
+            use(binding=="Recover",if binding=="Primary" then input:GetMouseLocation() else nil)
+        end
     end)
     input.TouchTap:Connect(function(points,processed)
-        if not processed and #points==1 then use(false,points[1]) end
+        if not processed and #points==1 then mouseAim=false;use(false,points[1]) end
     end)
     return {use=use,update=function(active)
         playing=active

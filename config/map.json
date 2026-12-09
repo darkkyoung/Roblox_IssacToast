@@ -1,7 +1,113 @@
 {
-  "lobbySpawn":[0,0.25,12], "gateX":[-22,0,22], "gateZ":-12,
-  "kitchens":{"easy":[-120,0,-190],"normal":[0,0,-190],"hard":[120,0,-190]},
-  "grills":{"GrillA":-8.5,"GrillB":8.5}, "slotSpacing":[3.5,3.1],
-  "bins":["Bread","CornEgg","Ham","Cheddar","SweetSauce"],
-  "stations":{"PrepA":[-11,10.5],"PrepB":[11,10.5],"WrapStation":[19,0],"Trash":[-19,0],"ServeStation":[0,-10],"RestA":[-16,10.5],"RestB":[16,10.5]}
+  "lobbySpawn": [
+    0,
+    0.25,
+    12
+  ],
+  "gateX": [
+    -22,
+    0,
+    22
+  ],
+  "gateZ": -12,
+  "kitchens": {
+    "easy": [
+      -120,
+      0,
+      -190
+    ],
+    "normal": [
+      0,
+      0,
+      -190
+    ],
+    "hard": [
+      120,
+      0,
+      -190
+    ]
+  },
+  "grills": {
+    "GrillA": -8.5,
+    "GrillB": 8.5
+  },
+  "slotSpacing": [
+    3.5,
+    3.1
+  ],
+  "bins": [
+    "Bread",
+    "CornEgg",
+    "Ham",
+    "Cheddar",
+    "SweetSauce"
+  ],
+  "stations": {
+    "PrepA": [
+      -11,
+      10.5
+    ],
+    "PrepB": [
+      11,
+      10.5
+    ],
+    "WrapStation": [
+      19,
+      0
+    ],
+    "Trash": [
+      -19,
+      0
+    ],
+    "ServeStation": [
+      0,
+      -10
+    ],
+    "RestA": [
+      -16,
+      10.5
+    ],
+    "RestB": [
+      16,
+      10.5
+    ]
+  },
+  "supplyPositions": {
+    "Bread": [
+      -7,
+      9
+    ],
+    "CornEgg": [
+      -3.5,
+      9
+    ],
+    "Ham": [
+      0,
+      9
+    ],
+    "Cheddar": [
+      3.5,
+      9
+    ],
+    "SweetSauce": [
+      7,
+      9
+    ]
+  },
+  "toolRacks": {
+    "GreaserRack": [
+      -1.3,
+      0,
+      "MARGARINE"
+    ],
+    "MoldRack": [
+      1.3,
+      0,
+      "EGG MOLD"
+    ]
+  },
+  "pickupReserve": [
+    18,
+    -15
+  ]
 }

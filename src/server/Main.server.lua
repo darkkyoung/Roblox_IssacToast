@@ -40,6 +40,7 @@ local function boot()
                 send(id,true)
             end
         end
+        player.CharacterRemoving:Connect(function() rooms.reset(id,clock()) end)
         player.CharacterAdded:Connect(spawned)
         if player.Character then task.spawn(spawned,player.Character) end
         send(id,true)

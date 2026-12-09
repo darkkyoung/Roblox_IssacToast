@@ -1,6 +1,10 @@
 -- Static UI and action feedback. Content IDs are also translation keys.
 return {
 ko={
+ RecoverKey="회수 버튼",
+ Greaser="마가린 도포구",EggMold="사각 계란틀",Batter="옥수수 계란물",Grease="마가린 바르기",Mount="틀 놓기",Pour="계란물 붓기",Unmold="틀 회수",ReturnTool="도구 반납",
+ NeedGrease="먼저 이 칸에 마가린을 바르세요",NeedMold="빈 계란틀을 겨냥하세요",WaitSet="계란물이 굳을 때까지 기다리세요",NeedUnmold="빈손으로 틀부터 회수하세요",
+ ProcessGuide="마가린 도포구로 빵을 구울 칸마다 한 번 바르고 도구를 반납하세요. 틀을 놓고 계란물을 부으세요. 굳으면 틀을 회수·반납한 뒤 뒤집으세요. 양면이 익은 빵에 속재료를 더하면 철판 위 단열 받침에서 조립됩니다.",
  Book="레시피북",Close="닫기",Left="좌클릭",Function="기능",ApplySauce="소스 바르기",
  PerFace="한 면 %g초 × 양면",NoHeat="그대로 올리기",SauceStep="조립물에 바르기",
  Ingredients="필요한 재료",Layers="게임 권장 순서  ·  속재료 순서는 자유",Method="만드는 방법",
@@ -15,7 +19,7 @@ ko={
  easy="쉬움",normal="보통",hard="어려움",Waiting="참가",Countdown="출발",InGame="조리 중",Results="결과",
  Intro="난이도를 선택하세요  ·  모두 햄치즈 1종",Start="시작",Leave="나가기",Host="방장",Wait="방장이 시작할 수 있어요",
  Bread="식빵",Ham="햄",CornEgg="옥수수 계란",Cheddar="체다치즈",SweetSauce="기본 소스",ham_cheese="햄치즈 토스트",
- Raw="생",Cooking="굽기",Ready="완성",Burnt="탐",Pick="집기",Flip="뒤집기",Clear="비우기",Discard="폐기하기",
+ Raw="생",Cooking="굽기",Ready="완성",Burnt="탐",Pick="회수",Flip="뒤집기",Clear="비우기",Discard="폐기하기",
  Prep="조립",Wrap="포장하기",Serve="손님에게 전달",Open="조립 중",Closed="덮음",Wrapped="포장됨",Held="손",
  Return="로비로",Team="점",Target="완료",Expired="만료",Wrong="오조립",Accuracy="정확도",Best="최고 콤보",My="나의 조리 / 포장 / 제출",
  Summary="영업 종료",Unranked="이탈 발생 · 연습 기록",Players="인",Guest="손님",
@@ -26,6 +30,10 @@ ko={
  Loading="서버 연결 중…",
 },
 en={
+ RecoverKey="Recover",
+ Greaser="Margarine pad",EggMold="Egg mold",Batter="Corn egg batter",Grease="Coat slot",Mount="Set mold",Pour="Pour batter",Unmold="Lift mold",ReturnTool="Return tool",
+ NeedGrease="Coat this slot with margarine first",NeedMold="Aim at an empty mold",WaitSet="Wait for the egg to set",NeedUnmold="Recover the mold with an empty hand",
+ ProcessGuide="Coat each fresh bread slot, then return the pad. Set a mold, pour batter and wait until set. Recover and return the mold before flipping. Stack on a cooked slice to slide an insulated board underneath.",
  Book="Recipe book",Close="Close",Left="Click",Function="Use",ApplySauce="Apply sauce",
  PerFace="%g s per side · both sides",NoHeat="No cooking",SauceStep="Apply to toast",
  Ingredients="Ingredients",Layers="Game guide · fillings in any order",Method="Directions",
@@ -40,7 +48,7 @@ en={
  easy="Easy",normal="Normal",hard="Hard",Waiting="Join",Countdown="Start",InGame="Cooking",Results="Results",
  Intro="Pick a room  ·  Ham & cheese only",Start="Start",Leave="Leave",Host="Host",Wait="Waiting for host",
  Bread="Bread",Ham="Ham",CornEgg="Corn egg",Cheddar="Cheddar",SweetSauce="Sweet sauce",ham_cheese="Ham & cheese toast",
- Raw="Raw",Cooking="Heat",Ready="OK",Burnt="Burnt",Pick="Pick",Flip="Flip",Clear="Clear",Discard="Bin",
+ Raw="Raw",Cooking="Heat",Ready="OK",Burnt="Burnt",Pick="Recover",Flip="Flip",Clear="Clear",Discard="Bin",
  Prep="Prep",Wrap="Wrap",Serve="Serve",Open="Open",Closed="Closed",Wrapped="Wrapped",Held="Hand",
  Return="Lobby",Team="pts",Target="Served",Expired="Expired",Wrong="Wrong",Accuracy="Accuracy",Best="Best combo",My="My cooks / wraps / serves",
  Summary="Shift over",Unranked="Player left · practice",Players="P",Guest="Guest",

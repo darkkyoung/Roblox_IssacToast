@@ -1,5 +1,5 @@
 -- These doubles execute projection/input code, not engine physics or pixels.
-test("every live kitchen: 24 registered touch targets, matching capabilities and proximity",function()
+test("every live kitchen: 26 registered touch targets, matching capabilities and proximity",function()
     local w=fakeWorld()
     local stations=D.StationRegistry(D.Catalog.new())
     for _,room in ipairs(D.Config.rooms) do
@@ -12,7 +12,7 @@ test("every live kitchen: 24 registered touch targets, matching capabilities and
             assert(D.Interaction.within(p.Position,p))
             assert(not D.Interaction.within(w.Lobby.Spawn.Position,p))
         end
-        assert(n==24)
+        assert(n==26)
     end
     local pass=w.normal.ServeStation
     assert(D.Interaction.within({X=15,Y=3,Z=-196},pass))
@@ -81,10 +81,12 @@ test("four cooks using real RoomService + LocalTransport, physical work points a
         local seconds=D.Catalog.new().ingredient(id).seconds
         local bin=(id=="SweetSauce" and "SauceBin_" or "IngredientBin_")..id
         if seconds then
+            if id=="Bread" then use("1","Take","GreaserRack");use("1","Grease",slot);use("1","ReturnTool","GreaserRack")
+            elseif id=="CornEgg" then use("1","Take","MoldRack");use("1","Mount",slot) end
             use("1","Take",bin)
-            denied(g,"1","Place",slot)
-            use("1","Place",slot)
-            g.wait(seconds);use("1","Flip",slot)
+            approach("1","WrapStation");denied(g,"1","Place",slot)
+            use("1",id=="CornEgg" and "Pour" or "Place",slot)
+            g.wait(seconds);if id=="CornEgg" then use("1","Unmold",slot);use("1","ReturnTool","MoldRack") end;use("1","Flip",slot)
             g.wait(seconds);use("2","Pick",slot)
             use("2","Stack","PrepA")
         else
@@ -174,7 +176,7 @@ local function harness()
     local players={LocalPlayer=player,GetPlayerByUserId=function() return player end,GetPlayers=function() return {player} end}
     local F=module(loadFoodModels)
     local v=module(loadKitchenView)(w,D.Catalog.new(),D.CookingRules,D.Config,D.Interaction,F,
-        module(loadCustomerView),players,"1",function(k) return k end)
+        module(loadCustomerView),players,"1",function(k) return k end,module(loadWorkMotion))
     return {v=v,find=find,room=room,hand=hand,ws=workspace,input=u,players=players,frame=frame,module=module,F=F,world=w}
 end
 local function scene(g,h)
@@ -189,13 +191,14 @@ test("project real food geometry, handoff, 180 degree flip, burn smoke and dispo
     assert(find("Crown").CanQuery and find("Corn") and find("Bottle") and find("Butter") and find("Sheet"))
     assert(h.v.lookup(find("Crown"))=="IngredientBin_Bread")
     assert(h.v.lookup(h.room.GrillA.Surface,h.room.GrillA.Slot01.Position)==slot)
+    coat(g,"1",slot);scene(g,h);assert(find("MargarineCoat") and not find("MargarineCoat").CanQuery)
     take(g,"1","Bread")
     local id=scene(g,h).objects["hand:1"].itemId
     local held=find(id)
     assert(held.at.Z<0 and not find("Crown",held).CanQuery)
     g.act("1","Place",slot);scene(g,h)
     local hot=find(id)
-    assert(find("MeltingButter",hot) and not find("MeltingButter",hot).CanQuery)
+    assert(not find("MargarineCoat"))
     assert(held.dead and h.v.lookup(find("Crust",hot))==slot)
     local a,b
     for _,p in ipairs(hot:GetChildren()) do

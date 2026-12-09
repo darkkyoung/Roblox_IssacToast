@@ -104,5 +104,7 @@ return function(D,transport,uid,report)
         clients[actor]=nil
         transport.remove(actor)
     end
-    return {join=join,remove=remove,request=request,tick=tick,view=view,stamp=stamp}
+    return {reset=function(actor,now)
+        local room=member[actor];if room and room.match then room.match.reset(actor,now) end
+    end,join=join,remove=remove,request=request,tick=tick,view=view,stamp=stamp}
 end

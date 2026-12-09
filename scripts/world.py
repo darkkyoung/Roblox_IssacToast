@@ -77,11 +77,15 @@ def layout():
             slots.append(box('Lip',x,2.55,-3.21,10.9,.46,.14,steel))
             room.append(group(grill,slots))
         for i,id_ in enumerate(cfg['bins']):
-            x=-6.8+3.4*i
+            x,z=cfg['supplyPositions'][id_]
             name=('SauceBin_' if id_=='SweetSauce' else 'IngredientBin_')+id_
-            room.append(box(name,x,1.28,10.5,3.32,2.56,3.8,steel))
+            room.append(box(name,x,1.28,z,3.32,2.56,3.8,steel))
             for sign in (-1,1):
-                room.append(box(name+'Rim'+str(sign),x+sign*1.59,2.69,10.5,.12,.26,3.8,ink))
+                room.append(box(name+'Rim'+str(sign),x+sign*1.59,2.69,z,.12,.26,3.8,ink))
+        for name,(x,z,label) in cfg['toolRacks'].items():
+            room.append(box(name,x,1.2,z,2.3,2.4,2.6,steel,label))
+        x,z=cfg['pickupReserve']
+        room.append(box('FuturePickup',x,.045,z,4,.09,3,steel,'RESERVED'))
         sizes={'ServeStation':(32,3,3),'WrapStation':(4,2.6,6),'Trash':(3.2,2.8,3.2)}
         colors={'WrapStation':(66,157,155),'Trash':(171,61,48),'ServeStation':orange,
                 'RestA':steel,'RestB':steel}

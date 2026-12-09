@@ -1,6 +1,6 @@
 -- Ordered layers, but fillings are compared as a multiset.
 return function(layers,recipe,catalog,cooking,level,now)
-    if #layers<2 or layers[1].definitionId~="Bread" or layers[#layers].definitionId~="Bread" then return false end
+    if #layers==0 or (recipe.edge and (layers[1].definitionId~=recipe.edge or layers[#layers].definitionId~=recipe.edge)) then return false end
     local counts,seen={},{}
     local quality=1
     for _,item in ipairs(layers) do
