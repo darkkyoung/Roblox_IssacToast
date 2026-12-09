@@ -89,3 +89,6 @@ Catalog/registry에 명시적 등록, 중복 ID/누락 참조 검사. modeId, ru
 ## 9. Phase 1-B 레시피북 등록
 
 공유 Catalog의 register(id, counts, base, guide)에 기존 재료로 레시피를 등록한다. guide는 빵을 제외한 재료 ID의 선택적 우선순위다. 누락한 재료는 ID 순으로 뒤에 붙고 잘못된 참조와 중복은 거부된다. 두 빵과 각 재료의 반복 횟수는 counts로 구성한다. 클라이언트는 ids()로 모든 공유 등록을 열거하며 두 번째 메뉴부터 이전/다음 이동을 표시한다. 서버 전용 테스트 fixture는 클라이언트에 전파되지 않는다. 주문 후보는 계속 Config.menuPool로 지정한다. 게임 규칙은 guide를 참조하지 않는다.
+
+## 장기 다중 매장/상품 확장 (2026-12-09)
+[PRODUCT_VISION.md](PRODUCT_VISION.md) §4의 공통 Product/Recipe/Process/Station/Order/Store/Progression/Event 계약은 후속 승인 단계의 목표다. 현재 빵 2장/양면 조리/단일 메뉴 주문은 초기 토스트 구현 전용 제약으로 유지하며 이후 제품별 공정과 복수 품목 주문, 비식품 포장에 맞춰 점진적으로 일반화한다. 기존 조리와 멀티플레이 회귀 방지, 권리 검토 및 실제 검수를 유지한다.
