@@ -36,35 +36,25 @@ local function note(msg) feedback=t(msg);untilAt=now()+1.65 end
 local function action(kind,key,order) send(state,kind,key,order) end
 local lobby=W.panel(root)
 local title=text(lobby,t("Loading"),nil,nil,20)
-local lanes,gatePrompts={},{}
 local names=text(lobby,"")
 local start=text(lobby,t("Start"),W.orange,function() action("Start",state.room) end)
 local leave=text(lobby,t("Leave"),W.paper,function() action("Leave",state.room) end)
-for index,id in ipairs(config.rooms) do
-    local function join()
-        if state and state.phase=="Lobby" and not state.room then action("Join",id) end
-    end
-    lanes[id]=text(lobby,"",({W.green,W.orange,W.red})[index],join)
-    local prompt=W.make(child(child(world,"Lobby"),id),"ProximityPrompt",{
-        ActionText=t("Waiting"),ObjectText=t(id),MaxActivationDistance=10,RequiresLineOfSight=false,Enabled=false})
-    prompt.Triggered:Connect(join)
-    gatePrompts[id]=prompt
-end
+local replay=text(lobby,t("Replay"),W.paper,function() action(if state.profile=="SaveFailed" then "RetrySave" else "ReplayTutorial","") end)
+local toggleView
+local streetCamera=text(lobby,"V · "..t("View"),W.paper,function() if toggleView then toggleView() end end)
+local street=require(child(script.Parent,"StreetView"))(W,child(world,"Lobby"),require(child(shared,"Stores")),t,function(id)
+    if state and state.phase=="Lobby" and not state.room then action("Join",id) end
+end)
 local function lobbyView(s,w,h,time)
-    local width=math.min(560,w-12)
-    local height=if s.room then 154 else 116
-    rect(lobby,(w-width)/2,math.max(4,(h-height)*.62),width,height)
-    rect(title,6,5,width-12,35)
-    for i,id in ipairs(config.rooms) do
-        local lane=s.rooms[id]
-        local btn=lanes[id]
-        btn.Visible=not s.room
-        btn.Text=t(id).."  "..lane.count.."/4\n"..t(lane.phase)
-        btn.BackgroundTransparency=if lane.phase=="Waiting" then 0 else .5
-        local step=(width-12)/3
-        rect(btn,8+(i-1)*step,44,step-4,64)
-        gatePrompts[id].Enabled=not s.room and lane.phase=="Waiting"
-    end
+    local width=math.min(470,w-12)
+    local height=if s.room then 154 else 83
+    rect(lobby,(w-width)/2,if s.room then (h-height)*.53 else 3,width,height)
+    rect(title,6,3,width-12,32)
+    street(s)
+    replay.Text=t(if s.profile=="SaveFailed" then "RetrySave" else "Replay")
+    replay.Visible=not s.room
+    streetCamera.Visible=not s.room
+    rect(replay,6,36,width*.57-8,44);rect(streetCamera,width*.57,36,width*.43-6,44)
     names.Visible=s.room~=nil
     leave.Visible=names.Visible
     start.Visible=names.Visible
@@ -75,7 +65,7 @@ local function lobbyView(s,w,h,time)
             local p=players:GetPlayerByUserId(tonumber(id))
             table.insert(list,(i==1 and t("Host")..": " or "")..(p and p.DisplayName or id))
         end
-        title.Text=t(s.room).."   "..lane.count.."/4   ·   "..t("ham_cheese")
+        title.Text=t(lane.difficulty).."   "..lane.count.."/"..lane.capacity.."   ·   "..t("ham_cheese")
         names.Text=table.concat(list,"   /   ")
         rect(names,8,41,width-16,44)
         local can=s.players[1]==actor and lane.phase=="Waiting"
@@ -85,7 +75,11 @@ local function lobbyView(s,w,h,time)
         start.BackgroundColor3=can and W.orange or W.steel
         rect(start,8,94,width*.65-12,52)
         rect(leave,width*.65,94,width*.35-8,52)
-    else title.Text=if time<untilAt then feedback else t("Intro") end
+    elseif s.profile=="SaveFailed" or s.profile=="LoadFailed" or s.profile=="Saving" then
+        title.Text=t(s.profile)
+    else
+        title.Text=if time<untilAt then feedback else t("StreetHint")
+    end
 end
 
 local gameView=W.panel(root)
@@ -106,10 +100,12 @@ local targets=I.targets()
 local input=game:GetService("UserInputService")
 local touch=input.TouchEnabled
 local reading,ignoreUntil=false,0
+local lessonOrigin,walked,switched=nil,false,false
 local confirm,book,controls
 local function setBook(open)
     if not state or state.phase~="Playing" or reading==open then return end
     reading=open
+    action(if open then "BookOpen" else "BookClose","")
     confirm=nil
     -- A close tap can arrive as TouchTap after Activated. Swallow that gesture.
     ignoreUntil=now()+.18
@@ -138,7 +134,7 @@ local function context(key,ticket)
     local orderId,number
     if d.kind=="serve" then
         for _,o in ipairs(state.orders) do
-            if o.orderId==(ticket or selected) and now()<o.deadline then
+            if o.orderId==(ticket or selected) and (state.round.practice or now()<o.deadline) then
                 orderId=o.orderId
                 number=o.number
             end
@@ -201,7 +197,24 @@ local function blocked(point)
     return false
 end
 controls=require(child(script.Parent,"WorldInput"))(view,players,I,context,perform,{
-    blocked=blocked})
+    blocked=blocked,command=function(id)
+        if id=="Camera" then toggleView()
+        elseif id=="Drop" and state and state.phase=="Playing" and held() then action("DropHeld","SelfHand") end
+    end,lobby=function() return state and state.phase=="Lobby" end})
+toggleView=function()
+    if state and not reading then
+        camera(state.phase=="Playing",false,true)
+        if state.round and state.round.practice then switched=true end
+    end
+end
+local changeCamera=text(gameView,"V · "..t("View"),W.paper,toggleView)
+local drop=text(gameView,"Q · "..t("Drop"),W.paper,function()
+    if not blocked() and held() then action("DropHeld","SelfHand") end
+end)
+local coach=text(gameView,"",W.green,nil,14)
+local guide=require(child(shared,"PracticeGuide"))
+local icons={Bread="🍞",Ham="🥩",CornEgg="🍳",Batter="🥛",Cheddar="🧀",SweetSauce="●",Greaser="🧈",EggMold="□",sandwich="🥪"}
+
 local aux=text(gameView,"",W.orange,function() controls.use(true) end)
 local function kitchen(s,w,h,time,info)
     local l=layout(w,h)
@@ -210,8 +223,32 @@ local function kitchen(s,w,h,time,info)
     status.Text=string.format("%d:%02d  ·  %d %s  ·  %s %d/%d",math.floor(left/60),left%60,
         stats.points,t("Team"),t("Target"),stats.served,s.round.target)
     rect(status,4,1,l.stats,l.short and 44 or 26)
+    if s.round.practice then status.Text=t("ClassTitle") end
     orderView(s,time,info and info.order or selected,l)
     book.update(reading,l,w,h,not info)
+    changeCamera.Visible=touch and not reading
+    drop.Visible=touch and not reading and held()~=nil
+    local toolsY=if l.short then 51 else 80
+    rect(changeCamera,w-51,toolsY,47,44);rect(drop,if l.short then w-101 else w-51,if l.short then toolsY else toolsY+46,47,44)
+    coach.Visible=s.round.practice and not reading
+    if coach.Visible then
+        local step,key=guide(s,actor,time,catalog,cooking,config.levels[s.round.difficulty])
+        local what=targets[key]
+        coach.Text=t(step)..(what and what.ingredient and (" · "..t(what.ingredient)) or "")
+        if not next(s.gestures) then
+            local char=player.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local p=hrp.Position;lessonOrigin=lessonOrigin or p
+                walked=walked or ((p.X-lessonOrigin.X)^2+(p.Z-lessonOrigin.Z)^2>=1.5^2)
+            end
+            if not walked then coach.Text=t("GuideMove")
+            elseif not switched then coach.Text=t("GuideCamera") end
+        end
+        if s.profile=="LoadFailed" then coach.Text=t("LoadFailed").." · "..coach.Text end
+        local cw=math.min(w-(touch and (l.short and 111 or 65) or 16),450)
+        rect(coach,5,toolsY,cw,44)
+        view.guide(key)
+    elseif view.guide then view.guide(nil) end
     hand.Visible=not reading and held()~=nil
     aux.Visible=false
     hint.Visible=false
@@ -223,14 +260,15 @@ local function kitchen(s,w,h,time,info)
             local value=cooking.evaluate(item,time,catalog.ingredient(item.definitionId),config.levels[s.round.difficulty])
             stage=" · "..t(value)
         end
-        hand.Text=t("Held")..": "..t(item.state or item.definitionId)..stage
+        local label=if item.layers then t("ham_cheese").." · "..t(item.state) else t(item.definitionId)
+        hand.Text=(if item.state=="Wrapped" then "📦" else icons[item.definitionId] or "◆").."  "..label..stage
         local span=math.min(258,w*(touch and .49 or .83))
-        rect(hand,(w-span)/2,h-29,span,25)
+        rect(hand,(w-span)/2,h-35,span,31)
     end
     if touch and info and info.near and info.operate then
         aux.Visible=true
         aux.Text=t(info.operate)
-        rect(aux,w/2-57,h-78,114,45)
+        rect(aux,w/2-57,h-83,114,45)
     end
     local msg=""
     local muted=false
@@ -300,13 +338,16 @@ local function refresh()
 end
 net.StateSnapshot.OnClientEvent:Connect(function(snapshot)
     if not state or state.matchId~=snapshot.matchId then
+        lessonOrigin,walked,switched=nil,false,false
         selected=nil
         reading=false
         ignoreUntil=0
         confirm=nil
         untilAt=0
-        for _,prompt in pairs(gatePrompts) do prompt.Enabled=false end
     end
+    if state and state.round and state.round.practice and snapshot.phase=="Lobby" then
+        note("LessonDone")
+    elseif state and state.profile=="Saving" and snapshot.profile=="Saved" then note("ProfileSaved") end
     state=snapshot
     if selected then
         local found=false
@@ -317,7 +358,7 @@ net.StateSnapshot.OnClientEvent:Connect(function(snapshot)
     refresh()
 end)
 net.ActionResult.OnClientEvent:Connect(function(_,ok,msg)
-    if not ok or msg=="Served" or msg=="Discarded" then note(msg) end
+    if not ok or msg=="Served" or msg=="Discarded" or msg=="Returned" then note(msg) end
 end)
 game:GetService("RunService"):BindToRenderStep("ToastRushHands",Enum.RenderPriority.Camera.Value+1,function()
     if gameView.Visible then view.animate(now()) end
@@ -326,7 +367,9 @@ local elapsed,resync=0,0
 game:GetService("RunService").Heartbeat:Connect(function(dt)
     elapsed+=dt
     resync+=dt
-    if resync>10 or (not state and resync>2) then resync=0;action("Sync","") end
+    if resync>2 and state and state.phase=="Playing" and state.reading~=nil and state.reading~=reading then
+        resync=0;action(if reading then "BookOpen" else "BookClose","")
+    elseif resync>10 or (not state and resync>2) then resync=0;action("Sync","") end
     if elapsed>=.08 then elapsed=0;refresh() end
 end)
 action("Sync","")

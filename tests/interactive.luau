@@ -57,7 +57,7 @@ test("four cooks using real RoomService + LocalTransport, physical work points a
     local players,roots={},{}
     for i=1,4 do
         local actor=tostring(i)
-        local root={}
+        local root={Position=w.Lobby.easy.Position}
         roots[actor]=root
         players[actor]={Character={PivotTo=function() end,FindFirstChild=function() return root end,
             FindFirstChildOfClass=function() return {Health=100} end}}
@@ -84,7 +84,7 @@ test("four cooks using real RoomService + LocalTransport, physical work points a
             if id=="Bread" then use("1","Take","GreaserRack");use("1","Grease",slot);use("1","ReturnTool","GreaserRack")
             elseif id=="CornEgg" then use("1","Take","MoldRack");use("1","Mount",slot) end
             use("1","Take",bin)
-            approach("1","WrapStation");denied(g,"1","Place",slot)
+            approach("1","Trash");denied(g,"1","Place",slot)
             use("1",id=="CornEgg" and "Pour" or "Place",slot)
             g.wait(seconds);if id=="CornEgg" then use("1","Unmold",slot);use("1","ReturnTool","MoldRack") end;use("1","Flip",slot)
             g.wait(seconds);use("2","Pick",slot)
@@ -96,7 +96,7 @@ test("four cooks using real RoomService + LocalTransport, physical work points a
     end
     local ticket=g.view("1").orders[1].orderId
     use("4","Pick","PrepA");use("4","Rest","WrapStation");use("4","Wrap","WrapStation");use("4","Pick","WrapStation")
-    denied(g,"4","Serve","ServeStation",ticket)
+    approach("4","IngredientBin_Bread");denied(g,"4","Serve","ServeStation",ticket)
     use("4","Serve","ServeStation",ticket)
     denied(g,"4","Serve","ServeStation",ticket)
     for actor in pairs(players) do
@@ -155,7 +155,7 @@ local function harness()
     workspace.CurrentCamera=cam
     local enum={PartType={Cylinder=1},Font={},HighlightDepthMode={},RaycastFilterType={},
         CameraMode={Classic="Classic"},CameraType={Custom="Custom",Scriptable="Scriptable"},MouseBehavior={Default="Free"},TextXAlignment={},ScrollingDirection={},UserInputType={MouseButton1=1},
-        KeyCode={Q=2,E=3,One=4,Two=5,Three=6,Four=7,Five=8,Six=9}}
+        KeyCode={V=8,Q=2,E=3,One=4,Two=5,Three=6,Four=7,Five=8,Six=9}}
     local function module(loader)
         return loader(game,workspace,{new=make},enum,{new=frame},CS,{fromRGB=rgb},
             {fromScale=frame,fromOffset=frame},{new=function() return {} end},{new=frame},{new=frame})
@@ -256,7 +256,7 @@ test("mouse center, E, touch coordinates, ignored UI / multitouch, camera restor
     local h=harness()
     local cam=h.ws.CurrentCamera
     local camera=h.module(loadCameraController)(h.players.LocalPlayer)
-    camera(true);assert(h.players.LocalPlayer.CameraMaxZoomDistance==11 and h.players.LocalPlayer.CameraMode=="Classic" and cam.CameraType=="Custom")
+    camera(true);assert(h.players.LocalPlayer.CameraMaxZoomDistance==.5 and h.players.LocalPlayer.CameraMode=="Classic" and cam.CameraType=="Custom")
     camera(false);assert(h.players.LocalPlayer.CameraMode=="Classic" and cam.FieldOfView==70)
     local g=setup();g.start(1,"easy");scene(g,h)
     local count,alt=0,false

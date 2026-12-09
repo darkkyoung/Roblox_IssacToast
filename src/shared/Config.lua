@@ -1,4 +1,5 @@
 return {
+    studioProfilePersistence=false, -- opt in only on a private test place; separate store
     modeId="classic", rulesVersion="phase1.1", enabledIncidentIds={},
     menuPool={"ham_cheese"}, duration=180, returnDelay=15, countdown=5,
     sizes={.40,.65,.85,1}, rooms={"easy","normal","hard"},

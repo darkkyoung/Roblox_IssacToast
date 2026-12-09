@@ -4,7 +4,7 @@ import hashlib, json, math, subprocess, tempfile
 from xml.etree import ElementTree as ET
 from world import ROOT, layout, geometry, identity, cfg, lua
 
-base=ROOT/'build/ToastRush-P1CD'
+base=ROOT/'build/ToastRush-P1E'
 classes={'Part','SpawnLocation'}
 scripts={'ModuleScript','Script','LocalScript'}
 fields='X Y Z R00 R01 R02 R10 R11 R12 R20 R21 R22'.split()
@@ -41,7 +41,7 @@ def validate():
     expected=geometry(layout())
     model=json.loads((ROOT/'src/world.model.json').read_text(encoding='utf8'))
     assert model==layout() and '"Position":' not in json.dumps(model)
-    assert len(expected)==237,len(expected)
+    assert len(expected)==364,len(expected)
     assert expected['Lobby/Spawn'][0]=='SpawnLocation'
     for room,offset in cfg['kitchens'].items():
         for grill in ('GrillA','GrillB'):
@@ -50,6 +50,11 @@ def validate():
         for key in ['Entrance','Exit','Ceiling','Door','GreaserRack','MoldRack','FuturePickup','WestWall','EastWall','ServeStation','WrapStation','RestA','RestB']+[f'Spawn{i:02}' for i in range(1,5)]+[f'Customer{i:02}' for i in range(1,7)]:
             assert room+'/'+key in expected
         assert expected[room+'/Entrance'][1][2]<expected[room+'/ServeStation'][1][2]<offset[2]
+    for difficulty in cfg['kitchens']:
+        for n in range(1,5):
+            id_=difficulty if n==4 else difficulty+str(n)
+            for suffix in ('','Cap','Awning','Window','Door'):
+                assert 'Lobby/'+id_+suffix in expected
     xml=ET.parse(str(base)+'.rbxlx')
     coords=read(xml)
     compare(coords,expected)

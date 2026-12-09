@@ -11,9 +11,9 @@ return function(round,catalog,customers,score,items,newId,record)
     local function tick(now)
         local count=0
         for _,order in pairs(pending) do
-            if now>=order.deadline then expire(order) else count+=1 end
+            if not round.practice and now>=order.deadline then expire(order) else count+=1 end
         end
-        if now>=round.finish or count>=round.cap or (now<nextAt and count>0) then return end
+        if (round.practice and seq>0) or (not round.practice and now>=round.finish) or count>=round.cap or (now<nextAt and count>0) then return end
         seq+=1
         local key=newId("o")
         local customer,slot=customers.arrive(key)
@@ -25,11 +25,11 @@ return function(round,catalog,customers,score,items,newId,record)
     end
     local function serve(actor,request,now)
         local order=pending[request.order]
-        if not order or now>=order.deadline or order.state~="Pending" then return false,"Expired" end
+        if not order or (not round.practice and now>=order.deadline) or order.state~="Pending" then return false,"Expired" end
         local recipe=catalog.recipe(order.recipeId)
         local valid,quality,id=items.check(actor,recipe,now)
         if not valid then
-            if id then score.fail("wrong");record("OrderRejected",{orderId=order.orderId,itemId=id}) end
+            if id and not round.practice then score.fail("wrong");record("OrderRejected",{orderId=order.orderId,itemId=id}) end
             return false,if id then "Wrong" else "NeedWrap"
         end
         -- Single non-yielding commit. No observer runs until every owner has updated.
@@ -38,7 +38,7 @@ return function(round,catalog,customers,score,items,newId,record)
         receipts[tostring(order.slot)]=order.orderId
         customers.depart(order)
         pending[order.orderId]=nil
-        order.scoreAwarded=score.serve(actor,recipe.baseScore,quality,(order.deadline-now)/round.limit)
+        order.scoreAwarded=if round.practice then 0 else score.serve(actor,recipe.baseScore,quality,(order.deadline-now)/round.limit)
         record("OrderServed",{orderId=order.orderId,customerId=order.customerId,itemId=id})
         return true,"Served"
     end

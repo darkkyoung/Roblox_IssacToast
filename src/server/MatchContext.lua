@@ -1,7 +1,7 @@
 -- Composition root is injected, so the same code runs in Studio and Luau CLI tests.
-return function(D,matchId,difficulty,roster,start,report)
+return function(D,matchId,difficulty,roster,start,report,practice)
     local config=D.Config
-    local round=D.RoundService(config,difficulty,#roster,start)
+    local round=D.RoundService(config,difficulty,#roster,start,practice)
     local catalog=D.Catalog.new()
     local stations=D.StationRegistry(catalog)
     local router=D.ActionRouter.new(stations)
@@ -39,7 +39,7 @@ return function(D,matchId,difficulty,roster,start,report)
     local function tick(now)
         if locked or phase~="Playing" then return end
         orders.tick(now)
-        if now>=round.finish then
+        if not practice and now>=round.finish then
             phase="Finished"
             items.clear();table.clear(gestures)
             record("RoundEnded",{})
@@ -52,7 +52,11 @@ return function(D,matchId,difficulty,roster,start,report)
         tick(now)
         if phase~="Playing" then return false,"Ended" end
         if items.version(actor,req.target)~=req.version then return false,"Stale" end
-        local ok,msg=router.run(actor,req,now)
+        local ok,msg
+        if req.action=="DropHeld" then
+            if req.target~="SelfHand" or req.order~="" then return false,"Invalid" end
+            ok,msg=items.drop(actor)
+        else ok,msg=router.run(actor,req,now) end
         if ok then gestures[actor]={action=req.action,target=req.target,at=now,seq=req.id} end
         commit(now)
         return ok,msg

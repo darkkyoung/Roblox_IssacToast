@@ -15,46 +15,88 @@ local function boot()
     end
     stage="geometry & rooms"
     local world=assert(workspace:FindFirstChild("Blockout"),"Missing Blockout")
-    local peers,last={},{}
-    local transport=D.LocalTransport(world,peers,D.Interaction)
+    local peers,last,ready={},{},{}
+    local pendingWrites=0
+    local studio=game:GetService("RunService"):IsStudio()
+    local memory=studio and not D.Config.studioProfilePersistence
+    local adapter=if memory then D.PlayerProfile.memory() else D.PlayerProfile.data(function()
+        return game:GetService("DataStoreService"):GetDataStore(if studio then "ToastRush_StudioQA_v1" else "ToastRush_Profile_v1")
+    end)
+    local profile=D.PlayerProfile.new(adapter,task.wait,warn)
+    players.CharacterAutoLoads=false
+    local transport=D.LocalTransport(world,peers,D.Interaction,D.KitchenInstances(world))
     local rooms,net,count=D.Bootstrap(D,world,storage,Instance.new,transport,
         function() return http:GenerateGUID(false) end,warn)
     stage="handlers"
     local function send(id,force)
         local player=peers[id]
-        if not player then return end
+        if not player or not ready[id] then return end
         local stamp=rooms.stamp(id)
         if force or last[id]~=stamp then
             net.StateSnapshot:FireClient(player,rooms.view(id))
             last[id]=stamp
         end
     end
+    rooms.onComplete(function(id)
+        local owner=peers[id]
+        pendingWrites+=1
+        task.spawn(function()
+            local ok=profile.complete(id)
+            pendingWrites-=1
+            if peers[id]==owner and owner then
+                rooms.profileStatus(id,if not ok then "SaveFailed" elseif memory then "SessionOnly" else "Saved")
+                send(id,true)
+            end
+        end)
+    end)
+    game:BindToClose(function()
+        local untilAt=os.clock()+18
+        while pendingWrites>0 and os.clock()<untilAt do task.wait(.1) end
+        if pendingWrites>0 then warn("[TOAST] shutdown with unfinished tutorial save") end
+    end)
     local function connect(player)
         local id=tostring(player.UserId)
         if peers[id] then return end
         peers[id]=player
-        rooms.join(id,clock())
+
+        local function load()
+            if peers[id]~=player then return end
+            player:LoadCharacterAsync()
+            local char=player.Character
+            if char and peers[id]==player then transport.apply(id,char) end
+        end
         local function spawned(char)
             if char:WaitForChild("HumanoidRootPart",10) and peers[id]==player and player.Character==char then
+                local human=char:FindFirstChildOfClass("Humanoid")
+                if human then human.Died:Connect(function()
+                    task.delay(players.RespawnTime,function()
+                        if peers[id]==player and player.Character==char then load() end
+                    end)
+                end) end
                 transport.apply(id,char)
                 send(id,true)
             end
         end
         player.CharacterRemoving:Connect(function() rooms.reset(id,clock()) end)
         player.CharacterAdded:Connect(spawned)
-        if player.Character then task.spawn(spawned,player.Character) end
-        send(id,true)
+        task.spawn(function()
+            local ok,done=profile.load(id)
+            if peers[id]~=player then return end
+            rooms.join(id,clock(),not done,if not ok then "LoadFailed" elseif memory then "SessionOnly" else nil)
+            ready[id]=true;send(id,true)
+            if player.Character then spawned(player.Character) else load() end
+        end)
     end
     players.PlayerAdded:Connect(connect)
     players.PlayerRemoving:Connect(function(player)
         local id=tostring(player.UserId)
         rooms.remove(id,clock())
         peers[id]=nil
-        last[id]=nil
+        last[id]=nil;ready[id]=nil
     end)
     net.ActionRequest.OnServerEvent:Connect(function(player,req)
         local id=tostring(player.UserId)
-        if peers[id]~=player then return end
+        if peers[id]~=player or not ready[id] then return end
         local ok,reason=rooms.request(id,req,clock())
         if reason=="Rate" then return end
         local requestId=if type(req)=="table" and type(req.id)=="number" then req.id else 0

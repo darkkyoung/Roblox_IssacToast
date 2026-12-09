@@ -4,6 +4,9 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
     folder.Name="ToastDisplay"
     folder.Parent=workspace
     local live,parts,reverse,grills={},{},{},{}
+    local guideGlow=Instance.new("Highlight")
+    guideGlow.Name="CoachTarget";guideGlow.FillTransparency=.72;guideGlow.OutlineColor=Color3.fromRGB(105,255,164)
+    guideGlow.Enabled=false;guideGlow.Parent=workspace
     local pads={}
     local motion=motionFactory(F,players,actor,folder)
     local room,match
@@ -37,6 +40,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
     end
     local function setup(s)
         motion.clear();table.clear(pads)
+        guideGlow.Enabled=false;guideGlow.Adornee=nil
         customers.clear()
         folder:ClearAllChildren()
         table.clear(live)
@@ -45,8 +49,20 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         room=nil
         match=nil
         if s.phase~="Playing" then return end
+        room=world:FindFirstChild(s.kitchen or s.round.difficulty)
+        if not room then return end
+        for path in pairs(I.targets()) do
+            local p=room
+            for name in path:gmatch("[^/]+") do p=p and p:FindFirstChild(name) end
+            if not p then room=nil;return end
+        end
+        for _,name in ipairs({"Entrance","Exit","PaperRack","BinOpening","Customer01","Customer02","Customer03","Customer04","Customer05","Customer06"}) do
+            if not room:FindFirstChild(name) then room=nil;return end
+        end
+        for _,grill in ipairs({room.GrillA,room.GrillB}) do
+            if not grill:FindFirstChild("Lip") or not grill:FindFirstChild("Surface") then room=nil;return end
+        end
         match=s.matchId
-        room=world[s.round.difficulty]
         parts=I.resolve(room)
         for key,d in pairs(I.targets()) do
             local part=parts[key]
@@ -66,7 +82,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             local base=room["Grill"..letter]
             grills[base.Surface]="Grill"..letter
             grills[base.Lip]="Grill"..letter
-            prop("Spatula",base.Lip,CFrame.new(-4.6,.09,0),.75,nil)
+            prop("Spatula",base.Lip,CFrame.new(-2.3,.09,0),.75,nil)
         end
     end
     local function meters(v)
@@ -95,6 +111,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             return
         end
         if match~=s.matchId then setup(s) end
+        if not room or not match then return end
         customers.sync(s,room,time,selected)
         local level=config.levels[s.round.difficulty]
         motion.set(s.gestures)
@@ -186,14 +203,14 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             local cf=v.at
             local first=v.actor==actor and close
             if v.actor then
-                local scale=if first then .32 else .61
+                local scale=if first then .54 else .78
                 if v.scale~=scale then v.model:ScaleTo(scale);v.scale=scale end
             end
             if first then
                 local cam=workspace.CurrentCamera
                 if cam then
                     local ratio=math.min(1,cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y))
-                    cf=cam.CFrame*CFrame.new(.85*ratio,-.69,-1.94)*basis*CFrame.Angles(.28,-.3,0)
+                    cf=cam.CFrame*CFrame.new(.69*ratio,-.53,-1.89)*basis*CFrame.Angles(.28,-.3,0)
                 end
             elseif v.actor then
                 local player=players:GetPlayerByUserId(tonumber(v.actor))
@@ -215,7 +232,9 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
             else v.model.Parent=nil end
         end
     end
-    return {refresh=refresh,animate=animate,lookup=function(hit,point)
+    return {guide=function(key)
+        guideGlow.Adornee=room and parts[key] or nil;guideGlow.Enabled=guideGlow.Adornee~=nil
+    end,station=function(key) return room and parts[key] end,refresh=refresh,animate=animate,lookup=function(hit,point)
         local key=reverse[hit] or hit:GetAttribute("KitchenKey")
         if room and grills[hit] and point then
             -- Map gaps and the steel edge to the closest of the six real slots.

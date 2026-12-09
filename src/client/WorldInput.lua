@@ -41,7 +41,14 @@ return function(view,players,I,context,perform,ui)
         if info then perform(info,functionKey) end
     end
     input.InputBegan:Connect(function(event,processed)
-        if processed or not playing or input:GetFocusedTextBox() then return end
+        if processed or input:GetFocusedTextBox() or ui.blocked() then return end
+        if event.KeyCode and event.KeyCode==Enum.KeyCode.V and (playing or (ui.lobby and ui.lobby())) then
+            if ui.command then ui.command("Camera") end;return
+        end
+        if not playing then return end
+        if event.KeyCode and event.KeyCode==Enum.KeyCode.Q then
+            if ui.command then ui.command("Drop") end;return
+        end
         local binding=if event.UserInputType==Enum.UserInputType.MouseButton1 then "Primary"
             elseif event.KeyCode==Enum.KeyCode.E then "Recover" else nil
         if binding then

@@ -1,5 +1,7 @@
 # QA / 출시 승인 기준
 
+**현행 게이트:** [Phase 1-E Studio 실기 검수표](STUDIO_PHASE_1E.md). 아래 이전 단계 기록은 해당 빌드 기준이다.
+
 현재 Phase 1-B는 [입력·레시피북 실기 절차](STUDIO_PHASE_1B.md)와 [자동 검사 결과](PHASE_1B_REPORT.md)를 사용한다. 아래 링크는 이전 빌드 기록이다.
 
 이전 Phase 1-A는 [3D 조리 실기 절차](STUDIO_PHASE_1A.md)와 [자동 검사 결과](PHASE_1A_REPORT.md)를 사용한다. 아래 Phase 1 링크는 이전 빌드 기준선이다.

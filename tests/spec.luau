@@ -155,7 +155,7 @@ end
 
 test("production Bootstrap, all XML markers & remotes (API doubles)",function()
     local g=setup()
-    assert(g.parts==237 and g.net.ActionRequest.Parent.Name=="ToastNet")
+    assert(g.parts==364 and g.net.ActionRequest.Parent.Name=="ToastNet")
     assert(g.net.StateSnapshot and g.net.ActionResult and g.view("1").phase=="Lobby")
 end)
 test("actual Main entry to READY, input adapter, free respawn and shutdown via API doubles",function()
@@ -180,8 +180,8 @@ test("actual Main entry to READY, input adapter, free respawn and shutdown via A
     ws.Blockout=world
     local players={PlayerAdded=signal(),PlayerRemoving=signal(),GetPlayers=function() return {} end}
     local services={Players=players,ReplicatedStorage=storage,HttpService={GenerateGUID=function() return "testId" end},
-        RunService={Heartbeat=signal()}}
-    local game={GetService=function(_,k) return services[k] end}
+        RunService={IsStudio=function() return false end,Heartbeat=signal()},DataStoreService={GetDataStore=function() return {GetAsync=function() return {tutorialComplete=true} end} end}}
+    local game={BindToClose=function() end,GetService=function(_,k) return services[k] end}
     local remotes,snapshot,feedback={},nil,nil
     local function create(class)
         local obj={ClassName=class}
@@ -196,9 +196,11 @@ test("actual Main entry to READY, input adapter, free respawn and shutdown via A
     end
     main(game,ws,{Parent=server},{new=create},function(m) return D[m.Name] end,{spawn=function(fn,...) fn(...) end},error)
     assert(storage.ToastBoot=="READY" and #remotes==3)
-    local player={UserId=12,CharacterAdded=signal(),CharacterRemoving=signal()}
+    local player={LoadCharacterAsync=function() end,UserId=12,CharacterAdded=signal(),CharacterRemoving=signal()}
     players.PlayerAdded.fire(player)
     local input=inputFactory({ActionRequest={FireServer=function(_,req) remotes[1].OnServerEvent.fire(player,req) end}},"12",D.Interaction)
+    player.Character={FindFirstChild=function() return {Position=world.Lobby.easy.Position} end,
+        FindFirstChildOfClass=function() return {Health=100} end,PivotTo=function() end}
     input(snapshot,"Join","easy")
     input(snapshot,"Start","easy")
     assert(snapshot.phase=="Playing")
@@ -206,7 +208,7 @@ test("actual Main entry to READY, input adapter, free respawn and shutdown via A
         local char=folder()
         char.WaitForChild=char.FindFirstChild
         char.HumanoidRootPart={Position=world.easy.Spawn01.Position}
-        char.FindFirstChildOfClass=function() return {Health=100} end
+        char.FindFirstChildOfClass=function() return {Health=100,Died=signal()} end
         char.PivotTo=function(self,cf) self.pivot=cf end
         player.Character=char
         player.CharacterAdded.fire(char)
@@ -287,7 +289,8 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
         end
         return {update=function() end}
     end
-    local modules=obj({Widgets=W,RecipeBook=function() return {icon=widget,update=function() end} end,OrderView=orders,CameraController=standin,KitchenView=function()
+    local enterShop
+    local modules=obj({Widgets=W,StreetView=function(_,_,_,_,join) enterShop=join;return function() end end,RecipeBook=function() return {icon=widget,update=function() end} end,OrderView=orders,CameraController=standin,KitchenView=function()
         return {refresh=function() end} end,WorkMotion={},FoodModels={},CustomerView={},WorldInput=controller,InputController=inputFactory})
     local function stub() return {} end
     client({GetService=function(_,k) return services[k] end},obj({Blockout=world,GetServerTimeNow=g.now}),
@@ -304,7 +307,7 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
         end
         error("Not visible: "..label)
     end
-    tap("Easy  0/4\nJoin");tap("Start")
+    enterShop("easy");tap("Start")
     for _,key in ipairs({"Bread","CornEgg","Ham","Cheddar","SweetSauce","Bread"}) do
         if key=="Bread" then use("GreaserRack");use(slot);use("GreaserRack")
         elseif key=="CornEgg" then use("MoldRack");use(slot) end

@@ -1,48 +1,36 @@
--- During reading, release the cursor without changing zoom, player position or time.
+-- Use native character tracking, touch orbit and occlusion in both views.
 return function(player)
     local input=game:GetService("UserInputService")
-    local previous,reading
-    return function(playing,open)
-        local camera=workspace.CurrentCamera
-        if not camera then return end
-        if reading and (not playing or not open or reading.camera~=camera) then
-            reading.camera.CameraType=reading.kind
-            input.MouseIconEnabled=reading.icon
-            input.MouseBehavior=reading.mouse
-            reading=nil
+    local phase,original,reader,first=nil,nil,nil,false
+    return function(playing,open,toggle)
+        local cam=workspace.CurrentCamera
+        if not cam then return end
+        if reader and (not open or not playing or reader.cam~=cam) then
+            reader.cam.CameraType=reader.kind;input.MouseBehavior=reader.mouse;input.MouseIconEnabled=reader.icon;reader=nil
         end
-        if playing and not previous then
-            previous={mode=player.CameraMode,min=player.CameraMinZoomDistance,max=player.CameraMaxZoomDistance,fov=camera.FieldOfView,kind=camera.CameraType,
-                icon=input.MouseIconEnabled,mouse=input.MouseBehavior}
-            camera.CameraType=Enum.CameraType.Custom
-            input.MouseIconEnabled=true
+        if not original then original={min=player.CameraMinZoomDistance or .5,max=player.CameraMaxZoomDistance or 30,
+            mode=player.CameraMode,fov=cam.FieldOfView} end
+        local change=phase~=playing or (toggle and not open)
+        if phase~=playing then first=playing;phase=playing end
+        if toggle and not open then first=not first end
+        if change then
             player.CameraMode=Enum.CameraMode.Classic
-            player.CameraMaxZoomDistance=11
-            player.CameraMinZoomDistance=7 -- let the native camera enter the kitchen in third person
-            previous.releaseZoom=true
-            camera.FieldOfView=78
+            if first then
+                player.CameraMinZoomDistance=.5;player.CameraMaxZoomDistance=.5
+            else
+                player.CameraMaxZoomDistance=playing and 11 or math.max(8,original.max)
+                player.CameraMinZoomDistance=playing and 6 or 7
+            end
+            cam.CameraType=Enum.CameraType.Custom
+            cam.FieldOfView=playing and 78 or original.fov
+            input.MouseIconEnabled=true
             local human=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if human then camera.CameraSubject=human end
-        elseif playing and previous and previous.releaseZoom then
-            player.CameraMinZoomDistance=.5
-            previous.releaseZoom=false
-        elseif not playing and previous then
-            player.CameraMode=previous.mode
-            player.CameraMaxZoomDistance=previous.max
-            player.CameraMinZoomDistance=previous.min
-            camera.FieldOfView=previous.fov
-            camera.CameraType=previous.kind
-            input.MouseIconEnabled=previous.icon
-            input.MouseBehavior=previous.mouse
-            previous=nil
+            if human then cam.CameraSubject=human end
         end
         if playing and open then
-            if not reading then
-                reading={camera=camera,kind=camera.CameraType,icon=input.MouseIconEnabled,mouse=input.MouseBehavior}
-            end
-            camera.CameraType=Enum.CameraType.Scriptable
-            input.MouseBehavior=Enum.MouseBehavior.Default
-            input.MouseIconEnabled=true
+            reader=reader or {cam=cam,kind=cam.CameraType,icon=input.MouseIconEnabled,mouse=input.MouseBehavior}
+            cam.CameraType=Enum.CameraType.Scriptable;input.MouseBehavior=Enum.MouseBehavior.Default;input.MouseIconEnabled=true
         end
+        return first
     end
 end

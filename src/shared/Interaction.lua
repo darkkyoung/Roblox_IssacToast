@@ -48,7 +48,8 @@ function I.intent(kind,held,item,def,heldStage,order,surface)
     surface=surface or {}
     if kind=="bin" then
         if not held then return "Take" end
-        return if def and def.tool and held.definitionId==surface.supply then "ReturnTool" else nil
+        if def and def.tool then return if held.definitionId==surface.supply then "ReturnTool" else "Take" end
+        return nil
     end
     if kind=="serve" then return if order and held and held.state=="Wrapped" then "Serve" else nil end
     if kind=="trash" then return if held then "Discard" else nil end

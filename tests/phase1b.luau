@@ -89,9 +89,9 @@ end)
 
 -- Run the production client, ray input, order strip, recipe sheet, view and camera
 -- against an in-memory room. The ray hit and GUI geometry are supplied by the test.
-local function rig(touch)
+local function rig(touch,training)
     local h,g=harness(),setup()
-    g.room.join("1",0)
+    g.room.join("1",0,training)
     local widgets={}
     local function signal()
         return {Connect=function(self,fn) self.fire=fn end}
@@ -104,7 +104,7 @@ local function rig(touch)
     local W={ink=1,steel=2,orange=3,paper=4,green=5,red=6}
     function W.make(parent,class,props)
         props.Parent=parent
-        props.Triggered=signal()
+        props.Triggered=signal();props.MouseClick=signal()
         props.class=class
         props.AbsoluteSize={X=390,Y=740}
         props.ClearAllChildren=function(self)
@@ -147,7 +147,7 @@ local function rig(touch)
     local storage=obj({Toast=obj(table.clone(D)),ToastNet=net})
     local services={Players=h.players,ReplicatedStorage=storage,UserInputService=h.input,
         RunService={Heartbeat=heartbeat,BindToRenderStep=function(_,_,_,fn) heartbeat.render=fn end}}
-    local modules=obj({Widgets=W,InputController=inputFactory,OrderView=h.module(loadOrderView),
+    local modules=obj({Widgets=W,StreetView=h.module(loadStreetView),InputController=inputFactory,OrderView=h.module(loadOrderView),
         RecipeBook=h.module(loadRecipeBook),WorldInput=h.module(loadWorldInput),
         CameraController=h.module(loadCameraController),KitchenView=h.module(loadKitchenView),
         WorkMotion=h.module(loadWorkMotion),FoodModels=h.F,CustomerView=h.module(loadCustomerView)})
@@ -179,7 +179,8 @@ local function rig(touch)
     local function click() h.input.InputBegan.fire({UserInputType=1},false) end
     local function e() h.input.InputBegan.fire({KeyCode=3},false) end
     local function tap() h.input.TouchTap.fire({h.frame(141,190)},false) end
-    press("쉬움  0/4\n참가");g.join("2","easy");sync();press("시작")
+    if training then h.world["Class_1"]=h.room;sync();step(.1)
+    else assert(widget("Enter_easy")).MouseClick.fire();step(.1);g.join("2","easy");sync();press("시작") end
     return {h=h,g=g,widget=widget,press=press,step=step,aim=aim,click=click,e=e,tap=tap,sent=sent}
 end
 

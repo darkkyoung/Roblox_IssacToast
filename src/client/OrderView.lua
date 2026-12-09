@@ -16,6 +16,7 @@ return function(W,parent,t,selectOrder)
                 ids[i]=order.orderId
                 local left=math.max(0,math.ceil(order.deadline-now))
                 b.Text=string.format("#%02d  ·  %ds\n%s",order.number,left,t(order.recipeId))
+                if s.round.practice then b.Text=t(order.recipeId).."  ·  ∞" end
                 b.BackgroundColor3=if selected==order.orderId then W.orange elseif left<10 then W.red else W.paper
                 W.rect(b,(i-1)*width,0,width-4,44)
             end

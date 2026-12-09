@@ -1,5 +1,5 @@
 -- Match assignment survives character replacement. Never lock movement.
-return function(world,players,interaction)
+return function(world,players,interaction,instances)
     local assigned,stations={},{}
     local function apply(actor,character)
         local root=character:FindFirstChild("HumanoidRootPart")
@@ -24,12 +24,23 @@ return function(world,players,interaction)
         local char=player and player.Character
         local root=char and char:FindFirstChild("HumanoidRootPart")
         local human=char and char:FindFirstChildOfClass("Humanoid")
-        if not (part and root and human and human.Health>0) then return false end
+        if not ((part or (target=="SelfHand" and seat and seat.key==key)) and root and human and human.Health>0) then return false end
         local pos=root.Position
         local floor=world[key].Floor
         return math.abs(pos.X-floor.Position.X)<floor.Size.X/2 and math.abs(pos.Z-floor.Position.Z)<floor.Size.Z/2
-            and pos.Y>floor.Position.Y+floor.Size.Y/2 and interaction.within(pos,part)
+            and pos.Y>floor.Position.Y+floor.Size.Y/2 and (target=="SelfHand" or interaction.within(pos,part))
     end
-    return {enter=enter,active=active,back=function(actor) assigned[actor]=nil;move(actor) end,
+    local function nearStore(actor,id)
+        local p=players[actor];local c=p and p.Character
+        local root=c and c:FindFirstChild("HumanoidRootPart")
+        local human=c and c:FindFirstChildOfClass("Humanoid")
+        local front=world.Lobby:FindFirstChild(id)
+        if not (root and human and human.Health>0 and front) then return false end
+        local a,b=root.Position,front.Position
+        return (a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2<=24^2
+    end
+    return {nearStore=nearStore,open=instances and instances.open,close=function(id)
+        stations[id]=nil;if instances then instances.close(id) end
+    end,enter=enter,active=active,back=function(actor) assigned[actor]=nil;move(actor) end,
         remove=function(actor) assigned[actor]=nil end,apply=apply}
 end

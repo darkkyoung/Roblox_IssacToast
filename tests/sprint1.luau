@@ -65,9 +65,9 @@ end)
 test("native zoom bounds, off-center mouse, camera arm and accepted spatula expire",function()
     local g,h=setup(),harness();g.start(1,"easy");local p=h.players.LocalPlayer
     p.CameraMinZoomDistance=1;p.CameraMaxZoomDistance=40
-    local c=h.module(loadCameraController)(p);c(true);assert(p.CameraMinZoomDistance==7)
+    local c=h.module(loadCameraController)(p);c(true);assert(p.CameraMinZoomDistance==.5 and p.CameraMaxZoomDistance==.5)
     c(true);assert(p.CameraMinZoomDistance==.5);c(true,true);c(true,false);c(false)
-    assert(p.CameraMinZoomDistance==1 and p.CameraMaxZoomDistance==40)
+    assert(p.CameraMinZoomDistance==7 and p.CameraMaxZoomDistance==40)
     take(g,"1","Ham");g.act("1","Place",slot);g.act("1","Flip",slot);scene(g,h)
     assert(h.find("KitchenHands") and h.find("WorkingSpatula"));g.wait(.5);scene(g,h);assert(not h.find("WorkingSpatula"))
     local cam=h.ws.CurrentCamera
@@ -133,4 +133,3 @@ test("peer shoulder and spatula follow a committed flip and restore on reset/rou
     fx.set({["2"]={action="Wrap",seq=9,at=11}});fx.draw(11.2,h.ws.CurrentCamera,false);fx.clear()
     assert(joint.C0==base)
 end)
-print(total.." checks passed (Luau + API doubles, NOT Studio)")

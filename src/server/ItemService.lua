@@ -26,7 +26,9 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
     end
     register("Take",function(actor,_,_,station)
         local key=hand(actor)
-        if objects[key] then return false,"HandsFull" end
+        local prev=objects[key]
+        if prev and (prev.kind~="tool" or prev.definitionId==station.ingredient) then return false,"HandsFull" end
+        if prev then record("ToolReturned",{itemId=prev.itemId}) end
         local item={itemId=newId("i"),definitionId=station.ingredient,kind=if catalog.ingredient(station.ingredient).tool then "tool" else "ingredient",revision=0,heat={0,0},side=1}
         put(key,item,actor)
         record("ItemMoved",{itemId=item.itemId,locationRef=key})
@@ -181,6 +183,12 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         end
         return copy,table.clone(versions),table.clone(coated)
     end
-    return {check=check,version=version,view=view,consume=function(actor) put(hand(actor),nil) end,
+    return {drop=function(actor)
+        local item=objects[hand(actor)]
+        if item and item.kind=="tool" then
+            put(hand(actor),nil);record("ToolReturned",{itemId=item.itemId});return true,"Returned"
+        end
+        return discard(hand(actor))
+    end,check=check,version=version,view=view,consume=function(actor) put(hand(actor),nil) end,
         leave=function(actor) discard(hand(actor)) end,clear=function() table.clear(objects);table.clear(versions);table.clear(coated);table.clear(molds) end}
 end
