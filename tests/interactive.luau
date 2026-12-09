@@ -141,7 +141,7 @@ local function harness()
     local CS={new=frame,Angles=function(x) return frame(0,0,0,x) end}
     local function rgb(r,g,b) return {r=r,g=g,b=b,Lerp=function(_,v) return v end} end
     local function signal() return {Connect=function(self,f) self.fire=f end} end
-    local u={MouseBehavior="Locked",MouseIconEnabled=false,TouchTap=signal(),InputBegan=signal(),GetFocusedTextBox=function() end}
+    local u={GetMouseLocation=function() return frame(321,222) end,MouseBehavior="Locked",MouseIconEnabled=false,TouchTap=signal(),InputBegan=signal(),GetFocusedTextBox=function() end}
     local game={GetService=function() return u end}
     local workspace=make("Workspace")
     local cam={CameraType="Custom",ViewportSize=frame(840,480),CFrame=frame(),FieldOfView=70}
@@ -152,7 +152,7 @@ local function harness()
     end
     workspace.CurrentCamera=cam
     local enum={PartType={Cylinder=1},Font={},HighlightDepthMode={},RaycastFilterType={},
-        CameraMode={LockFirstPerson="Locked"},CameraType={Custom="Custom",Scriptable="Scriptable"},MouseBehavior={Default="Free"},TextXAlignment={},ScrollingDirection={},UserInputType={MouseButton1=1},
+        CameraMode={Classic="Classic"},CameraType={Custom="Custom",Scriptable="Scriptable"},MouseBehavior={Default="Free"},TextXAlignment={},ScrollingDirection={},UserInputType={MouseButton1=1},
         KeyCode={Q=2,E=3,One=4,Two=5,Three=6,Four=7,Five=8,Six=9}}
     local function module(loader)
         return loader(game,workspace,{new=make},enum,{new=frame},CS,{fromRGB=rgb},
@@ -253,7 +253,7 @@ test("mouse center, E, touch coordinates, ignored UI / multitouch, camera restor
     local h=harness()
     local cam=h.ws.CurrentCamera
     local camera=h.module(loadCameraController)(h.players.LocalPlayer)
-    camera(true);assert(h.players.LocalPlayer.CameraMode=="Locked" and cam.CameraType=="Custom")
+    camera(true);assert(h.players.LocalPlayer.CameraMaxZoomDistance==11 and h.players.LocalPlayer.CameraMode=="Classic" and cam.CameraType=="Custom")
     camera(false);assert(h.players.LocalPlayer.CameraMode=="Classic" and cam.FieldOfView==70)
     local g=setup();g.start(1,"easy");scene(g,h)
     local count,alt=0,false
@@ -262,7 +262,7 @@ test("mouse center, E, touch coordinates, ignored UI / multitouch, camera restor
         function(hit,secondary) assert(hit.near and hit.key==slot);count+=1;alt=secondary end,{blocked=function() return false end,reading=function() return false end,overBook=function() return false end})
     controls.update(true)
     h.input.InputBegan.fire({UserInputType=1},false)
-    assert(count==1 and cam.px==420 and cam.py==240)
+    assert(count==1 and cam.px==321 and cam.py==222)
     h.input.InputBegan.fire({KeyCode=3},false);assert(count==2 and alt)
     h.input.InputBegan.fire({KeyCode=5},false);h.input.InputBegan.fire({KeyCode=2},false);assert(count==2)
     local tap=h.frame(30,46)

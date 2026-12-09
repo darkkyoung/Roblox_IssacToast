@@ -155,7 +155,13 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         customers.animate(room,time)
         for _,v in pairs(live) do
             local cf=v.at
-            if v.actor==actor then
+            local camera=workspace.CurrentCamera
+            local first=v.actor==actor and camera and (not camera.Focus or (camera.Focus.Position-camera.CFrame.Position).Magnitude<1)
+            if v.actor then
+                local scale=if first then .32 else .61
+                if v.scale~=scale then v.model:ScaleTo(scale);v.scale=scale end
+            end
+            if first then
                 local cam=workspace.CurrentCamera
                 if cam then
                     local ratio=math.min(1,cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y))

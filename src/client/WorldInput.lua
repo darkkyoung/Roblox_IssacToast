@@ -21,9 +21,9 @@ return function(view,players,I,context,perform,ui)
             if p.Character then table.insert(ignore,p.Character) end
         end
         query.FilterDescendantsInstances=ignore
-        local at=point or camera.ViewportSize*.5
+        local at=point or (not input.TouchEnabled and input:GetMouseLocation()) or camera.ViewportSize*.5
         local ray=camera:ViewportPointToRay(at.X,at.Y)
-        local hit=workspace:Raycast(ray.Origin,ray.Direction*18,query)
+        local hit=workspace:Raycast(ray.Origin,ray.Direction*36,query)
         if not hit then return end
         local key,base,ticket=view.lookup(hit.Instance,hit.Position)
         if not key then return end
@@ -41,15 +41,9 @@ return function(view,players,I,context,perform,ui)
     end
     input.InputBegan:Connect(function(event,processed)
         if processed or not playing or input:GetFocusedTextBox() then return end
-        if event.UserInputType==Enum.UserInputType.MouseButton1 then
-            if not ui.overBook() then use(false) end
-        elseif event.KeyCode==Enum.KeyCode.E then
-            if ui.reading() then ui.close()
-            elseif not ui.blocked() then
-                local info=trace()
-                if info then perform(info,true) else ui.open() end
-            end
-        end
+        local binding=if event.UserInputType==Enum.UserInputType.MouseButton1 then "Primary"
+            elseif event.KeyCode==Enum.KeyCode.E then "Recover" else nil
+        if binding then use(binding=="Recover") end
     end)
     input.TouchTap:Connect(function(points,processed)
         if not processed and #points==1 then use(false,points[1]) end

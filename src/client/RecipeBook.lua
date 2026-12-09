@@ -18,9 +18,7 @@ return function(W,parent,t,catalog,guide,touch,toggle)
         return b
     end
     local button=icon(parent)
-    local shortcut=W.text(button,"E",W.ink,nil,11)
-    rect(shortcut,15,30,16,14)
-    shortcut.Visible=not touch
+    button.Modal=true -- In close zoom, release cursor unless RMB is rotating the view.
     local panel=W.panel(parent,W.ink)
     panel.Name="RecipeSheet"
     panel.Active=true
@@ -98,14 +96,13 @@ return function(W,parent,t,catalog,guide,touch,toggle)
         table.insert(steps,t("Wrap"))
         paragraph(table.concat(steps," → "),15)
         paragraph(t("Method"),16,W.steel)
-        local key=touch and t("TouchUse") or "E"
+        local key=t(touch and "Tap" or "Left")
         paragraph(string.format(t("GrillGuide"),key),15)
         if entry.sauce then paragraph(string.format(t("SauceGuide"),key),15) end
         paragraph(string.format(t("PackGuide"),key,key),15)
         scroll.CanvasSize=UDim2.fromOffset(0,y+10)
     end
     local function update(open,l,w,h,canOpenWithKey)
-        shortcut.Visible=not touch and (open or canOpenWithKey==true)
         rect(button,l.bookX,l.bookY,46,46)
         panel.Visible=open
         if not open then return end

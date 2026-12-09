@@ -116,16 +116,11 @@ local function setBook(open)
     local w,h=root.AbsoluteSize.X,root.AbsoluteSize.Y
     book.update(open,layout(w,h),w,h)
     camera(true,open)
-    aimGui.Enabled=not open
+    aimGui.Enabled=touch and not open
     controls.update(true)
 end
 local function toggleBook() setBook(not reading) end
 book=require(child(script.Parent,"RecipeBook"))(W,gameView,t,catalog,require(child(shared,"RecipeGuide")),touch,toggleBook)
--- In locked first person, looking up also brings the book button under the cursor.
-local centerBook=book.icon(aimGui)
-centerBook.Position=UDim2.new(.5,-23,.5,-23)
-centerBook.Size=UDim2.fromOffset(46,46)
-centerBook.Visible=false
 local orderView=require(child(script.Parent,"OrderView"))(W,gameView,t,function(id)
     if not id then return end
     selected=id
@@ -199,8 +194,7 @@ local function blocked(point)
     return false
 end
 controls=require(child(script.Parent,"WorldInput"))(view,players,I,context,perform,{
-    blocked=blocked,reading=function() return reading end,overBook=function() return centerBook.Visible end,
-    open=function() setBook(true) end,close=function() setBook(false) end})
+    blocked=blocked})
 local aux=text(gameView,"",W.orange,function() controls.use(true) end)
 local function kitchen(s,w,h,time,info)
     local l=layout(w,h)
@@ -215,9 +209,6 @@ local function kitchen(s,w,h,time,info)
     aux.Visible=false
     hint.Visible=false
     if reading then return end
-    local cam=workspace.CurrentCamera
-    centerBook.Visible=not touch and not info and cam~=nil and cam.CFrame.LookVector.Y>.42
-    aim.Visible=not centerBook.Visible
     local item=held()
     if item then
         local stage=""
@@ -237,7 +228,6 @@ local function kitchen(s,w,h,time,info)
     local msg=""
     local muted=false
     if time<untilAt then msg=feedback
-    elseif centerBook.Visible then msg=t("ShowRecipe")
     elseif info then
         local actions={}
         if not info.near then muted=true;msg=t("TooFar")
@@ -254,7 +244,7 @@ local function kitchen(s,w,h,time,info)
     hint.TextColor3=muted and W.steel or W.paper
     hint.Text=msg
     local width=math.min(l.hintW,math.max(126,26+#msg*7))
-    local y=if centerBook.Visible then h*.5+32 else math.min(l.hintY,h-108)
+    local y=math.min(l.hintY,h-108)
     rect(hint,(w-width)/2,y,width,24)
 end
 
@@ -291,11 +281,10 @@ local function refresh()
     results.Visible=state.phase=="Finished"
     if not gameView.Visible then
         reading=false
-        centerBook.Visible=false
         book.update(false,layout(w,h),w,h)
     end
     camera(gameView.Visible,reading)
-    aimGui.Enabled=gameView.Visible and not reading
+    aimGui.Enabled=touch and gameView.Visible and not reading
     view.refresh(state,time,selected)
     local info=controls.update(gameView.Visible)
     if inLobby then lobbyView(state,w,h,time)

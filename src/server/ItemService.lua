@@ -35,6 +35,7 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         if objects[req.target] then return false,"Busy" end
         local held=objects[hand(actor)]
         if not held then return false,"Empty" end
+        if station.type=="prep" and (not held.layers or held.state=="Wrapped") then return false,"Invalid" end
         if station.type=="wrap" and held.state~="Closed" and held.state~="Wrapped" then return false,"NeedClosed" end
         move(hand(actor),req.target)
         return true,"Placed"
@@ -48,6 +49,7 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         return true,"Placed"
     end)
     register("Flip",function(actor,req,now)
+        if objects[hand(actor)] then return false,"HandsFull" end
         local item=objects[req.target]
         if not item then return false,"Empty" end
         cooking.stop(item,now)
@@ -67,7 +69,7 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
                 item.credited=true
                 score.credit(actor,"cooked")
             end
-        elseif item.state=="Open" then return false,"NeedTop" end
+        end
         move(req.target,hand(actor),actor)
         return true,"Taken"
     end)

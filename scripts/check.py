@@ -13,7 +13,7 @@ run('luau-analyze',*files)
 for file in files:run('luau-compile',file,stdout=subprocess.DEVNULL)
 print('PASS analyze + compile',len(files),'sources',flush=True)
 Path('build').mkdir(exist_ok=True)
-for suffix in ['rbxl','rbxlx']:run('rojo','build','default.project.json','-o','build/ToastRush-P1B.'+suffix)
+for suffix in ['rbxl','rbxlx']:run('rojo','build','default.project.json','-o','build/ToastRush-P1C.'+suffix)
 coords=validate()
 test=Path('tests/_generated.luau')
 try:

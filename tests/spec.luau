@@ -294,16 +294,16 @@ test("client world callbacks to room actions: solo service and lobby return (UI 
         local seconds=D.Catalog.new().ingredient(key).seconds
         if seconds then
             use(slot)
-            g.wait(seconds);use(slot,true)
             g.wait(seconds);use(slot)
+            g.wait(seconds);use(slot,true)
         end
-        use("PrepA",key=="SweetSauce")
+        use("PrepA")
         g.wait(.5)
     end
-    use("PrepA");use("WrapStation")
+    use("PrepA",true);use("WrapStation")
     assert(g.view("1").objects.WrapStation.state=="Closed")
-    use("WrapStation",true);use("WrapStation")
-    use("ServeStation",true,g.view("1").orders[1].orderId)
+    use("WrapStation");use("WrapStation",true)
+    use("ServeStation",false,g.view("1").orders[1].orderId)
     assert(g.view("1").stats.served==1)
     g.advance(180);snapshot.fire(g.view("1"));tap("Lobby   15s")
     assert(g.view("1").phase=="Lobby")
