@@ -57,3 +57,7 @@ P0: 부팅 실패·입력 불가·중복 보상·방 간 데이터 혼합·진�
 ## Phase 1-F · 2026-12-10
 
 P1E 실기 실패 이력 및 P1F 재검수: [원인 보고서](PHASE_1F_REPORT.md), [실기 절차](STUDIO_PHASE_1F.md). 자동 통과와 Windows Studio 합격을 구분한다.
+
+## 기능형 프롭 Sandbox · P1F 후속
+
+새 샌드박스는 [직접 편집 및 실기 확인 절차](STUDIO_PROP_SANDBOX.md)로 판정한다. 자동 검사의 모의 입력/서버 부팅과 실제 엔진 결과를 혼동하지 않는다.

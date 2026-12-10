@@ -1,5 +1,5 @@
 -- A projection of the last authoritative snapshot, never a second inventory.
-return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t,motionFactory,report)
+return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t,motionFactory,report,layout)
     report=report or warn
     local folder=Instance.new("Folder")
     folder.Name="ToastDisplay"
@@ -33,7 +33,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         label.Parent=gui
         return label
     end
-    local customers=customerFactory(F,folder,badge)
+    local customers=customerFactory(F,folder,badge,layout and layout.route)
     local function prop(id,base,offset,scale,key)
         local v=F.create({definitionId=id})
         v.model:ScaleTo(scale)
@@ -53,6 +53,10 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         room=nil
         match=nil
         if s.phase~="Playing" then return end
+        if layout then
+            room=layout;match=s.matchId;parts=layout.parts
+            return
+        end
         room=world:FindFirstChild(s.kitchen or s.round.difficulty)
         if not room then return end
         for path in pairs(I.targets()) do
@@ -119,14 +123,19 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
         for key in pairs(s.coated or {}) do
             if not pads[key] then
                 local p=parts[key]
+                if not p then continue end
                 pads[key]=F.part(folder,"MargarineCoat",p.CFrame*CFrame.new(0,p.Size.Y/2+.012,0),1.38,.024,1.38,Color3.fromRGB(255,213,89))
                 pads[key].Transparency=.26
             end
         end
-        for key,p in pairs(pads) do if not s.coated[key] then p:Destroy();pads[key]=nil end end
+        for key,p in pairs(pads) do
+            if not s.coated[key] or not parts[key] then p:Destroy();pads[key]=nil
+            elseif layout then p.CFrame=layout.frame(key)*CFrame.new(0,.012,0) end
+        end
         local wanted={}
         for key,item in pairs(s.objects) do
             local id=item.itemId
+            if not item.heldBy and not parts[key] then continue end
             wanted[id]=true
             local v=live[id]
             local phase
@@ -148,13 +157,14 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
                     F.target(v.model,key)
                     local base=parts[key]
                     v.model:ScaleTo(.61)
-                    v.at=base.CFrame*CFrame.new(0,(base.Size.Y+v.height*.61)/2+.03,0)
+                    local top=if layout then layout.frame(key) else base.CFrame*CFrame.new(0,base.Size.Y/2,0)
+                    v.at=top*CFrame.new(0,v.height*.61/2+.03,0)
                     v.model:PivotTo(v.at)
                     if item.since then
                         meters(v)
                         v.sizzle={}
                         for i=1,2 do
-                            local speck=F.part(v.model,"Sizzle",base.CFrame*CFrame.new(i==1 and -.65 or .65,base.Size.Y/2+.045,i*.47-.74),
+                            local speck=F.part(v.model,"Sizzle",top*CFrame.new(i==1 and -.65 or .65,.045,i*.47-.74),
                                 .12,.055,.12,Color3.fromRGB(255,232,180))
                             table.insert(v.sizzle,speck)
                         end
@@ -162,14 +172,18 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
                     if item.moldId then
                         local ring=F.create({definitionId="EggMold"})
                         ring.model:ScaleTo(.61)
-                        ring.model:PivotTo(base.CFrame*CFrame.new(0,(base.Size.Y+ring.height*.61)/2,0))
+                        ring.model:PivotTo(top*CFrame.new(0,ring.height*.61/2,0))
                         F.target(ring.model,key);ring.model.Parent=v.model
-                    elseif item.layers and key:find("/Slot") then
-                        F.part(v.model,"InsulatedBoard",base.CFrame*CFrame.new(0,base.Size.Y/2+.03,0),1.49,.05,1.49,Color3.fromRGB(193,155,102))
+                    elseif item.layers and (if layout then layout.desc[key].kind=="grill" else key:find("/Slot")) then
+                        F.part(v.model,"InsulatedBoard",top*CFrame.new(0,.03,0),1.49,.05,1.49,Color3.fromRGB(193,155,102))
                     end
                     v.model.Parent=folder
                 end
                 live[id]=v
+            end
+            if layout and not v.actor then
+                local cf=layout.frame(key)*CFrame.new(0,v.height*.61/2+.03,0)
+                if v.at~=cf then v.at=cf;v.placed=false end
             end
             if item.side and v.side~=item.side then
                 v.side=item.side
@@ -255,6 +269,7 @@ return function(world,catalog,cooking,config,I,F,customerFactory,players,actor,t
     return {aim=function(part) aimed=part end,guide=function(key)
         guideGlow.Adornee=room and parts[key] or nil;guideGlow.Enabled=guideGlow.Adornee~=nil
     end,station=function(key) return room and parts[key] end,refresh=refresh,animate=animate,gestures=gestures,lookup=function(hit,point)
+        if layout then return layout.lookup(hit,point) end
         local key=reverse[hit] or hit:GetAttribute("KitchenKey")
         if room and grills[hit] and point then
             -- Map gaps and the steel edge to the closest of the six real slots.

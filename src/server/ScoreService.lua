@@ -25,5 +25,5 @@ return function(roster)
         copy.accuracy=total>0 and math.round(stats.served*100/total) or nil
         return copy
     end
-    return {credit=credit,serve=serve,fail=fail,view=view}
+    return {join=function(id) stats.personal[id]=stats.personal[id] or {cooked=0,wrapped=0,served=0} end,credit=credit,serve=serve,fail=fail,view=view}
 end

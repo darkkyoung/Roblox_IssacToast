@@ -122,3 +122,7 @@ PlayerRemoving: 대기방 제거, 주방 held 잠금 해제 및 아이템 원위
 ## Phase 1-F · 2026-12-10
 
 손 모델과 HUD는 동일한 objects[hand:actor] 스냅샷을 투영한다. 관절 쓰기 없이 FoodModels.palm으로 손의 위치만 읽는다. 선택적 장갑/도구는 별도 콜백·폴더에 그리며 오류 시 해당 매치에서만 1회 경고 후 중단한다. 공유 받침의 Pick은 동일 revision 검사 안에서 도구 반납과 원래 물품 이동을 처리한다.
+
+## 기능형 프롭 Sandbox · P1F 후속
+
+sandbox.project.json은 모델 계약 → Directory(서버 발급 ID, 실제 슬롯) → Session → 기존 ActionRouter/ItemService/OrderService를 연결한다. PropIndex는 복제 중 중복 RuntimeId가 보이는 동안 입력을 막는다. 스냅샷 투영은 Attachment.WorldCFrame을 기준으로 갱신한다. 기존 매장 진입점과 샌드박스 진입점은 서로의 Place에 포함되지 않는다. [계약](FUNCTIONAL_PROPS.md).

@@ -187,12 +187,35 @@ return function(router,catalog,cooking,assembly,level,score,newId,record,stamp)
         end
         return copy,table.clone(versions),table.clone(coated)
     end
-    return {drop=function(actor)
+    -- A removed sandbox prop releases its contents to FIFO recovery. No synthetic copies.
+    local recovery={}
+    local function retire(key,now)
+        local item=objects[key]
+        if item then
+            if item.since then cooking.stop(item,now) end
+            if item.moldId then
+                local def=catalog.ingredient(item.definitionId)
+                if cooking.heat(item,now)<def.seconds*def.setAt then
+                    item.definitionId="Batter";item.heat={0,0};item.side=1
+                end
+            end
+            item.moldId=nil;item.locationRef="recovery";table.insert(recovery,item)
+        end
+        if molds[key] then molds[key].locationRef="recovery";table.insert(recovery,molds[key]);molds[key]=nil end
+        coated[key]=nil;put(key,nil)
+    end
+    local function restore(keys)
+        for _,key in ipairs(keys) do
+            if #recovery==0 then break end
+            if not objects[key] then put(key,table.remove(recovery,1)) end
+        end
+    end
+    return {retire=retire,restore=restore,drop=function(actor)
         local item=objects[hand(actor)]
         if item and item.kind=="tool" then
             put(hand(actor),nil);record("ToolReturned",{itemId=item.itemId});return true,"Returned"
         end
         return discard(hand(actor))
     end,check=check,version=version,view=view,consume=function(actor) put(hand(actor),nil) end,
-        leave=function(actor) discard(hand(actor)) end,clear=function() table.clear(objects);table.clear(versions);table.clear(coated);table.clear(molds) end}
+        leave=function(actor) discard(hand(actor)) end,clear=function() table.clear(objects);table.clear(versions);table.clear(coated);table.clear(molds);table.clear(recovery) end}
 end

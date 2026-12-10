@@ -1,9 +1,9 @@
 -- Client-only block avatars. The server owns slot assignment, tickets and receipts.
-return function(F,folder,badge)
+return function(F,folder,badge,route)
     local live={}
     local rgb=Color3.fromRGB
     local shirts={rgb(57,140,151),rgb(231,122,57),rgb(94,116,189),rgb(172,97,146),rgb(89,150,99),rgb(186,79,67)}
-    local function avatar(order,room)
+    local function avatar(order,room,entry,goal)
         local m=F.model(order.customerId)
         local skin=rgb(255,207,154)
         local dark=rgb(48,43,47)
@@ -22,8 +22,8 @@ return function(F,folder,badge)
             block("Leg",sign*.5,1,0,.96,2,.96,rgb(41,60,86))
         end
         local tag=badge(head,"#"..order.number,2,40)
-        local at=room[string.format("Customer%02d",order.slot)].Position
-        m:PivotTo(CFrame.new(room.Entrance.Position))
+        local at=(goal or room[string.format("Customer%02d",order.slot)]).Position
+        m:PivotTo(CFrame.new((entry or room.Entrance).Position))
         m.Parent=folder
         return {model=m,order=order,at=at,tag=tag}
     end
@@ -35,7 +35,19 @@ return function(F,folder,badge)
     local function sync(s,room,time,selected)
         local wanted={}
         for _,o in ipairs(s.orders) do
-            local v=live[o.customerId] or avatar(o,room)
+            local entry,queue,handoff,key
+            if route then
+                entry,queue,handoff,key=route(o)
+                if not entry then
+                    if live[o.customerId] then remove(o.customerId,live[o.customerId]) end
+                    continue
+                end
+            end
+            local v=live[o.customerId] or avatar(o,room,entry,handoff)
+            if route then
+                v.entry,v.queue,v.goal=entry,queue,handoff
+                if v.key~=key then v.ready=false;v.key=key end
+            end
             live[o.customerId]=v
             wanted[o.customerId]=true
             v.tag.Text=(if o.orderId==selected then "▶ " else "").."#"..o.number
@@ -59,14 +71,19 @@ return function(F,folder,badge)
             if v.depart then
                 local t=math.clamp((time-v.depart-.5)/2.3,0,1)
                 if t>=1 then remove(key,v);continue end
-                local pos=v.at:Lerp(room.Exit.Position,t)
+                local pos=v.at:Lerp((v.entry or room.Exit).Position,t)
                 cf=CFrame.new(pos)*CFrame.Angles(0,math.min(1,t*5)*math.pi*.72,0)
             else
                 local t=math.clamp((time-v.order.arrived)/2.3,0,1)
-                local pos=room.Entrance.Position:Lerp(v.at,t)
+                local pos
+                if v.entry then
+                    v.at=v.goal.Position
+                    pos=if t<.5 then v.entry.Position:Lerp(v.queue.Position,t*2) else v.queue.Position:Lerp(v.at,(t-.5)*2)
+                else pos=room.Entrance.Position:Lerp(v.at,t) end
                 cf=CFrame.new(pos+Vector3.new(0,math.abs(math.sin(t*6*math.pi))*.12,0))
+                if v.goal then cf=cf*v.goal.CFrame.Rotation end
                 if t==1 and not v.ready then
-                    F.target(v.model,"ServeStation",v.order.orderId)
+                    F.target(v.model,v.key or "ServeStation",v.order.orderId)
                     v.ready=true
                 end
             end

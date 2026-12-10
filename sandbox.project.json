@@ -1,0 +1,138 @@
+{
+  "name": "Toast Rush - Functional Prop Sandbox",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false
+      },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            100,
+            1,
+            80
+          ],
+          "CFrame": [
+            0,
+            -0.5,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "Color": [
+            0.73,
+            0.78,
+            0.79
+          ],
+          "Material": "Concrete",
+          "Locked": true
+        }
+      },
+      "FunctionalProps": {
+        "$path": "build/FunctionalProps.rbxmx"
+      }
+    },
+    "ReplicatedStorage": {
+      "ToastRules": {
+        "$className": "Folder",
+        "Catalog": {
+          "$path": "src/shared/Catalog.lua"
+        },
+        "CookingRules": {
+          "$path": "src/shared/CookingRules.lua"
+        },
+        "Interaction": {
+          "$path": "src/shared/Interaction.lua"
+        },
+        "Config": {
+          "$path": "src/shared/Config.lua"
+        },
+        "Strings": {
+          "$path": "src/shared/Strings.lua"
+        },
+        "Layout": {
+          "$path": "src/shared/Layout.lua"
+        },
+        "RecipeGuide": {
+          "$path": "src/shared/RecipeGuide.lua"
+        }
+      },
+      "PropContract": {
+        "$path": "sandbox/shared/PropContract.lua"
+      }
+    },
+    "ServerScriptService": {
+      "PropWorkbench": {
+        "$path": "sandbox/server",
+        "Core": {
+          "$className": "Folder",
+          "ItemService": {
+            "$path": "src/server/ItemService.lua"
+          },
+          "ActionRouter": {
+            "$path": "src/server/ActionRouter.lua"
+          },
+          "AssemblyRules": {
+            "$path": "src/server/AssemblyRules.lua"
+          },
+          "ScoreService": {
+            "$path": "src/server/ScoreService.lua"
+          },
+          "OrderService": {
+            "$path": "src/server/OrderService.lua"
+          },
+          "CustomerService": {
+            "$path": "src/server/CustomerService.lua"
+          }
+        }
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "PropWorkbench": {
+          "$path": "sandbox/client",
+          "Core": {
+            "$className": "Folder",
+            "CameraController": {
+              "$path": "src/client/CameraController.lua"
+            },
+            "CustomerView": {
+              "$path": "src/client/CustomerView.lua"
+            },
+            "FoodModels": {
+              "$path": "src/client/FoodModels.lua"
+            },
+            "InputController": {
+              "$path": "src/client/InputController.lua"
+            },
+            "KitchenView": {
+              "$path": "src/client/KitchenView.lua"
+            },
+            "RecipeBook": {
+              "$path": "src/client/RecipeBook.lua"
+            },
+            "Widgets": {
+              "$path": "src/client/Widgets.lua"
+            },
+            "WorkMotion": {
+              "$path": "src/client/WorkMotion.lua"
+            },
+            "WorldInput": {
+              "$path": "src/client/WorldInput.lua"
+            }
+          }
+        }
+      }
+    }
+  }
+}

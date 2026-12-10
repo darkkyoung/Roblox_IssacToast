@@ -3,7 +3,11 @@
 > Roblox 1~4인 협동 토스트 조리 게임. 기획 기준 v0.2 · 2026-12-07 (KST).
 > **Phase 1-F · Windows Studio 재검수 후보** — P1E 실기에서 드러난 C0 오류와 손 모델 누락을 수정하고 주방을 일체형 작업대로 교체했습니다. 80개 자동 검사 통과. Studio 실기 미실행; Phase 2 보류.
 
-## 바로 실행
+## 직접 매장을 배치하려면: 기능형 프롭 Sandbox
+
+[ToastRush-P1F-Sandbox.rbxl](build/ToastRush-P1F-Sandbox.rbxl) 또는 [XML](build/ToastRush-P1F-Sandbox.rbxlx)을 열고 F5. Baseplate에서 최대 4인이 공유하는 무제한 조리와 테스트 주문으로 바로 시작한다. **Explorer → Workspace → FunctionalProps**에서 Model 전체를 이동·회전·복제할 수 있다. [프롭 라이브러리](build/FunctionalProps.rbxmx), [개별 모델 17종](build/props), [배치 가이드](docs/FUNCTIONAL_PROPS.md), [검사 보고](docs/PROP_SANDBOX_REPORT.md), [Studio 검수표](docs/STUDIO_PROP_SANDBOX.md). Rojo 재빌드: `python3 scripts/check_props.py`.
+
+## 기존 매장 게임을 실행하려면
 
 1. [ToastRush-P1F.rbxl](build/ToastRush-P1F.rbxl) 또는 [XML 빌드](build/ToastRush-P1F.rbxlx)를 Roblox Studio에서 열고 **Play(F5)**. Rojo나 수동 배치가 필요 없습니다. 처음에는 자기 교실에서 시작합니다.
 2. WASD/스틱으로 걸어 보세요. 주방은 **1인칭**, 거리는 **3인칭**으로 시작합니다. V/시점 버튼으로 전환합니다. **클릭·직접 탭은 작업, E·회수 버튼은 회수, Q·버리기 버튼은 자기 손의 물품만 폐기/도구 반납**입니다. 모바일 회수는 화면 중앙 점으로 겨냥합니다.
