@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX165">
+    <Properties>
+      <string name="Name">CustomerSpawn</string>
+      <BinaryString name="AttributesSerialize">AwAAAAwAAABDYXBhYmlsaXRpZXMCBQAAAFJvdXRlCQAAAFN0YXRpb25JZAINAAAAQ3VzdG9tZXJTcGF3bgsAAABTdGF0aW9uVHlwZQIOAAAAY3VzdG9tZXJfc3Bhd24=</BinaryString>
+      <BinaryString name="Tags">VG9hc3RTdGF0aW9u</BinaryString>
+      <Ref name="PrimaryPart">RBX168</Ref>
+    </Properties>
+    <Item class="Folder" referent="RBX166">
+      <Properties>
+        <string name="Name">Visual</string>
+      </Properties>
+      <Item class="Part" referent="RBX169">
+        <Properties>
+          <string name="Name">MarkerPad</string>
+          <CoordinateFrame name="CFrame">
+            <X>23</X>
+            <Y>0.055</Y>
+            <Z>-19</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>2.4</X>
+            <Y>0.11</Y>
+            <Z>2.4</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4289516491</Color3uint8>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">true</bool>
+          <bool name="CastShadow">true</bool>
+          <float name="Transparency">0</float>
+          <token name="Material">272</token>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="RBX167">
+      <Properties>
+        <string name="Name">Slots</string>
+      </Properties>
+      <Item class="Part" referent="RBX170">
+        <Properties>
+          <string name="Name">Slot01</string>
+          <CoordinateFrame name="CFrame">
+            <X>23</X>
+            <Y>0.15</Y>
+            <Z>-19</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>2.4</X>
+            <Y>0.07</Y>
+            <Z>2.4</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4293845692</Color3uint8>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">true</bool>
+          <bool name="CastShadow">true</bool>
+          <float name="Transparency">0.94</float>
+          <token name="Material">272</token>
+        </Properties>
+        <Item class="Attachment" referent="RBX171">
+          <Properties>
+            <string name="Name">InteractionTarget</string>
+            <CoordinateFrame name="CFrame">
+              <X>0</X>
+              <Y>0.035</Y>
+              <Z>0</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBX168">
+      <Properties>
+        <string name="Name">Pivot</string>
+        <CoordinateFrame name="CFrame">
+          <X>23</X>
+          <Y>0</Y>
+          <Z>-19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Vector3 name="size">
+          <X>0.15</X>
+          <Y>0.15</Y>
+          <Z>0.15</Z>
+        </Vector3>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <float name="Transparency">1</float>
+        <token name="Material">272</token>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

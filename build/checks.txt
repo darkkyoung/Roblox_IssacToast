@@ -1,0 +1,48 @@
+PASS analyze + compile 27 sources
+Building project 'Toast Rush - Phase 1'
+Built project to ToastRush-P1.rbxl
+Building project 'Toast Rush - Phase 1'
+Built project to ToastRush-P1.rbxlx
+PASS 123 anchored CFrames / sizes / rotations: config, JSON, RBXLX and independently decoded RBXL
+PASS 27 embedded Luau sources; 1 server and 1 client entry; rejected Position-only and displaced slot
+ToastRush-P1.rbxl eb792fa25e3ddc2b0fbaefcbac93e14c5f30d2e4b47418bee78a59d1638ed267
+ToastRush-P1.rbxlx 71be751189dbf65f3ca38a1f447cee7018a0ccf568d9c8cc62f52ff241d4a1d8
+PASS production Bootstrap, all XML markers & remotes (API doubles)
+[TOAST] READY | LocalTransport | 123 baked parts | classic
+PASS actual Main entry to READY, input adapter, respawn seat and shutdown via API doubles
+[TOAST] Client connected
+PASS client button callbacks to room actions: solo service and lobby return (UI doubles)
+PASS boot rejects displaced grill, missing marker and wrong rotation
+PASS dual membership, non-host start and locked kitchen refused
+PASS fifth refused, countdown cancels, host transfers and empty lane resets
+PASS four seats depart exactly at five seconds
+PASS easy / 1P complete shared cook, score, finish, return
+PASS easy / 2P complete shared cook, score, finish, return
+PASS easy / 3P complete shared cook, score, finish, return
+PASS easy / 4P complete shared cook, score, finish, return
+PASS normal / 1P complete shared cook, score, finish, return
+PASS normal / 2P complete shared cook, score, finish, return
+PASS normal / 3P complete shared cook, score, finish, return
+PASS normal / 4P complete shared cook, score, finish, return
+PASS hard / 1P complete shared cook, score, finish, return
+PASS hard / 2P complete shared cook, score, finish, return
+PASS hard / 3P complete shared cook, score, finish, return
+PASS hard / 4P complete shared cook, score, finish, return
+PASS heat only on active face; held pause; raw and burnt assembly refused
+PASS inclusive heat thresholds at epoch scale and 1 ms either side
+PASS same slot first writer wins; stale flip and concurrent pickup refused
+PASS session spoof, invalid station capability, forged NPC identity and replay rejected
+PASS input budget drops spam and refills; invalid field types rejected
+PASS duplicate sauce and missing cheese do not score; wrapped item can be discarded
+PASS early closed sandwich can be cleared; stale clearing cannot destroy replacement
+PASS deadline equality expires once; old ticket cannot steal replacement
+PASS round boundary rejects queued submission, freezes final score
+PASS disconnect disposes held item and leaves party scaling fixed; last exit frees room
+PASS different customers with identical menu; only selected order served
+PASS two completed sandwiches racing one order commit exactly once
+PASS test-only incident subscriber: post-commit once, errors isolated, OFF parity and cleanup
+PASS two live matches isolate items, scores, event subscriptions; close releases all
+PASS recipe, station, action extension without changing rules; duplicate and missing references rejected
+PASS HUD bounds for phone and desktop, KO/EN key parity
+35 checks passed (Luau + boot doubles, NOT Studio)
+NOT RUN: Roblox Studio F5, multiplayer clients, mobile, rendering and network replication.

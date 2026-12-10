@@ -1,0 +1,128 @@
+Building project 'Toast Rush - Functional Prop Sandbox'
+Built project to ToastRush-P1F-Sandbox.rbxl
+Building project 'Toast Rush - Functional Prop Sandbox'
+Built project to ToastRush-P1F-Sandbox.rbxlx
+PASS RBXL independently decoded and RBXLX: 17 tagged models, 29 local markers, 28 exact script bodies; no legacy entry or lobby. Library and each individual model agree.
+PASS 17 tagged authored props and 29 slots register; duplicate author id, trusted cap and bad schema
+PASS translated/rotated griddle: reach follows current oriented surface; old position fails
+PASS two cloned griddles and supply can run independently; removal recovers original IDs and stops heat
+PASS late join / fifth cook / reset / foreign match / replay / concurrent transfer
+PASS retiring a cold filled mold preserves the two original items without bypassing egg set time
+PASS 1 cooks: wrong-order recovery, two-sided heat, stack, sauce, wrap, score once and repeat untimed order
+PASS 2 cooks: wrong-order recovery, two-sided heat, stack, sauce, wrap, score once and repeat untimed order
+PASS 4 cooks: wrong-order recovery, two-sided heat, stack, sauce, wrap, score once and repeat untimed order
+[ToastProps] READY | free cook | Studio only
+PASS actual sandbox server entry: Studio-only boot, 17 tags, join, first order, reach rejection and cloned supply
+PASS client discovery suppresses ambiguous replicated clone ids and tracks renamed/reparented models
+10 sandbox Luau groups passed (not Studio)
+Rebuilding and executing classic regression in a temporary checkout (historical builds untouched).
+PASS analyze + compile 39 sources
+Building project 'Toast Rush - Phase 1-F'
+Built project to ToastRush-P1F.rbxl
+Building project 'Toast Rush - Phase 1-F'
+Built project to ToastRush-P1F.rbxlx
+PASS 466 anchored CFrames / sizes / rotations: config, JSON, RBXLX and independently decoded RBXL
+PASS 39 embedded Luau sources; 1 server and 1 client entry; rejected Position-only and displaced slot
+ToastRush-P1F.rbxl 3611ea2d1c4110a41a7e60b12013b0f8034be354573c9bdfa69d35f8f2030274
+ToastRush-P1F.rbxlx 4749859b16eab5654c929ec1b9547abb9ff613953f2d40db0c9841c329f46acf
+PASS 26/26 targets: walkable approach + unobstructed rays at two eye heights and elevated third person; populated plate/rail AABB model
+PASS 4 non-overlapping spawn footprints; pass approachable in 24 one-stud aisle steps from first spawn (grid model)
+PASS production Bootstrap, all XML markers & remotes (API doubles)
+[TOAST] READY | LocalTransport | 466 baked parts | classic
+PASS actual Main entry to READY, input adapter, free respawn and shutdown via API doubles
+[TOAST] Client connected
+PASS client world callbacks to room actions: solo service and lobby return (UI doubles)
+PASS boot rejects displaced grill, missing marker and wrong rotation
+PASS dual membership, non-host start and locked kitchen refused
+PASS fifth refused, countdown cancels, host transfers and empty lane resets
+PASS four seats depart exactly at five seconds
+PASS easy / 1P complete shared cook, score, finish, return
+PASS easy / 2P complete shared cook, score, finish, return
+PASS easy / 3P complete shared cook, score, finish, return
+PASS easy / 4P complete shared cook, score, finish, return
+PASS normal / 1P complete shared cook, score, finish, return
+PASS normal / 2P complete shared cook, score, finish, return
+PASS normal / 3P complete shared cook, score, finish, return
+PASS normal / 4P complete shared cook, score, finish, return
+PASS hard / 1P complete shared cook, score, finish, return
+PASS hard / 2P complete shared cook, score, finish, return
+PASS hard / 3P complete shared cook, score, finish, return
+PASS hard / 4P complete shared cook, score, finish, return
+PASS heat only on active face; held pause; raw and burnt assembly refused
+PASS inclusive heat thresholds at epoch scale and 1 ms either side
+PASS same slot first writer wins; stale flip and concurrent pickup refused
+PASS session spoof, invalid station capability, forged NPC identity and replay rejected
+PASS input budget drops spam and refills; invalid field types rejected
+PASS duplicate sauce and missing cheese do not score; wrapped item can be discarded
+PASS early closed sandwich can be cleared; stale clearing cannot destroy replacement
+PASS deadline equality expires once; old ticket cannot steal replacement
+PASS round boundary rejects queued submission, freezes final score
+PASS disconnect disposes held item and leaves party scaling fixed; last exit frees room
+PASS different customers with identical menu; only selected order served
+PASS two completed sandwiches racing one order commit exactly once
+PASS test-only incident subscriber: post-commit once, errors isolated, OFF parity and cleanup
+PASS two live matches isolate items, scores, event subscriptions; close releases all
+PASS recipe, station, action extension without changing rules; duplicate and missing references rejected
+PASS HUD bounds for phone and desktop, KO/EN key parity
+PASS every live kitchen: 26 registered touch targets, matching capabilities and proximity
+PASS free transport rejects cross-room, dead, missing, forged and distant interactions
+PASS rest transfer preserves ID; same-slot race and item-only revision mismatch refused
+PASS four cooks using real RoomService + LocalTransport, physical work points and one receipt (API doubles)
+PASS project real food geometry, handoff, 180 degree flip, burn smoke and disposal (API doubles)
+PASS stack layers, wrapping, receipt, customer departure and timeout without receipt (API doubles)
+PASS mouse center, E, touch coordinates, ignored UI / multitouch, camera restore (API doubles)
+PASS fixed move / function contract across all four heat states and disabled hints
+PASS undercooked pickup and teammate re-placement preserve ID, paused heat and face
+PASS sauce uses a single fresh dose; bad target, wrong action and stale repeat cannot consume
+PASS wrap on table only; racing wraps, recovery and re-parking credit exactly once
+PASS catalog and recipe pages agree including future registration; guide order is advisory
+[TOAST] Client connected
+PASS recipe button, live multiplayer heat and expiry, world lock, close guard and camera restore
+[TOAST] Client connected
+PASS persistent book button and narrow HUD keep cards usable without a world click
+[TOAST] Client connected
+PASS touch flips, separate recovery button retrieves; book taps and closing never transfer
+[TOAST] Client connected
+PASS full click/E production input, two matching tickets, direct aimed customer overrides card
+PASS new bread needs real coat; pad can batch, duplicate cannot refresh or change ownership
+PASS mold and pitcher: wrong order and stale removal denied; shape, IDs and heat preserved
+PASS raw base and raw topping cannot stack; failed work never triggers a gesture
+PASS four cooks assemble on plate, pause heat on visible board, hand off, pack and serve once
+PASS wrong room cannot recover mold; reset, disconnect and deadline clean up work
+PASS native zoom bounds, off-center mouse, camera arm and accepted spatula expire
+PASS registration does not impose bread ends, two faces or sandwich guide on unrelated products
+[TOAST] Client connected
+PASS solo production clicks: coat, mold, build and cap on the grill, recover, wrap and deliver
+PASS simultaneous first fillings take one base onto one board; loser retains its original ID
+[TOAST] Client connected
+PASS GUI hit suppresses a world mouse click even if the input event was not consumed
+PASS peer hand proxy and spatula follow a committed flip and restore on reset/round cleanup
+PASS 12 real storefronts cover every capacity and difficulty; solo departs, full counts down
+PASS same-difficulty stores run concurrently; free seats allow host start, lobby re-entry
+PASS street server rejects far and dead join; center workstation reaches all hot slots and seven supplies
+PASS hand-only Q: stale duplicate, teammate, ended, book lock and fresh tool supply
+PASS atomic supply switch returns reusable tool but never silently drops food
+PASS private tutorials isolate two students, have no expiry, reject forged completion and wrong food
+PASS production coach recovers burnt bread and teaches one real order, saved once, street and replay
+PASS profile load/write failures retry, never report saved, retry preserves other fields
+[TOAST] Client connected
+[TOAST] Client connected
+PASS mobile and desktop view / discard, live hand HUD and recipe modal share one contract
+[TOAST] Client connected
+PASS new student sees current guide and a highlighted real station in the client
+PASS runtime clone lease uses template offset, validates reach against its own clone and releases slot
+PASS failed tutorial save is visible and retryable only after validated service
+PASS AJU double reproduces P1E restore exception; legacy Motor6D has a different write contract
+PASS R6, legacy R15 and AJU peer gestures follow hand parts on draw, expiry and reset without touching joints
+PASS optional animation fault trips once; snapshot, carried mesh, customers and subsequent moves still render
+PASS first bread: coach parks, coats and returns the original slice without discarding or dispensing a second
+PASS two cooks race for a parked item: losing tool stays in hand, winner's tool returns; no food swap or replay
+[TOAST] Client connected
+[TOAST] Client connected
+PASS keyboard and touch: real HUD and visible mesh track same snapshot ID through V, Q, rest and recovery
+80 checks passed (Luau + API doubles, NOT Studio)
+PASS sandbox layout adapter follows moved slot/route; held/parked models do not depend on legacy room names
+PASS sandbox layout client projection (API doubles, NOT Studio)
+PASS sandbox client entry mounts, renders an authoritative hand and sends V/Q through the same input path
+PASS sandbox client boot/input/snapshot projection (API doubles, NOT Studio)
+NOT RUN: Roblox Studio F5, multiplayer clients, mobile, rendering and network replication.

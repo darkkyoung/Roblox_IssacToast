@@ -1,0 +1,135 @@
+test("new bread needs real coat; pad can batch, duplicate cannot refresh or change ownership",function()
+    local g=setup();g.start(2,"easy");local b="GrillA/Slot02"
+    take(g,"2","Bread");denied(g,"2","Place",slot)
+    g.act("1","Take","GreaserRack");local id=g.view("1").objects["hand:1"].itemId
+    local rq=g.req("1","Grease",slot);assert(g.run("1",rq) and not g.run("1",rq))
+    denied(g,"1","Grease",slot);g.act("1","Grease",b)
+    denied(g,"1","ReturnTool","MoldRack");g.act("1","ReturnTool","GreaserRack")
+    g.act("2","Place",slot);local s=g.view("1")
+    assert(not s.coated[slot] and s.coated[b] and s.objects[slot].buttered and id~=s.objects[slot].itemId)
+    g.act("2","Pick",slot);g.act("2","Place",slot);assert(not g.view("1").coated[slot])
+end)
+test("mold and pitcher: wrong order and stale removal denied; shape, IDs and heat preserved",function()
+    local g,h=setup(),harness();g.start(2,"easy")
+    take(g,"1","CornEgg");local egg=g.view("1").objects["hand:1"]
+    assert(egg.definitionId=="Batter");denied(g,"1","Pour",slot);denied(g,"1","Place",slot)
+    mount(g,"2",slot);local mold=g.view("1").objects[slot].itemId
+    g.act("1","Pour",slot);local s=scene(g,h);assert(s.objects[slot].moldId==mold and h.find("liquid",h.find(egg.itemId)))
+    denied(g,"2","Unmold",slot);denied(g,"2","Pick",slot);denied(g,"2","Flip",slot)
+    g.wait(2);scene(g,h);assert(h.find("setting",h.find(egg.itemId)))
+    g.wait(1.75);scene(g,h);assert(h.find("Egg",h.find(egg.itemId)))
+    local a,b=g.req("1","Unmold",slot),g.req("2","Unmold",slot)
+    assert(g.run("2",b) and not g.run("1",a));s=g.view("1")
+    assert(s.objects["hand:2"].itemId==mold and s.objects[slot].itemId==egg.itemId and not s.objects[slot].moldId)
+    denied(g,"2","Flip",slot);g.act("2","ReturnTool","MoldRack");g.wait(1.25);g.act("1","Flip",slot)
+    g.wait(5);g.act("2","Pick",slot)
+    local food=g.view("1").objects["hand:2"];assert(food.heat[1]==5 and food.heat[2]==5)
+end)
+test("raw base and raw topping cannot stack; failed work never triggers a gesture",function()
+    local g=setup();g.start(2,"easy");coat(g,"1",slot);take(g,"1","Bread");g.act("1","Place",slot)
+    take(g,"2","Cheddar");local before=g.view("1");denied(g,"2","Stack",slot)
+    local after=g.view("1");assert(after.revision==before.revision and after.gestures["2"].seq==before.gestures["2"].seq)
+    g.act("2","Discard","Trash");take(g,"2","Ham")
+    g.wait(3);g.act("1","Flip",slot);g.wait(3);denied(g,"2","Stack",slot)
+    assert(g.view("1").objects[slot].since and not g.view("1").objects[slot].layers)
+end)
+test("four cooks assemble on plate, pause heat on visible board, hand off, pack and serve once",function()
+    local g,h=setup(),harness();g.start(4,"easy")
+    local ham="GrillB/Slot01";local egg="GrillA/Slot02";local top="GrillB/Slot02"
+    g.act("1","Take","GreaserRack");g.act("1","Grease",slot);g.act("1","Grease",top);g.act("1","ReturnTool","GreaserRack")
+    mount(g,"2",egg);take(g,"2","CornEgg");g.act("2","Pour",egg)
+    for _,k in ipairs({slot,top}) do take(g,"1","Bread");g.act("1","Place",k) end
+    take(g,"3","Ham");g.act("3","Place",ham)
+    g.wait(3);for _,k in ipairs({slot,top,ham}) do g.act("1","Flip",k) end
+    g.wait(2);freeMold(g,"2",egg);g.act("2","Flip",egg);g.wait(1)
+    g.act("3","Pick",ham);g.act("4","Pick",top);g.act("3","Stack",slot)
+    local s=scene(g,h);local sid=s.objects[slot].itemId
+    assert(h.find("InsulatedBoard",h.find(sid)) and not s.objects[slot].since)
+    g.wait(4);g.act("2","Pick",egg);g.act("2","Stack",slot)
+    g.wait(8);take(g,"1","Cheddar");g.act("1","Stack",slot);take(g,"3","SweetSauce");g.act("3","ApplySauce",slot)
+    g.act("2","Pick",slot);g.act("2","Rest","PrepB");assert(g.view("3").objects.PrepB.itemId==sid)
+    g.act("4","Stack","PrepB");g.act("3","Pick","PrepB");g.act("3","Rest","WrapStation")
+    g.act("1","Wrap","WrapStation");g.act("4","Pick","WrapStation")
+    local ticket=g.view("4").orders[1].orderId;local a=g.req("4","Serve","ServeStation",ticket)
+    assert(g.run("4",a) and not g.run("4",a));assert(g.view("3").stats.served==1 and not next(g.view("1").objects))
+end)
+test("wrong room cannot recover mold; reset, disconnect and deadline clean up work",function()
+    local g=setup();g.start(2,"easy");g.join("3","hard");g.act("3","Start","hard")
+    mount(g,"1",slot);take(g,"2","CornEgg");g.act("2","Pour",slot);coat(g,"1","GrillB/Slot06")
+    assert(not next(g.view("3").coated) and not next(g.view("3").objects))
+    g.wait(4);denied(g,"3","Unmold",slot);g.act("1","Unmold",slot)
+    g.room.reset("1",g.now());assert(not g.view("2").objects["hand:1"] and not g.view("2").gestures["1"])
+    take(g,"1","Ham");g.remove("1");assert(not g.view("2").objects["hand:1"] and g.view("2").objects[slot])
+    g.advance(180);local s=g.view("2");assert(not next(s.objects) and not next(s.gestures) and not next(s.coated))
+end)
+test("native zoom bounds, off-center mouse, camera arm and accepted spatula expire",function()
+    local g,h=setup(),harness();g.start(1,"easy");local p=h.players.LocalPlayer
+    p.CameraMinZoomDistance=1;p.CameraMaxZoomDistance=40
+    local c=h.module(loadCameraController)(p);c(true);assert(p.CameraMinZoomDistance==.5 and p.CameraMaxZoomDistance==.5)
+    c(true);assert(p.CameraMinZoomDistance==.5);c(true,true);c(true,false);c(false)
+    assert(p.CameraMinZoomDistance==7 and p.CameraMaxZoomDistance==40)
+    take(g,"1","Ham");g.act("1","Place",slot);g.act("1","Flip",slot);scene(g,h)
+    assert(h.find("KitchenHands") and h.find("WorkingSpatula"));g.wait(.5);scene(g,h);assert(not h.find("WorkingSpatula"))
+    local cam=h.ws.CurrentCamera
+    cam.Focus={Position=setmetatable({},{__sub=function() return {Magnitude=8} end})}
+    g.act("1","Pick",slot);scene(g,h)
+    assert(not h.find("KitchenHands") and h.find(g.view("1").objects["hand:1"].itemId).at.X==37)
+end)
+test("registration does not impose bread ends, two faces or sandwich guide on unrelated products",function()
+    local cat=D.Catalog.new();cat.register("fixture_dairy",{Cheddar=1},35)
+    local page=D.RecipeGuide(cat,"fixture_dairy");assert(#page.rows==1 and page.layers[1]=="Cheddar")
+    assert(D.AssemblyRules({{definitionId="Cheddar",itemId="fixture"}},cat.recipe("fixture_dairy"),cat,D.CookingRules,D.Config.levels.easy,0))
+end)
+test("solo production clicks: coat, mold, build and cap on the grill, recover, wrap and deliver",function()
+    local r=rig(false);local w=r.h.room;local base,hot=w.GrillA.Slot01,w.GrillA.Slot02
+    local function click(p) r.aim(p);r.click() end
+    local function recover(p) r.aim(p);r.e() end
+    local function coatSlot(p) click(w.GreaserRack);click(p);click(w.GreaserRack) end
+    local function cook(p,t) r.step(t);click(p);r.step(t) end
+    coatSlot(base);click(w.IngredientBin_Bread);click(base);cook(base,3)
+    click(w.IngredientBin_Cheddar);click(base)
+    local item=r.g.view("2").objects[slot];assert(item.state=="Open" and #item.layers==2)
+    recover(base);click(w.RestA);recover(w.RestA);click(base) -- same insulated workpiece
+    assert(r.g.view("2").objects[slot].itemId==item.itemId)
+    click(w.MoldRack);click(hot);click(w.IngredientBin_CornEgg);click(hot)
+    r.step(5);recover(hot);click(w.MoldRack);click(hot);r.step(5);recover(hot);click(base)
+    click(w.IngredientBin_Ham);click(hot);cook(hot,3);recover(hot);click(base)
+    click(w.SauceBin_SweetSauce);click(base);coatSlot(hot)
+    click(w.IngredientBin_Bread);click(hot);cook(hot,3);recover(hot);click(base)
+    assert(r.g.view("2").objects[slot].state=="Closed");recover(base)
+    click(w.WrapStation);click(w.WrapStation);recover(w.WrapStation)
+    local order=r.g.view("1").orders[1]
+    click(r.h.find("Head",r.h.find(order.customerId)))
+    assert(r.g.view("2").stats.served==1 and not r.g.view("2").objects["hand:1"])
+end)
+test("simultaneous first fillings take one base onto one board; loser retains its original ID",function()
+    local g=setup();g.start(3,"easy");coat(g,"1",slot);take(g,"1","Bread")
+    g.act("1","Place",slot);g.wait(3);g.act("1","Flip",slot);g.wait(3)
+    take(g,"2","Cheddar");take(g,"3","SweetSauce")
+    local held=g.view("3").objects["hand:3"].itemId
+    local a,b=g.req("2","Stack",slot),g.req("3","ApplySauce",slot)
+    assert(g.run("2",a) and not g.run("3",b))
+    local s=g.view("1");assert(#s.objects[slot].layers==2 and s.objects["hand:3"].itemId==held)
+    g.act("3","ApplySauce",slot);assert(#g.view("1").objects[slot].layers==3)
+end)
+test("GUI hit suppresses a world mouse click even if the input event was not consumed",function()
+    local r=rig(false);r.aim(r.h.room.IngredientBin_Ham)
+    local before=#r.sent
+    r.h.players.LocalPlayer.PlayerGui.GetGuiObjectsAtPosition=function(_,x,y)
+        assert(x==321 and y==222)
+        return {{IsA=function(_,kind) return kind=="GuiButton" end}}
+    end
+    r.click();assert(#r.sent==before and not r.g.view("1").objects["hand:1"])
+end)
+test("peer hand proxy and spatula follow a committed flip and restore on reset/round cleanup",function()
+    local h=harness();local base=h.frame(0,1,0);local joint={C0=base,Parent={}}
+    local peer={Character={FindFirstChild=function(_,name)
+        if name=="RightShoulder" then return joint elseif name=="RightHand" then return h.hand end
+    end}}
+    local fx=h.module(loadWorkMotion)(h.F,{GetPlayerByUserId=function(_,n) assert(n==2);return peer end},"1",h.ws)
+    fx.set({["2"]={action="Flip",seq=8,at=10}});fx.draw(10.21,h.ws.CurrentCamera,false)
+    assert(joint.C0==base and h.find("WorkingMitt") and h.find("WorkingSpatula") and not h.find("KitchenHands"))
+    fx.set({});fx.draw(10.22,h.ws.CurrentCamera,false);assert(joint.C0==base and not h.find("WorkingSpatula"))
+    fx.set({["2"]={action="Wrap",seq=9,at=11}});fx.draw(11.2,h.ws.CurrentCamera,false);fx.clear()
+    assert(joint.C0==base)
+end)

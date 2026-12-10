@@ -1,0 +1,11 @@
+{
+  "name": "Toast Rush - Phase 1-F",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {"$properties":{"StreamingEnabled":false},"Blockout":{"$path":"src/world.model.json"}},
+    "ReplicatedStorage": {"Toast":{"$path":"src/shared"}},
+    "ServerScriptService": {"ToastServer":{"$path":"src/server"}},
+    "StarterPlayer": {"StarterPlayerScripts":{"ToastClient":{"$path":"src/client"}}},
+    "Lighting":{"$properties":{"Brightness":2,"ClockTime":14,"GlobalShadows":false}}
+  }
+}

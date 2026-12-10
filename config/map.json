@@ -1,0 +1,147 @@
+{
+  "lobbySpawn": [
+    0,
+    0.25,
+    12
+  ],
+  "kitchens": {
+    "easy": [
+      -120,
+      0,
+      -190
+    ],
+    "normal": [
+      0,
+      0,
+      -190
+    ],
+    "hard": [
+      120,
+      0,
+      -190
+    ]
+  },
+  "grills": {
+    "GrillA": -2.55,
+    "GrillB": 2.55
+  },
+  "slotSpacing": [
+    1.7,
+    1.56
+  ],
+  "bins": [
+    "Bread",
+    "CornEgg",
+    "Ham",
+    "Cheddar",
+    "SweetSauce"
+  ],
+  "stations": {
+    "PrepA": [
+      -6.72,
+      -2.26
+    ],
+    "PrepB": [
+      6.72,
+      -2.26
+    ],
+    "RestA": [
+      -6.72,
+      -0.08
+    ],
+    "RestB": [
+      6.72,
+      -0.08
+    ],
+    "WrapStation": [
+      9.75,
+      -1.52
+    ],
+    "Trash": [
+      14.0,
+      4.3
+    ],
+    "ServeStation": [
+      0,
+      -10
+    ]
+  },
+  "supplyPositions": {
+    "Bread": [
+      -4.8,
+      -3.52
+    ],
+    "CornEgg": [
+      -1.6,
+      -3.52
+    ],
+    "Ham": [
+      1.6,
+      -3.52
+    ],
+    "Cheddar": [
+      3.2,
+      -3.52
+    ],
+    "SweetSauce": [
+      4.8,
+      -3.52
+    ]
+  },
+  "toolRacks": {
+    "GreaserRack": [
+      -3.2,
+      -3.52,
+      "PAD"
+    ],
+    "MoldRack": [
+      0,
+      -3.52,
+      "MOLD"
+    ]
+  },
+  "pickupReserve": [
+    18,
+    -15
+  ],
+  "street": {
+    "columns": 6,
+    "pitch": 15,
+    "rowZ": 16,
+    "colors": [
+      [
+        67,
+        155,
+        137
+      ],
+      [
+        219,
+        139,
+        74
+      ],
+      [
+        126,
+        111,
+        173
+      ]
+    ]
+  },
+  "cookSpawns": [
+    [
+      -2.6,
+      3.0
+    ],
+    [
+      2.6,
+      3.0
+    ],
+    [
+      -7,
+      3.2
+    ],
+    [
+      8.8,
+      3.2
+    ]
+  ]
+}

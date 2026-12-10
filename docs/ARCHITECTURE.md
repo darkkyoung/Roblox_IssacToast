@@ -1,5 +1,23 @@
 # 기술 아키텍처 v0.2
 
+### 1-E 현행 실행 경로
+
+PlayerProfile 로드 → 개인 교실 또는 거리 배정 → 캐릭터 로드. Store 정의와 룸/매치 ID는 구분한다. KitchenInstances가 물리 주방을 대여하고 LocalTransport가 실제 방·시설까지 거리를 검사한다. 필요한 경우 손 전용 명령 DropHeld를 현재 match + 손 버전으로 검사한다. 연습은 같은 MatchContext·ItemService·OrderService를 사용하며 유효한 Serve 성공만 완료 플래그를 올린다. [교실·거리 설계](TUTORIAL_STREET_PHASE_1E.md).
+
+### Sprint 1-C/D 실행 경로 (현행)
+
+WorldInput은 화면 좌표 또는 터치 좌표를 Primary / Recover 의도로 바꾼다. 슬롯과 손 버전은 기존 InputController → RoomService → MatchContext에서 검사한다. ItemService는 도포 여부와 계란을 둘러싼 틀을 매치별로 소유한다. 같은 틀·식품 ID가 두 곳에 동시에 존재하지 않는다. 첫 유효 적층은 아래 빵 가열 종료와 단열 받침 생성을 한 요청에서 처리한다. 작업물은 회수 후 다른 조립대나 빈 철판에서 이어간다. 매치 스냅숏의 최근 승인 작업(작업자, 대상, 요청 번호, 서버 시각)만 WorkMotion이 최대 0.46초 동안 투영한다. 실패 요청으로 동작을 재생하지 않는다. 일시적인 팔·도구 표현은 서버 상태를 쓰지 않는다. 캐릭터 리셋은 그 사람의 손만 비우며 공용 작업물은 유지한다.
+
+### Phase 1-B 입력과 서버 확정
+
+WorldInput이 마우스 클릭/직접 탭을 이동, E/기능 버튼을 실행으로 구분한다. Interaction.intent는 가능한 두 명령을 반환한다. InputController의 요청 형식은 유지한다. 서버에서 Stack과 ApplySauce가 재료 유형을 구별한 뒤 동일한 원자적 적층 함수를 사용한다. Rest는 포장대에서 Closed 또는 Wrapped만 허용한다. Wrap은 빈손으로 작업대의 Closed 개체에만 적용하며 ID를 유지하고 점유 버전과 revision을 올려 ItemWrapped를 발행한다. 포장 기여도는 성공한 한 명에게만 귀속된다.
+
+RecipeGuide는 Catalog의 수량·조리 시간·권장 순서를 화면용으로 변환한다. RecipeBook은 로컬 UI이며 서버 타이머나 상태를 바꾸지 않는다. 읽는 중 월드 입력과 닫기 직후의 같은 탭을 차단한다. 카드 선택은 로컬이고 직접 겨냥한 손님의 주문 ID가 우선이다. 실제 제출은 OrderService가 다시 검증한다.
+
+### Phase 1-A 실행 경로
+
+WorldInput이 실제 카메라 광선으로 대상을 찾고 Interaction이 작업 키와 상황별 명령을 결정한다. InputController는 ID와 버전만 전달한다. LocalTransport는 입장·리스폰·복귀 때만 이동시키고, 서버가 가진 방과 고정된 24개 대상의 위치로 접근 거리를 검사한다. RoomService → MatchContext → ActionRouter → ItemService/OrderService가 처리한다. 손과 대상의 점유 버전 및 각 아이템 revision을 모두 비교한다. 제출은 활성 주문 ID를 기준으로 하고 슬롯별 마지막 수령 ID를 뷰에 제공한다. KitchenView는 매치 스냅숏에서 표시물을 재구성한다. NPC·포장품·뒤집기 보간은 로컬 표현이며 소유권과 점수에는 영향을 주지 않는다. 기존 P1 고정 시점 빌드는 비교용이다.
+
 ## 1. 전략
 Roblox Studio + Luau + Rojo + GitHub. **모든 플레이는 처음부터 1~4인 멀티 구조**. 실제 서버 이동을 먼저 구현해서 Studio에서 조리 검증을 막지 않도록, 초기 개발 Place에서는 공용 로비와 격리된 테스트 주방을 같은 서버에 둔다. 출시 후보는 같은 Experience 내 Lobby Place와 Game Place로 분리, 방마다 예약 서버를 사용하는 방향. 이 두 방식은 MatchTransport 인터페이스를 공유한다.
 
@@ -100,3 +118,11 @@ PlayerRemoving: 대기방 제거, 주방 held 잠금 해제 및 아이템 원위
 
 ## 8. 확장 계약
 매치별 상태와 수명 관리, 고객-주문 ID 연결, 안정 아이템/시설 ID, 등록형 액션, 커밋 후 도메인 이벤트를 Phase 1부터 적용. classic 모드에서 사건 OFF. 미래 사건은 도메인 공개 API로만 접근하고 조리 규칙을 수정하지 않는다. 모드별 기록은 modeId/rulesVersion으로 분리. 실제 상세 계약은 EXTENSIBILITY.md를 따른다.
+
+## Phase 1-F · 2026-12-10
+
+손 모델과 HUD는 동일한 objects[hand:actor] 스냅샷을 투영한다. 관절 쓰기 없이 FoodModels.palm으로 손의 위치만 읽는다. 선택적 장갑/도구는 별도 콜백·폴더에 그리며 오류 시 해당 매치에서만 1회 경고 후 중단한다. 공유 받침의 Pick은 동일 revision 검사 안에서 도구 반납과 원래 물품 이동을 처리한다.
+
+## 기능형 프롭 Sandbox · P1F 후속
+
+sandbox.project.json은 모델 계약 → Directory(서버 발급 ID, 실제 슬롯) → Session → 기존 ActionRouter/ItemService/OrderService를 연결한다. PropIndex는 복제 중 중복 RuntimeId가 보이는 동안 입력을 막는다. 스냅샷 투영은 Attachment.WorldCFrame을 기준으로 갱신한다. 기존 매장 진입점과 샌드박스 진입점은 서로의 Place에 포함되지 않는다. [계약](FUNCTIONAL_PROPS.md).
