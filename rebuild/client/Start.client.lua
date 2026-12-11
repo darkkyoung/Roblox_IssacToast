@@ -26,14 +26,30 @@ local params=RaycastParams.new()
 params.FilterType=Enum.RaycastFilterType.Include
 local state,gesture,pendingTouch,selection,aim,saved
 local hidden={}
+local backdrop
 local function isolate(on)
     if not on then
         for p,v in pairs(hidden) do if p.Parent then p.LocalTransparencyModifier=v end end
-        table.clear(hidden);return
+        table.clear(hidden)
+        if backdrop then backdrop:Destroy();backdrop=nil end
+        return
     end
     local function hide(p)
-        if p:IsA("BasePart") and not hidden[p] then hidden[p]=p.LocalTransparencyModifier;p.LocalTransparencyModifier=1 end
+        if p:IsA("BasePart") then
+            if hidden[p]==nil then hidden[p]=p.LocalTransparencyModifier end
+            p.LocalTransparencyModifier=1
+        end
     end
+    local floor=workspace:FindFirstChild("Floor")
+    if floor then hide(floor) end
+    if not backdrop then
+        backdrop=Instance.new("Part");backdrop.Name="LocalCookBackdrop"
+        backdrop.Size=Vector3.new(180,.15,180);backdrop.Anchored=true
+        backdrop.CanCollide=false;backdrop.CanTouch=false;backdrop.CanQuery=false;backdrop.CastShadow=false
+        backdrop.Color=Color3.fromRGB(116,123,122);backdrop.Material=Enum.Material.SmoothPlastic
+        backdrop.Parent=workspace
+    end
+    backdrop.CFrame=anchor.CFrame*CFrame.new(0,-3.65,0)
     for _,m in ipairs(props:GetChildren()) do if m~=grill then for _,p in ipairs(m:GetDescendants()) do hide(p) end end end
     for _,who in ipairs(Players:GetPlayers()) do if who.Character then for _,p in ipairs(who.Character:GetDescendants()) do hide(p) end end end
 end
@@ -44,7 +60,7 @@ local function refreshRays()
     local parts={}
     for key,p in pairs(targets) do
         local i=tonumber(key:match("^Hot_(%d+)$"))
-        if not i or (state and i<=C.capacity[state.level]) then table.insert(parts,p) end
+        if (not cooking or p:IsDescendantOf(grill)) and (not i or (state and i<=C.capacity[state.level])) then table.insert(parts,p) end
     end
     params.FilterDescendantsInstances=parts
 end
@@ -52,9 +68,7 @@ props.DescendantAdded:Connect(function(p) index(p);refreshRays() end)
 local function pointer()
     if pendingTouch then return pendingTouch.pos end
     if not cooking and first then return workspace.CurrentCamera.ViewportSize/2 end
-    local pos=UIS:GetMouseLocation()
-    local inset=game:GetService("GuiService"):GetGuiInset()
-    return pos-inset
+    return UIS:GetMouseLocation()
 end
 local function rayAt(pos)
     local cam=workspace.CurrentCamera
@@ -68,7 +82,9 @@ local function nearFocus()
     local p=targets.Focus
     if not root or not p then return false end
     local v=p.CFrame:PointToObjectSpace(root.Position)
-    return math.max(0,math.abs(v.X)-p.Size.X/2)^2+v.Y^2+v.Z^2<=7^2
+    local h=p.Size/2
+    local q=Vector3.new(math.clamp(v.X,-h.X,h.X),math.clamp(v.Y,-h.Y,h.Y),math.clamp(v.Z,-h.Z,h.Z))
+    return (v-q).Magnitude<=7
 end
 local function exit()
     if not cooking or leaving then return end
@@ -155,7 +171,9 @@ UIS.InputBegan:Connect(function(input,processed)
     elseif input.UserInputType==Enum.UserInputType.Touch and not pendingTouch then
         local pos=Vector2.new(input.Position.X,input.Position.Y)
         local key=rayAt(pos)
-        if key and not cooking then begin(key);return end
+        if key and not cooking then
+            pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false,roam=true};return
+        end
         if key then
             selection=key
             pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false}
@@ -168,21 +186,24 @@ UIS.InputChanged:Connect(function(input)
     end
 end)
 UIS.InputEnded:Connect(function(input)
-    if input.UserInputType==Enum.UserInputType.MouseButton1 then drop(rayAt(pointer()))
+    if input.UserInputType==Enum.UserInputType.MouseButton1 then
+        if cooking and ui.recipe.Visible then cancel() else drop(rayAt(pointer())) end
     elseif pendingTouch and pendingTouch.input==input then
         local point=Vector2.new(input.Position.X,input.Position.Y)
-        if pendingTouch.began then drop(rayAt(point))
+        if pendingTouch.roam then
+            if (point-pendingTouch.start).Magnitude<12 then begin(pendingTouch.source) end
+        elseif pendingTouch.began then drop(rayAt(point))
         elseif pendingTouch.source=="Upgrade" then send("upgrade","Upgrade") end
         pendingTouch=nil
     end
 end)
 UIS.WindowFocusReleased:Connect(function() cancel();exit() end)
-player.CharacterRemoving:Connect(function() cancel();cameraMode(false) end)
+player.CharacterRemoving:Connect(function() cancel();cameraMode(false);refreshRays() end)
 remote.OnClientEvent:Connect(function(kind,value)
     if kind=="hint" then ui:hint(value);return end
     if kind=="refused" then if gesture and gesture.token==value then gesture=nil end;return end
     if kind~="state" then return end
-    state=value;refreshRays();cameraMode(state.modes[uid]==true)
+    state=value;cameraMode(state.modes[uid]==true);refreshRays()
     ui.order.Text=string.format("햄치즈 토스트   ·   전달 %d개   |   불판 Lv.%d  ·  %d칸",state.served,state.level,C.capacity[state.level])
     local layers={}
     for _,k in ipairs(state.layers) do table.insert(layers,C.label[k]) end
@@ -198,10 +219,6 @@ remote.OnClientEvent:Connect(function(kind,value)
     end
 end)
 local function holdingModel(id,hand,cam,hit)
-    if hand.started and targets.Prep then
-        local p=targets.Prep
-        return p.CFrame*CFrame.new(math.sin(os.clock()*22)*.09,p.Size.Y/2+.08,0)
-    end
     if id==uid and cooking then
         if hit then return CFrame.new(hit+Vector3.new(0,.7,0))*anchor.CFrame.Rotation end
         local point=pointer()
@@ -219,8 +236,15 @@ local function holdingModel(id,hand,cam,hit)
     return nil
 end
 local function guidance(key,hand,now)
-    if hand and hand.started then return C.prep[hand.item.kind].."   "..math.clamp(math.floor((now-hand.started)/C.prepSeconds*100),0,100).."%   ·   계속 누르세요" end
-    if hand and hand.item.form=="batch" then return C.label[hand.item.kind].." "..hand.item.count.."개   ·   누른 채로 같은 바스켓에 가져가서 놓으세요" end
+    if not cooking then
+        local bag=(state.cargo or {})[uid] or {}
+        local chosen=bag[(state.selected or {})[uid] or 0]
+        if key=="Prep" and state.places.Prep and state.places.Prep.prepAt then
+            return "손질 중 · "..math.clamp(math.floor((1-(state.places.Prep.prepAt-now)/C.prepSeconds)*100),0,100).."%"
+        end
+        if chosen and key and key:match("^Rack_") and not state.places[key] then return C.label[chosen.kind].." · 클릭하여 내려놓기" end
+        if chosen and key and key:match("^Bin_") and chosen.form=="batch" then return C.label[chosen.kind].." · 같은 바스켓 클릭하여 보충" end
+    end
     if hand then return "들고 있음  ·  "..C.label[hand.item.kind].."   |   놓을 자리에서 떼기   ·   "..(if touch then "버리기 버튼" else "Q 폐기") end
     local item=key and state.places[key]
     if item and item.since then
@@ -257,7 +281,7 @@ Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,funct
         local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         if h and h.MoveDirection.Magnitude>.17 then exit() end
     end
-    if pendingTouch and not pendingTouch.began and (os.clock()-pendingTouch.at>.18 or (pendingTouch.pos-pendingTouch.start).Magnitude>8) then
+    if pendingTouch and not pendingTouch.roam and not pendingTouch.began and (os.clock()-pendingTouch.at>.18 or (pendingTouch.pos-pendingTouch.start).Magnitude>8) then
         pendingTouch.began=true;begin(pendingTouch.source)
     end
     local key,hit=rayAt(pointer())

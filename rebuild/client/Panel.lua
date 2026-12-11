@@ -16,7 +16,7 @@ function Panel.new(player,touch)
     gui.Parent=player:WaitForChild("PlayerGui")
     self.gui=gui
     self.order=block(gui,"TextLabel","",UDim2.fromOffset(10,7),UDim2.new(.63,-16,0,34))
-    self.book=block(gui,"TextButton","레시피",UDim2.new(1,-86,0,7),UDim2.fromOffset(76,34))
+    self.book=block(gui,"TextButton","레시피",UDim2.fromOffset(10,48),UDim2.fromOffset(76,34))
     self.recipe=block(gui,"TextLabel","",UDim2.fromScale(.5,.46),UDim2.new(.78,0,0,192))
     self.recipe.AnchorPoint=Vector2.new(.5,.5);self.recipe.Visible=false;self.recipe.ZIndex=4
     self.book.Activated:Connect(function() self.recipe.Visible=not self.recipe.Visible end)
@@ -29,7 +29,7 @@ function Panel.new(player,touch)
     self.cross.AnchorPoint=Vector2.new(.5,.5);self.cross.BackgroundTransparency=1;self.cross.Visible=false
     self.carry={}
     for i=1,4 do
-        local b=block(gui,"TextButton",tostring(i),UDim2.new(.5,(i-2.5)*112,-0+1,-76),UDim2.fromOffset(106,34))
+        local b=block(gui,"TextButton",tostring(i),UDim2.new(.5+(i-2.5)*.20,0,1,-70),UDim2.new(.19,0,0,34))
         b.AnchorPoint=Vector2.new(.5,1);b.TextSize=12;self.carry[i]=b
     end
     self.buttons={}

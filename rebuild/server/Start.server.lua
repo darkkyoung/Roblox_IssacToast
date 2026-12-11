@@ -104,6 +104,10 @@ remote.OnServerEvent:Connect(function(p,op,key,token)
     if (table.find(arrivals,p) or 5)>4 then
         remote:FireClient(p,"hint","조리 중인 4명 중 자리가 나면 참여할 수 있어요");return
     end
+    if op=="select" or op=="discardCargo" then
+        local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health<=0 then return end
+    end
     if op=="take" or op=="interact" then
         if token<=tick.lastToken then return end
         tick.lastToken=token

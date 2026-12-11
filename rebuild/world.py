@@ -65,6 +65,11 @@ for i,dx in enumerate([-.30,.30]):
 u=model("Expansion")
 table_top(u,8.2,6.0,3.2,2.6)
 seat(u,"Upgrade",8.2,6,2.73,2.13,[231,175,81])
+# Leave an aisle at the maximum griddle tier.
+for group,dx in [(p,-2.4),(d,2.4)]:
+    for v in group.values():
+        if isinstance(v,dict) and "CFrame" in v.get("$properties",{}):
+            v["$properties"]["CFrame"][0]+=dx
 tree={"$className":"DataModel","Workspace":world,
     "ReplicatedStorage":{"CounterShared":{"$path":"rebuild/shared",
         "Catalog":{"$path":"src/shared/Catalog.lua"},"CookingRules":{"$path":"src/shared/CookingRules.lua"}}},
