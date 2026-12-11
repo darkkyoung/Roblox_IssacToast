@@ -1,0 +1,22 @@
+PASS analysis and compilation: 9 runtime scripts
+PASS	solo: stocked counter -> grill -> six ordered layers -> rack -> wrap -> guest
+PASS	four roles: prep and refill during cook, pack and serve; order event emitted exactly once
+PASS	invalid drop of reserved last serving refunds exactly once
+PASS	hot piece keeps id, two face times and orientation while moved or returned
+PASS	stale simultaneous flip cannot undo the first cook's flip
+PASS	wrong layer, one-sided and burnt ingredients stay recoverable
+PASS	prep requires a continuous hold, early release restores, wrong basket returns batch
+PASS	refill reserves room for another player's held serving and leaves leftovers on board
+PASS	rack has two independent spots; full rack never consumes the third toast
+PASS	size upgrades unlock two physical spots per tier without clearing existing food
+PASS	voluntary exit or disconnect releases item and camera for that player only
+PASS	isolated sessions, independent camera and stale drop cannot steal a newer hold
+12 counter scenarios passed
+PASS real client + server entry with API doubles: sync, proximity alone, E camera, hold/render/release, flip, cooked move, exit, V, Q
+PASS real transport with API doubles: distance, four active seats, waitlist promotion, respawn rollback
+PASS real touch routing with API doubles: drag from basket, lift onto grill, tap target, flip button, exit
+Building project 'Toast Rush - Shared Griddle'
+Built project to ToastRush-SharedGriddle.rbxl
+Building project 'Toast Rush - Shared Griddle'
+Built project to ToastRush-SharedGriddle.rbxlx
+PASS independently decoded RBXL and authored RBXLX: 56 part transforms and sizes; 9 script sources

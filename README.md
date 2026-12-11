@@ -3,6 +3,12 @@
 > Roblox 1~4인 협동 토스트 조리 게임. 기획 기준 v0.2 · 2026-12-07 (KST).
 > **Phase 1-F · Windows Studio 재검수 후보** — P1E 실기에서 드러난 C0 오류와 손 모델 누락을 수정하고 주방을 일체형 작업대로 교체했습니다. 80개 자동 검사 통과. Studio 실기 미실행; Phase 2 보류.
 
+## 공유 불판 리빌드
+
+[Studio 실행 파일](build/ToastRush-SharedGriddle.rbxl) · [XML](build/ToastRush-SharedGriddle.rbxlx) · [소스·빌드 ZIP](build/ToastRush-SharedGriddle-project.zip) · [첫 주문과 검수 안내](rebuild/PLAY.md)
+
+일반 이동 중 도마에서 재료를 손질해 바스켓을 채웁니다. 불판 앞에서 E를 눌러 개인 조리 뷰를 열고, 좌클릭을 누른 채 재료를 옮기고 E로 뒤집으세요. 움직이면 일반 이동으로 돌아갑니다. 햄치즈 한 개분의 초기 재고, 완성대 두 칸과 포장·전달, 세션 내 불판 확장을 검수할 수 있습니다.
+
 ## 직접 매장을 배치하려면: 기능형 프롭 Sandbox
 
 [ToastRush-P1F-Sandbox.rbxl](build/ToastRush-P1F-Sandbox.rbxl) 또는 [XML](build/ToastRush-P1F-Sandbox.rbxlx)을 열고 F5. Baseplate에서 최대 4인이 공유하는 무제한 조리와 테스트 주문으로 바로 시작한다. **Explorer → Workspace → FunctionalProps**에서 Model 전체를 이동·회전·복제할 수 있다. [프롭 라이브러리](build/FunctionalProps.rbxmx), [개별 모델 17종](build/props), [배치 가이드](docs/FUNCTIONAL_PROPS.md), [검사 보고](docs/PROP_SANDBOX_REPORT.md), [Studio 검수표](docs/STUDIO_PROP_SANDBOX.md). Rojo 재빌드: `python3 scripts/check_props.py`.

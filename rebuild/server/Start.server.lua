@@ -1,0 +1,126 @@
+local Players=game:GetService("Players")
+local Storage=game:GetService("ReplicatedStorage")
+local shared=Storage:WaitForChild("CounterShared")
+local C=require(shared.CounterConfig)
+local rules=require(shared.CookingRules)
+local events=require(script.Parent.DomainEvents)("counter",warn)
+local state=require(script.Parent.Counter).new(C,require(shared.Catalog).new(),rules,events)
+local props=workspace:WaitForChild("FunctionalProps")
+local targets={}
+for _,p in ipairs(props:GetDescendants()) do
+    if p:IsA("BasePart") and (C.tip[p.Name] or p.Name:match("^%a+_")) then
+        assert(not targets[p.Name],"Duplicate work point "..p.Name)
+        targets[p.Name]=p
+    end
+end
+local function updateSurface()
+    for i=1,C.capacity[#C.capacity] do
+        local p=targets["Hot_"..i]
+        local active=i<=C.capacity[state.level]
+        p.Transparency=if active then 0 else 1
+        p.CanCollide=active
+        p.CanQuery=active
+    end
+end
+updateSurface()
+local remote=Instance.new("RemoteEvent")
+remote.Name="CounterActions"
+local limits={}
+local arrivals={}
+local function near(player,key)
+    local p=targets[key]
+    local char=player.Character
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not (root and hum and hum.Health>0 and p) then return false end
+    local at=p.CFrame:PointToObjectSpace(root.Position)
+    local half=p.Size/2
+    local closest=Vector3.new(math.clamp(at.X,-half.X,half.X),math.clamp(at.Y,-half.Y,half.Y),math.clamp(at.Z,-half.Z,half.Z))
+    return (at-closest).Magnitude<=(if key=="Focus" then 7 else C.reach)
+end
+local function broadcast()
+    remote:FireAllClients("state",state:snapshot())
+end
+local function cleanup(player)
+    local id=tostring(player.UserId)
+    if state.hands[id] or state.modes[id] then
+        state:dispatch(id,"exit","",0,workspace:GetServerTimeNow())
+        broadcast()
+    end
+end
+local function attach(p)
+    table.insert(arrivals,p)
+    p.CharacterRemoving:Connect(function() cleanup(p) end)
+end
+Players.PlayerAdded:Connect(attach)
+for _,p in ipairs(Players:GetPlayers()) do attach(p) end
+Players.PlayerRemoving:Connect(function(p)
+    local i=table.find(arrivals,p)
+    if i then table.remove(arrivals,i) end
+    cleanup(p);limits[p]=nil
+    if i and i<=4 and arrivals[4] then remote:FireClient(arrivals[4],"hint","이제 주방을 사용할 수 있어요") end
+end)
+local ops={take=true,drop=true,cancel=true,flip=true,enter=true,exit=true,upgrade=true,discard=true}
+remote.OnServerEvent:Connect(function(p,op,key,token)
+    local now=workspace:GetServerTimeNow()
+    local tick=limits[p] or {balance=48,at=now,lastToken=0,lastFlip={}}
+    limits[p]=tick
+    tick.balance=math.min(48,tick.balance+math.max(0,now-tick.at)*24);tick.at=now
+    if type(op)~="string" or type(key)~="string" or #key>40 or type(token)~="number" or token%1~=0 or math.abs(token)>2^50 then return end
+    -- Even after a burst, release/cancel must not strand the item.
+    local id=tostring(p.UserId)
+    local h=state.hands[id]
+    local finishing=(h and token==h.token and (op=="drop" or op=="discard" or op=="cancel")) or (op=="exit" and state.modes[id])
+    if tick.balance<1 and not finishing then return end
+    tick.balance=math.max(0,tick.balance-1)
+    if op=="sync" then remote:FireClient(p,"state",state:snapshot());return end
+    if not ops[op] then return end
+    if (table.find(arrivals,p) or 5)>4 then
+        remote:FireClient(p,"hint","조리 중인 4명 중 자리가 나면 참여할 수 있어요");return
+    end
+    if op=="take" then
+        if token<=tick.lastToken then return end
+        tick.lastToken=token
+    end
+    if op=="enter" then key="Focus" elseif op=="upgrade" then key="Upgrade" end
+    if op=="drop" and h and h.started and near(p,"Prep") then state:finishPrep(id,now) end
+    local inView=state.modes[id]
+    local valid=near(p,key)
+    if inView and (op=="take" or op=="drop" or op=="flip") then
+        valid=targets[key]~=nil and near(p,"Focus") and state:canTouch(id,key)
+    end
+    if op~="exit" and op~="cancel" and op~="discard" and not valid then
+        if op=="drop" then key="" else remote:FireClient(p,"hint","작업대 가까이 다가가세요");if op=="take" then remote:FireClient(p,"refused",token) end;return end
+    end
+    if op=="flip" then
+        if not inView or not targets[key] then return end
+        local last=tick.lastFlip[key] or 0
+        if now-last<.18 then return end
+        tick.lastFlip[key]=now
+    end
+    local before=state.revision
+    local oldLevel=state.level
+    local ok,msg=state:dispatch(id,op,key,token,now)
+    if state.level~=oldLevel then updateSurface() end
+    if state.revision~=before then broadcast() end
+    if msg then remote:FireClient(p,"hint",msg) end
+    if not ok and op=="take" then remote:FireClient(p,"refused",token) end
+end)
+remote.Parent=Storage
+-- Recover from an external teleport or a character removed outside the usual path.
+task.spawn(function()
+    while remote.Parent do
+        task.wait(.12)
+        local dirty=false
+        for _,p in ipairs(Players:GetPlayers()) do
+            local id=tostring(p.UserId)
+            local h=state.hands[id]
+            if h and h.started then
+                if near(p,"Prep") then dirty=state:finishPrep(id,workspace:GetServerTimeNow()) or dirty
+                else state:dispatch(id,"cancel","",h.token,workspace:GetServerTimeNow());dirty=true end
+            end
+            if state.modes[id] and not near(p,"Focus") then cleanup(p) end
+        end
+        if dirty then broadcast() end
+    end
+end)
