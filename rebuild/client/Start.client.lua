@@ -13,7 +13,8 @@ local touch=UIS.TouchEnabled
 local ui=require(script.Parent.Panel).new(player,touch)
 local remote=Storage:WaitForChild("CounterActions")
 local props=workspace:WaitForChild("FunctionalProps")
-local anchor=props:WaitForChild("Griddle"):WaitForChild("ViewAnchor")
+local grill=props:WaitForChild("Griddle")
+local anchor=grill:WaitForChild("ViewAnchor")
 local targets,labels={},{}
 local function index(p)
     if not p:IsA("BasePart") or not (C.tip[p.Name] or p.Name:match("^%a+_")) then return end
@@ -24,11 +25,20 @@ for _,p in ipairs(props:GetDescendants()) do index(p) end
 local params=RaycastParams.new()
 params.FilterType=Enum.RaycastFilterType.Include
 local state,gesture,pendingTouch,selection,aim,saved
+local hidden={}
+local function isolate(on)
+    if not on then
+        for p,v in pairs(hidden) do if p.Parent then p.LocalTransparencyModifier=v end end
+        table.clear(hidden);return
+    end
+    local function hide(p)
+        if p:IsA("BasePart") and not hidden[p] then hidden[p]=p.LocalTransparencyModifier;p.LocalTransparencyModifier=1 end
+    end
+    for _,m in ipairs(props:GetChildren()) do if m~=grill then for _,p in ipairs(m:GetDescendants()) do hide(p) end end end
+    for _,who in ipairs(Players:GetPlayers()) do if who.Character then for _,p in ipairs(who.Character:GetDescendants()) do hide(p) end end end
+end
 local cooking,leaving,first=false,false,false
 local token=0
-local hover=Instance.new("Highlight")
-hover.Name="DropTarget";hover.FillTransparency=.88;hover.OutlineColor=Color3.fromRGB(255,224,143)
-hover.DepthMode=Enum.HighlightDepthMode.Occluded;hover.Parent=workspace
 local function send(op,key,n) remote:FireServer(op,key or "",n or 0) end
 local function refreshRays()
     local parts={}
@@ -42,7 +52,9 @@ props.DescendantAdded:Connect(function(p) index(p);refreshRays() end)
 local function pointer()
     if pendingTouch then return pendingTouch.pos end
     if not cooking and first then return workspace.CurrentCamera.ViewportSize/2 end
-    return UIS:GetMouseLocation()
+    local pos=UIS:GetMouseLocation()
+    local inset=game:GetService("GuiService"):GetGuiInset()
+    return pos-inset
 end
 local function rayAt(pos)
     local cam=workspace.CurrentCamera
@@ -65,6 +77,7 @@ end
 local function cameraMode(on)
     if cooking==on then return end
     cooking=on;leaving=false
+    isolate(on)
     local cam=workspace.CurrentCamera
     if on then
         saved={cf=cam.CFrame,fov=cam.FieldOfView,mode=player.CameraMode,mouse=UIS.MouseBehavior,icon=UIS.MouseIconEnabled}
@@ -96,17 +109,23 @@ local function action(key)
     else ui:hint("불판 앞 초록 손잡이로 다가가세요") end
 end
 local function discard()
-    if gesture then send("discard","",gesture.token);gesture=nil;pendingTouch=nil end
+    if cooking then
+        if gesture then send("discard","",gesture.token);gesture=nil;pendingTouch=nil end
+    else send("discardCargo") end
 end
 local function begin(key)
     if not state or gesture or not key or ui.recipe.Visible then return end
-    if key=="Upgrade" and not cooking then send("upgrade",key);return end
+    if not cooking then
+        if key=="Upgrade" then send("upgrade",key);return end
+        if key~="Focus" then token+=1;send("interact",key,token) end
+        return
+    end
     if key=="Focus" or key=="Guest" or key=="Waste" then return end
     token+=1;gesture={token=token,source=key}
     send("take",key,token)
 end
 local function drop(key)
-    if not gesture then return end
+    if not cooking or not gesture then return end
     send("drop",key,gesture.token);gesture=nil
 end
 local function cancel()
@@ -120,11 +139,14 @@ if touch then
     ui.buttons.discard.Activated:Connect(discard)
     ui.buttons.view.Activated:Connect(setView)
 end
+local keys={[Enum.KeyCode.One]=1,[Enum.KeyCode.Two]=2,[Enum.KeyCode.Three]=3,[Enum.KeyCode.Four]=4}
+for i,button in ipairs(ui.carry) do button.Activated:Connect(function() if not cooking then send("select","",i) end end) end
 local walk={[Enum.KeyCode.W]=true,[Enum.KeyCode.A]=true,[Enum.KeyCode.S]=true,[Enum.KeyCode.D]=true,
     [Enum.KeyCode.Up]=true,[Enum.KeyCode.Down]=true,[Enum.KeyCode.Left]=true,[Enum.KeyCode.Right]=true}
 UIS.InputBegan:Connect(function(input,processed)
     if processed or not state then return end
     if cooking and walk[input.KeyCode] then exit();return end
+    if keys[input.KeyCode] and not cooking and not ui.recipe.Visible then send("select","",keys[input.KeyCode]);return end
     if input.KeyCode==Enum.KeyCode.V then setView();return end
     if input.KeyCode==Enum.KeyCode.Q then discard();return end
     if input.KeyCode==Enum.KeyCode.E then action(rayAt(pointer()));return end
@@ -133,6 +155,7 @@ UIS.InputBegan:Connect(function(input,processed)
     elseif input.UserInputType==Enum.UserInputType.Touch and not pendingTouch then
         local pos=Vector2.new(input.Position.X,input.Position.Y)
         local key=rayAt(pos)
+        if key and not cooking then begin(key);return end
         if key then
             selection=key
             pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false}
@@ -163,7 +186,7 @@ remote.OnClientEvent:Connect(function(kind,value)
     ui.order.Text=string.format("햄치즈 토스트   ·   전달 %d개   |   불판 Lv.%d  ·  %d칸",state.served,state.level,C.capacity[state.level])
     local layers={}
     for _,k in ipairs(state.layers) do table.insert(layers,C.label[k]) end
-    ui.recipe.Text="햄치즈 토스트\n\n"..table.concat(layers," → ").."\n\n식빵·햄 한 면 3초, 계란 한 면 5초. 아래 빵에 계란을 얹으면 가열이 멈춰요.\n완성대 → 포장대 → 손님"
+    ui.recipe.Text="햄치즈 토스트\n\n"..table.concat(layers," → ").."\n\n식빵·햄 한 면 3초, 계란 한 면 5초. 아래 빵에 계란을 얹으면 가열이 멈춰요.\n작업대에서 조립·보관 → 포장대 → 손님"
     for key,label in pairs(labels) do
         local bin=key:match("^Bin_(%w+)$")
         local raw=key:match("^Raw_(%w+)$")
@@ -206,14 +229,14 @@ local function guidance(key,hand,now)
         return string.format("%s   ·   A %d%%   B %d%%   ·   %s   |   %s",C.label[item.kind],math.floor(a*100),math.floor(b*100),desc,if touch then "선택 후 뒤집기" else "E 뒤집기")
     end
     if item and item.layers and item.layers<#state.layers then return "다음 재료  ·  "..C.label[state.layers[item.layers+1]] end
-    if key=="Prep" and item and item.form=="unprepped" then return C.prep[item.kind].." · 도마를 꾹 누른 채 손질 후 바스켓으로 이동" end
-    if key=="Prep" then return if item then C.label[item.kind].." "..item.count.."개 · 홀드해서 같은 바스켓에 놓기" else "원재료를 도마에 놓고 도마를 꾹 눌러 손질하세요" end
+    if key=="Prep" and item and item.form=="unprepped" then return C.prep[item.kind]..(if item.prepAt then " · 손질 중" else " · 클릭하여 손질 시작") end
+    if key=="Prep" then return if item then C.label[item.kind].." "..(item.count or 1).."개 · 클릭하여 들기" else "원재료를 들고 도마를 클릭하세요" end
     if key=="Upgrade" then return if C.upgradeAt[state.level] then "누적 "..C.upgradeAt[state.level].."개 전달 후 눌러서 불판 확장" else "최대 크기의 불판" end
-    if key=="Wrap" then return "완성대의 토스트를 여기에 놓아 포장하세요" end
+    if key=="Wrap" then return "완성 토스트를 여기에 놓아 포장하세요" end
     if key=="Guest" then return "포장한 토스트를 손님 앞에 놓으세요" end
     if cooking then return if touch then "길게 눌러 이동 · 재료 탭 후 뒤집기 · 이동하면 나가기" else "좌클릭 홀드로 이동   ·   E 뒤집기   ·   WASD로 나가기" end
     if nearFocus() then return if touch then "조리 버튼으로 불판 보기" else "E  불판 보기   ·   V  시점 전환" end
-    return "원재료 → 손질대 → 같은 바스켓   |   불판 앞에서 조리 시작"
+    return "클릭: 집기/놓기 · 1~4: 운반 물품 선택 · Q: 폐기 · E: 조리"
 end
 refreshRays()
 send("sync")
@@ -223,8 +246,11 @@ Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,funct
     if cooking then
         local aspect=cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y)
         local loc=anchor.CFrame
-        local distance=math.max(12.9,10.5/(math.tan(math.rad(25))*aspect))
-        local eye=loc:PointToWorldSpace(Vector3.new(0,distance*.94,distance*.35))
+        local width=grill.Worktop.Size.X
+        local depth=grill.Worktop.Size.Z
+        local distance=math.max((depth/2+0.8)/math.tan(math.rad(25)),(width/2+0.6)/(math.tan(math.rad(25))*aspect))
+        isolate(true)
+        local eye=loc:PointToWorldSpace(Vector3.new(0,distance,distance*.13))
         cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=50
         cam.CFrame=CFrame.lookAt(eye,loc.Position,loc.UpVector)
         UIS.MouseBehavior=Enum.MouseBehavior.Default
@@ -236,22 +262,36 @@ Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,funct
     end
     local key,hit=rayAt(pointer())
     aim=if touch and not pendingTouch and UIS:GetLastInputType()==Enum.UserInputType.Touch then selection else key
-    hover.Adornee=if not ui.recipe.Visible and aim then targets[aim] else nil
     local now=workspace:GetServerTimeNow()
     local seen={}
     for location,item in pairs(state.places) do
         local p=targets[location]
-        if p then view:draw(location,item,p.CFrame*CFrame.new(0,p.Size.Y/2+.02,0),now,state.layers,seen) end
+        if p and (not cooking or p:IsDescendantOf(grill)) then view:draw(location,item,p.CFrame*CFrame.new(0,p.Size.Y/2+.02,0),now,state.layers,seen) end
     end
     for id,hand in pairs(state.hands) do
         local cf=holdingModel(id,hand,cam,hit)
-        if cf then view:draw("hand/"..id,hand.item,cf,now,state.layers,seen) end
+        if cf and (not cooking or id==uid) then view:draw("hand/"..id,hand.item,cf,now,state.layers,seen) end
+    end
+    if not cooking then
+        for id,bag in pairs(state.cargo or {}) do
+            for i,item in ipairs(bag) do
+                local cf=holdingModel(id,{item=item},cam,nil)
+                if cf then view:draw("cargo/"..id.."/"..i,item,cf*CFrame.new((i-1)*.38,(i-1)*.38,0),now,state.layers,seen) end
+            end
+        end
+    end
+    local bag=(state.cargo or {})[uid] or {}
+    for i,button in ipairs(ui.carry) do
+        local item=bag[i]
+        button.Visible=not cooking
+        button.Text=tostring(i).."  "..(if item then C.label[item.kind]..(if item.count then " ×"..item.count else "") else "—")
+        button.BackgroundColor3=if (state.selected or {})[uid]==i then Color3.fromRGB(88,135,109) else Color3.fromRGB(43,79,65)
     end
     -- Stock levels are visible in the trays as well as on their labels.
     for _,k in ipairs(C.ingredients) do
         for _,prefix in ipairs({"Bin_","Raw_"}) do
             local name=prefix..k;local p=targets[name]
-            if p and (prefix=="Raw_" or state.bins[k]>0) then
+            if p and (not cooking or prefix=="Bin_") and (prefix=="Raw_" or state.bins[k]>0) then
                 local item={id=0,kind=k,form=if prefix=="Raw_" then "raw" else "piece",heat={0,0},side=1}
                 view:draw("stock/"..name,item,p.CFrame*CFrame.new(0,p.Size.Y/2+.01,0),now,state.layers,seen)
             end
@@ -264,7 +304,7 @@ Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,funct
     if touch then
         ui.buttons.action.Visible=cooking or nearFocus();ui.buttons.action.Text=if cooking then "뒤집기" else "조리"
         ui.buttons.exit.Visible=cooking;ui.buttons.exit.Text="나가기"
-        ui.buttons.discard.Visible=state.hands[uid]~=nil;ui.buttons.discard.Text="버리기"
+        ui.buttons.discard.Visible=state.hands[uid]~=nil or (not cooking and #bag>0);ui.buttons.discard.Text="버리기"
         ui.buttons.view.Visible=not cooking;ui.buttons.view.Text="시점"
     end
 end)

@@ -13,14 +13,40 @@ for _,p in ipairs(props:GetDescendants()) do
         targets[p.Name]=p
     end
 end
+local grill=props:WaitForChild("Griddle")
+local anchor=grill:WaitForChild("ViewAnchor")
 local function updateSurface()
+    local columns=C.capacity[state.level]/2
+    local hotWidth=columns*3.15
+    local width=hotWidth+6.5
+    local left=-width/2
+    local base=anchor.CFrame
+    local function layout(p,x,y,z,w,h,d)
+        p.Size=Vector3.new(w,h,d)
+        p.CFrame=base*CFrame.new(x,y,z)
+    end
+    layout(grill.Worktop,0,-.47,0,width,.4,7.1)
+    layout(grill.HotSurface,left+hotWidth/2+.25,-.09,-.1,hotWidth,.28,4.65)
+    for i=0,3 do
+        local dx=if i<2 then -1 else 1
+        local dz=if i%2==0 then -1 else 1
+        layout(grill["Leg"..i],dx*(width/2-.44),-2.25,dz*3.1,.42,3.14,.42)
+    end
+    for i,k in ipairs(C.ingredients) do
+        layout(targets["Bin_"..k],left+(i-.5)*width/5,-.03,-2.94,width/5-.12,.31,1.1)
+    end
     for i=1,C.capacity[#C.capacity] do
         local p=targets["Hot_"..i]
         local active=i<=C.capacity[state.level]
-        p.Transparency=if active then 0 else 1
-        p.CanCollide=active
-        p.CanQuery=active
+        layout(p,left+.25+(math.floor((i-1)/2)+.5)*3.15,.06,-1.24+((i-1)%2)*2.28,3.13,.04,2.26)
+        p.Transparency=1;p.CanCollide=false;p.CanQuery=active
     end
+    for i=1,C.traySize do
+        local x=left+hotWidth+.62+(math.floor((i-1)/2)+.5)*2.75
+        layout(targets["Rack_"..i],x,-.03,-1.24+((i-1)%2)*2.28,2.62,.31,2.15)
+    end
+    layout(targets.Focus,-.65,-.03,2.97,width-3,.31,.55)
+    layout(targets.Waste,width/2-1.4,-.03,2.97,2.6,.31,.55)
 end
 updateSurface()
 local remote=Instance.new("RemoteEvent")
@@ -43,8 +69,8 @@ local function broadcast()
 end
 local function cleanup(player)
     local id=tostring(player.UserId)
-    if state.hands[id] or state.modes[id] then
-        state:dispatch(id,"exit","",0,workspace:GetServerTimeNow())
+    if state.hands[id] or state.modes[id] or state.cargo[id] then
+        state:dispatch(id,"reset","",0,workspace:GetServerTimeNow())
         broadcast()
     end
 end
@@ -60,7 +86,7 @@ Players.PlayerRemoving:Connect(function(p)
     cleanup(p);limits[p]=nil
     if i and i<=4 and arrivals[4] then remote:FireClient(arrivals[4],"hint","이제 주방을 사용할 수 있어요") end
 end)
-local ops={take=true,drop=true,cancel=true,flip=true,enter=true,exit=true,upgrade=true,discard=true}
+local ops={take=true,drop=true,cancel=true,flip=true,enter=true,exit=true,upgrade=true,discard=true,interact=true,select=true,discardCargo=true}
 remote.OnServerEvent:Connect(function(p,op,key,token)
     local now=workspace:GetServerTimeNow()
     local tick=limits[p] or {balance=48,at=now,lastToken=0,lastFlip={}}
@@ -78,18 +104,17 @@ remote.OnServerEvent:Connect(function(p,op,key,token)
     if (table.find(arrivals,p) or 5)>4 then
         remote:FireClient(p,"hint","조리 중인 4명 중 자리가 나면 참여할 수 있어요");return
     end
-    if op=="take" then
+    if op=="take" or op=="interact" then
         if token<=tick.lastToken then return end
         tick.lastToken=token
     end
     if op=="enter" then key="Focus" elseif op=="upgrade" then key="Upgrade" end
-    if op=="drop" and h and h.started and near(p,"Prep") then state:finishPrep(id,now) end
     local inView=state.modes[id]
     local valid=near(p,key)
     if inView and (op=="take" or op=="drop" or op=="flip") then
         valid=targets[key]~=nil and near(p,"Focus") and state:canTouch(id,key)
     end
-    if op~="exit" and op~="cancel" and op~="discard" and not valid then
+    if op~="exit" and op~="cancel" and op~="discard" and op~="select" and op~="discardCargo" and not valid then
         if op=="drop" then key="" else remote:FireClient(p,"hint","작업대 가까이 다가가세요");if op=="take" then remote:FireClient(p,"refused",token) end;return end
     end
     if op=="flip" then
@@ -111,15 +136,10 @@ remote.Parent=Storage
 task.spawn(function()
     while remote.Parent do
         task.wait(.12)
-        local dirty=false
+        local dirty=state:finishPrep(workspace:GetServerTimeNow())
         for _,p in ipairs(Players:GetPlayers()) do
             local id=tostring(p.UserId)
-            local h=state.hands[id]
-            if h and h.started then
-                if near(p,"Prep") then dirty=state:finishPrep(id,workspace:GetServerTimeNow()) or dirty
-                else state:dispatch(id,"cancel","",h.token,workspace:GetServerTimeNow());dirty=true end
-            end
-            if state.modes[id] and not near(p,"Focus") then cleanup(p) end
+            if state.modes[id] and not near(p,"Focus") then state:dispatch(id,"exit","",0,workspace:GetServerTimeNow());dirty=true end
         end
         if dirty then broadcast() end
     end

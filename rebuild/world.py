@@ -25,18 +25,24 @@ part(world,"Start",[0,.1,9],[4,.2,3],[132,168,149],cls="SpawnLocation",Transpare
 ingredients = ["Bread","CornEgg","Ham","Cheddar","SweetSauce"]
 colors = [[241,198,139],[254,217,85],[226,144,135],[248,172,61],[184,120,78]]
 g=model("Griddle")
-table_top(g,0,-1,17,8)
-for i,(k,col) in enumerate(zip(ingredients, colors)):
-    seat(g,"Bin_"+k,-6.6+3.27*i,-4.01,2.96,1.26,col)
+w=12.8
+left=-w/2
+table_top(g,0,-.95,w,7.1)
+for i in range(4):
+    dx=-1 if i<2 else 1
+    dz=-1 if i%2==0 else 1
+    part(g,"Leg"+str(i),[dx*(w/2-.44),1.57,-.95+dz*3.1],[.42,3.14,.42],[66,86,85])
+part(g,"HotSurface",[left+3.15+.25,3.73,-1.05],[6.3,.28,4.65],[57,66,67],material="Metal")
+for i,(k,col) in enumerate(zip(ingredients,colors)):
+    seat(g,"Bin_"+k,left+(i+.5)*w/5,-3.89,w/5-.12,1.1,col,y=3.79)
 for i in range(8):
     col,row=divmod(i,2)
-    seat(g,"Hot_"+str(i+1),-5.94+col*3.15,-1.91+row*2.35,2.99,2.20,[57,66,67])
-    if i>=4:
-        g["Hot_"+str(i+1)]["$properties"].update(Transparency=1,CanCollide=False,CanQuery=False)
-for i in range(2):
-    seat(g,"Rack_"+str(i+1),6.70,-1.91+i*2.35,2.68,2.20,[131,165,140])
-seat(g,"Focus",-.5,2.50,12,.66,[59,107,94])
-seat(g,"Waste",6.7,2.48,2.60,.7,[166,84,75])
+    part(g,"Hot_"+str(i+1),[left+.25+(col+.5)*3.15,3.88,-2.19+row*2.28],[3.13,.04,2.26],[57,66,67],Transparency=1,CanCollide=False,CanQuery=i<4)
+for i in range(4):
+    col,row=divmod(i,2)
+    seat(g,"Rack_"+str(i+1),left+6.3+.62+(col+.5)*2.75,-2.19+row*2.28,2.62,2.15,[131,165,140],y=3.79)
+seat(g,"Focus",-.65,2.02,w-3,.55,[59,107,94],y=3.79)
+seat(g,"Waste",w/2-1.4,2.02,2.6,.55,[166,84,75],y=3.79)
 part(g,"ViewAnchor",[0,3.82,-.95],[.12,.12,.12],[255,255,255],Transparency=1,CanQuery=False,CanCollide=False)
 p=model("Preparation")
 table_top(p,-13.0,-.5,7.4,7.0)

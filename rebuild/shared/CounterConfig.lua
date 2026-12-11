@@ -9,7 +9,8 @@ C.binCap = 8
 C.initial = {Bread=2, CornEgg=1, Ham=1, Cheddar=1, SweetSauce=1}
 C.capacity = {4,6,8}
 C.upgradeAt = {1,3}
-C.traySize = 2
+C.traySize = 4
+C.carryCap = 4
 C.reach = 13
 C.heat = {low=1, high=3.5}
 C.tip = {Prep="손질대", Wrap="포장대", Guest="주문 손님", Focus="불판 앞", Upgrade="불판 확장", Waste="폐기통"}
@@ -19,7 +20,7 @@ function C.title(key)
     if prefix == "Raw" then return C.label[id].." 원재료" end
     if prefix == "Bin" then return C.label[id].." 바스켓" end
     if prefix == "Hot" then return "불판 "..id end
-    if prefix == "Rack" then return "완성대 "..id end
+    if prefix == "Rack" then return "작업대 "..id end
     return C.tip[key] or ""
 end
 return C

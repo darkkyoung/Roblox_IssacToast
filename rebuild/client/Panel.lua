@@ -27,6 +27,11 @@ function Panel.new(player,touch)
     self.note.BackgroundColor3=Color3.fromRGB(139,85,49);self.untilTime=0
     self.cross=block(gui,"TextLabel","•",UDim2.fromScale(.5,.5),UDim2.fromOffset(14,18))
     self.cross.AnchorPoint=Vector2.new(.5,.5);self.cross.BackgroundTransparency=1;self.cross.Visible=false
+    self.carry={}
+    for i=1,4 do
+        local b=block(gui,"TextButton",tostring(i),UDim2.new(.5,(i-2.5)*112,-0+1,-76),UDim2.fromOffset(106,34))
+        b.AnchorPoint=Vector2.new(.5,1);b.TextSize=12;self.carry[i]=b
+    end
     self.buttons={}
     if touch then
         for i,k in ipairs({"action","exit","discard","view"}) do
