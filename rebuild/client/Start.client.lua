@@ -177,13 +177,13 @@ UIS.InputBegan:Connect(function(input,processed)
     if cooking and walk[input.KeyCode] then exit();return end
     if keys[input.KeyCode] and not cooking and not ui.recipe.Visible then send("select","",keys[input.KeyCode]);return end
     if input.KeyCode==Enum.KeyCode.V then setView();return end
-    if input.KeyCode==Enum.KeyCode.Q then discard();return end
+    if input.KeyCode==Enum.KeyCode.Q and not ui.recipe.Visible then discard();return end
     if input.KeyCode==Enum.KeyCode.E then action(rayAt(pointer()));return end
     if ui.recipe.Visible then return end
     if input.UserInputType==Enum.UserInputType.MouseButton2 and cooking then
         looking=true;UIS.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition;return
     end
-    if input.UserInputType==Enum.UserInputType.MouseButton1 then begin(rayAt(pointer()))
+    if input.UserInputType==Enum.UserInputType.MouseButton1 and not looking then begin(rayAt(pointer()))
     elseif input.UserInputType==Enum.UserInputType.Touch and not pendingTouch then
         local pos=Vector2.new(input.Position.X,input.Position.Y)
         local key=rayAt(pos)

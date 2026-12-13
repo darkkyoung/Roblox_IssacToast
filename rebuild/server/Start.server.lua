@@ -15,6 +15,7 @@ for _,p in ipairs(props:GetDescendants()) do
 end
 local grill=props:WaitForChild("Griddle")
 local anchor=grill:WaitForChild("ViewAnchor")
+local trayRims=Instance.new("Folder");trayRims.Name="TrayVisuals";trayRims.Parent=grill
 local function updateSurface()
     local columns=C.capacity[state.level]/2
     local hotWidth=columns*3.15
@@ -26,6 +27,9 @@ local function updateSurface()
         p.CFrame=base*CFrame.new(x,y,z)
     end
     layout(grill.Worktop,0,-.47,0,width,.4,7.1)
+    grill.Worktop.Color=Color3.fromRGB(181,187,189)
+    grill.Worktop.Material=Enum.Material.Metal
+    trayRims:ClearAllChildren()
     layout(grill.HotSurface,left+hotWidth/2+.25,-.09,-.1,hotWidth,.28,4.65)
     for i=0,3 do
         local dx=if i<2 then -1 else 1
@@ -33,7 +37,16 @@ local function updateSurface()
         layout(grill["Leg"..i],dx*(width/2-.44),-2.25,dz*3.1,.42,3.14,.42)
     end
     for i,k in ipairs(C.ingredients) do
-        layout(targets["Bin_"..k],left+(i-.5)*width/5,-.03,-2.94,width/5-.12,.31,1.1)
+        local bin=targets["Bin_"..k]
+        layout(bin,left+(i-.5)*width/5,-.03,-2.94,width/5-.12,.31,1.1)
+        bin.Color=Color3.fromRGB(153,159,161);bin.Material=Enum.Material.Metal
+        local w,d=bin.Size.X,bin.Size.Z
+        for n,v in ipairs({{0,-d/2,w,.08},{0,d/2,w,.08},{-w/2,0,.08,d},{w/2,0,.08,d}}) do
+            local rim=Instance.new("Part");rim.Name="Rim"..i..n
+            rim.Anchored=true;rim.CanCollide=false;rim.CanQuery=false;rim.CanTouch=false
+            rim.Material=Enum.Material.Metal;rim.Color=Color3.fromRGB(205,209,210)
+            rim.Size=Vector3.new(v[3],.27,v[4]);rim.CFrame=bin.CFrame*CFrame.new(v[1],.23,v[2]);rim.Parent=trayRims
+        end
     end
     for i=1,C.capacity[#C.capacity] do
         local p=targets["Hot_"..i]

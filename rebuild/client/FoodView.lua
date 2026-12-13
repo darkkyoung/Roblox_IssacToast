@@ -36,7 +36,7 @@ function View:arms(cam,target,flipping)
             p.Shape=Enum.PartType.Ball
         end
         local p=slab(m,"SpatulaFallback",Vector3.new(.45,.08,.65),Vector3.zero,Color3.fromRGB(160,169,173))
-        self.toolReady=false
+        self.toolReady=false;self.toolFitted=false
     end
     local m=self.armRig
     local tool=asset("Spatula")
@@ -48,6 +48,8 @@ function View:arms(cam,target,flipping)
     local idleL=(cam.CFrame*CFrame.new(-.95,-1.25,-2.4)).Position
     local idleR=(cam.CFrame*CFrame.new(.95,-1.25,-2.4)).Position
     local endR=target or idleR
+    local delta=endR-startR
+    if delta.Magnitude>10 then endR=startR+delta.Unit*10 end
     -- Visual arm only: no Motor6D/AnimationConstraint mutation.
     local function pose(name,from,to)
         local part=m[name];local d=to-from
@@ -62,7 +64,10 @@ function View:arms(cam,target,flipping)
     m.SpatulaFallback.CFrame=toolCF
     local loaded=m:FindFirstChild("SpatulaAsset")
     if loaded then
-        if flipping then fit(loaded,toolCF,1.25) end
+        if flipping then
+            if not self.toolFitted then fit(loaded,toolCF,1.25);self.toolFitted=true
+            else loaded:PivotTo(toolCF) end
+        end
         for _,p in ipairs(loaded:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier=if flipping then 0 else 1 end end
     end
 end
