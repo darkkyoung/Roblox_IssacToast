@@ -5,7 +5,7 @@ local ink=Color3.fromRGB(253,248,226)
 local function block(parent,kind,txt,xy,size)
     local o=Instance.new(kind)
     o.BackgroundColor3=green;o.BackgroundTransparency=.10;o.BorderSizePixel=0
-    o.Font=Enum.Font.GothamMedium;o.TextColor3=ink;o.TextSize=15;o.TextWrapped=true;o.Text=txt
+    o.Font=Enum.Font.GothamMedium;o.TextColor3=ink;o.TextSize=14;o.TextWrapped=true;o.Text=txt
     o.Position=xy;o.Size=size;o.Parent=parent
     local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,8);c.Parent=o
     return o
@@ -15,12 +15,12 @@ function Panel.new(player,touch)
     local gui=Instance.new("ScreenGui");gui.Name="ToastCounter";gui.ResetOnSpawn=false;gui.DisplayOrder=5
     gui.Parent=player:WaitForChild("PlayerGui")
     self.gui=gui
-    self.order=block(gui,"TextLabel","",UDim2.fromOffset(10,7),UDim2.new(.63,-16,0,34))
+    self.order=block(gui,"TextLabel","",UDim2.fromOffset(10,7),UDim2.new(.36,0,0,32))
     self.book=block(gui,"TextButton","레시피",UDim2.fromOffset(10,48),UDim2.fromOffset(76,34))
     self.recipe=block(gui,"TextLabel","",UDim2.fromScale(.5,.46),UDim2.new(.78,0,0,192))
     self.recipe.AnchorPoint=Vector2.new(.5,.5);self.recipe.Visible=false;self.recipe.ZIndex=4
     self.book.Activated:Connect(function() self.recipe.Visible=not self.recipe.Visible end)
-    self.help=block(gui,"TextLabel","",UDim2.new(.5,0,1,-12),UDim2.new(.74,0,0,49))
+    self.help=block(gui,"TextLabel","",UDim2.new(.5,0,1,-12),UDim2.new(.67,0,0,36))
     self.help.AnchorPoint=Vector2.new(.5,1)
     self.note=block(gui,"TextLabel","",UDim2.new(.5,0,0,48),UDim2.new(.67,0,0,30))
     self.note.AnchorPoint=Vector2.new(.5,0);self.note.Visible=false

@@ -97,12 +97,15 @@ remote.OnServerEvent:Connect(function(p,op,key,token)
     local id=tostring(p.UserId)
     local h=state.hands[id]
     local finishing=(h and token==h.token and (op=="drop" or op=="discard" or op=="cancel")) or (op=="exit" and state.modes[id])
-    if tick.balance<1 and not finishing then return end
+    if tick.balance<1 and not finishing then
+        if op=="take" then remote:FireClient(p,"refused",token) end
+        return
+    end
     tick.balance=math.max(0,tick.balance-1)
     if op=="sync" then remote:FireClient(p,"state",state:snapshot());return end
     if not ops[op] then return end
     if (table.find(arrivals,p) or 5)>4 then
-        remote:FireClient(p,"hint","조리 중인 4명 중 자리가 나면 참여할 수 있어요");return
+        remote:FireClient(p,"hint","조리 중인 4명 중 자리가 나면 참여할 수 있어요");if op=="take" then remote:FireClient(p,"refused",token) end;return
     end
     if op=="select" or op=="discardCargo" then
         local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -148,3 +151,43 @@ task.spawn(function()
         if dirty then broadcast() end
     end
 end)
+
+-- Load only approved free-model candidates, off the gameplay path.
+-- Roblox may deny third-party dependencies; fallback visuals remain available.
+local AssetService=game:GetService("AssetService")
+local visualAssets=Instance.new("Folder")
+visualAssets.Name="ToastVisualAssets";visualAssets.Parent=Storage
+local sources={Bread=629942549,Spatula=230504041}
+local function cleanVisual(raw,name)
+    local model=Instance.new("Model");model.Name=name
+    local count=0
+    for _,v in ipairs(raw:GetDescendants()) do
+        if v:IsA("Part") or v:IsA("MeshPart") or v:IsA("WedgePart") or v:IsA("CornerWedgePart") or v:IsA("UnionOperation") then
+            count+=1
+            if count>80 then model:Destroy();return nil end
+            local part=v:Clone()
+            -- Keep geometry and appearance only; remove all executable and interactive descendants.
+            for _,d in ipairs(part:GetDescendants()) do
+                if not (d:IsA("DataModelMesh") or d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance")) then d:Destroy() end
+            end
+            part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false
+            part.CastShadow=false;part.Parent=model
+        end
+    end
+    if count==0 then model:Destroy();return nil end
+    local cf,size=model:GetBoundingBox()
+    if math.max(size.X,size.Y,size.Z)>300 then model:Destroy();return nil end
+    model.WorldPivot=cf
+    model:PivotTo(CFrame.new())
+    return model
+end
+for name,id in pairs(sources) do
+    task.spawn(function()
+        local ok,raw=pcall(function() return AssetService:LoadAssetAsync(id) end)
+        if not ok or not raw then warn("Toast asset unavailable: "..name.." ("..id..")");return end
+        local good,model=pcall(cleanVisual,raw,name)
+        raw:Destroy()
+        if good and model then model.Parent=visualAssets
+        else warn("Toast asset visual rejected: "..name) end
+    end)
+end

@@ -55,6 +55,10 @@ local function isolate(on)
 end
 local cooking,leaving,first=false,false,false
 local token=0
+local yaw,pitch=0,math.rad(43)
+local looking=false
+local flipUntil,flipKey=0,nil
+local lastClick=0
 local function send(op,key,n) remote:FireServer(op,key or "",n or 0) end
 local function refreshRays()
     local parts={}
@@ -96,6 +100,7 @@ local function cameraMode(on)
     isolate(on)
     local cam=workspace.CurrentCamera
     if on then
+        yaw,pitch=0,math.rad(43);looking=false
         saved={cf=cam.CFrame,fov=cam.FieldOfView,mode=player.CameraMode,mouse=UIS.MouseBehavior,icon=UIS.MouseIconEnabled}
         player.CameraMode=Enum.CameraMode.Classic
         cam.CameraType=Enum.CameraType.Scriptable
@@ -103,7 +108,7 @@ local function cameraMode(on)
     elseif saved then
         cam.CameraType=Enum.CameraType.Custom;cam.FieldOfView=saved.fov;cam.CFrame=saved.cf
         player.CameraMode=saved.mode;UIS.MouseBehavior=saved.mouse;UIS.MouseIconEnabled=saved.icon
-        saved=nil;gesture=nil;pendingTouch=nil;selection=nil
+        saved=nil;gesture=nil;pendingTouch=nil;selection=nil;looking=false
     end
 end
 local function setView()
@@ -120,7 +125,10 @@ local function action(key)
     if ui.recipe.Visible then return end
     if cooking then
         local item=key and state.places[key]
-        send("flip",key,item and item.flipToken or 0)
+        if item and item.since and not gesture then
+            flipKey=key;flipUntil=os.clock()+.32
+            send("flip",key,item.flipToken or 0)
+        end
     elseif nearFocus() then send("enter","Focus")
     else ui:hint("불판 앞 초록 손잡이로 다가가세요") end
 end
@@ -130,7 +138,12 @@ local function discard()
     else send("discardCargo") end
 end
 local function begin(key)
-    if not state or gesture or not key or ui.recipe.Visible then return end
+    if not state or not key or ui.recipe.Visible or leaving then return end
+    if os.clock()-lastClick<.075 then return end
+    lastClick=os.clock()
+    if cooking and gesture then
+        send("drop",key,gesture.token);gesture=nil;return
+    end
     if not cooking then
         if key=="Upgrade" then send("upgrade",key);return end
         if key~="Focus" then token+=1;send("interact",key,token) end
@@ -167,37 +180,47 @@ UIS.InputBegan:Connect(function(input,processed)
     if input.KeyCode==Enum.KeyCode.Q then discard();return end
     if input.KeyCode==Enum.KeyCode.E then action(rayAt(pointer()));return end
     if ui.recipe.Visible then return end
+    if input.UserInputType==Enum.UserInputType.MouseButton2 and cooking then
+        looking=true;UIS.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition;return
+    end
     if input.UserInputType==Enum.UserInputType.MouseButton1 then begin(rayAt(pointer()))
     elseif input.UserInputType==Enum.UserInputType.Touch and not pendingTouch then
         local pos=Vector2.new(input.Position.X,input.Position.Y)
         local key=rayAt(pos)
-        if key and not cooking then
-            pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false,roam=true};return
-        end
-        if key then
-            selection=key
-            pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false}
-        end
+        selection=key
+        pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),roam=not cooking}
+
     end
 end)
 UIS.InputChanged:Connect(function(input)
+    if cooking and looking and input.UserInputType==Enum.UserInputType.MouseMovement then
+        yaw=math.clamp(yaw-input.Delta.X*.004,-math.rad(72),math.rad(72))
+        pitch=math.clamp(pitch+input.Delta.Y*.003,math.rad(20),math.rad(73))
+    end
     if pendingTouch and input==pendingTouch.input then
-        pendingTouch.pos=Vector2.new(input.Position.X,input.Position.Y)
+        local pos=Vector2.new(input.Position.X,input.Position.Y)
+        local d=pos-pendingTouch.pos;pendingTouch.pos=pos
+        if cooking and not pendingTouch.roam and (pos-pendingTouch.start).Magnitude>12 then
+            pendingTouch.pan=true
+            yaw=math.clamp(yaw-d.X*.005,-math.rad(72),math.rad(72))
+            pitch=math.clamp(pitch+d.Y*.004,math.rad(20),math.rad(73))
+        end
     end
 end)
 UIS.InputEnded:Connect(function(input)
-    if input.UserInputType==Enum.UserInputType.MouseButton1 then
-        if cooking and ui.recipe.Visible then cancel() else drop(rayAt(pointer())) end
+    if input.UserInputType==Enum.UserInputType.MouseButton2 then
+        looking=false
+        if cooking then UIS.MouseBehavior=Enum.MouseBehavior.Default end
     elseif pendingTouch and pendingTouch.input==input then
-        local point=Vector2.new(input.Position.X,input.Position.Y)
-        if pendingTouch.roam then
-            if (point-pendingTouch.start).Magnitude<12 then begin(pendingTouch.source) end
-        elseif pendingTouch.began then drop(rayAt(point))
-        elseif pendingTouch.source=="Upgrade" then send("upgrade","Upgrade") end
+        local t=pendingTouch
         pendingTouch=nil
+        if not t.pan and (t.pos-t.start).Magnitude<12 then
+            selection=t.source
+            begin(t.source)
+        end
     end
 end)
-UIS.WindowFocusReleased:Connect(function() cancel();exit() end)
+UIS.WindowFocusReleased:Connect(function() looking=false;cancel();exit() end)
 player.CharacterRemoving:Connect(function() cancel();cameraMode(false);refreshRays() end)
 remote.OnClientEvent:Connect(function(kind,value)
     if kind=="hint" then ui:hint(value);return end
@@ -220,7 +243,7 @@ remote.OnClientEvent:Connect(function(kind,value)
 end)
 local function holdingModel(id,hand,cam,hit)
     if id==uid and cooking then
-        if hit then return CFrame.new(hit+Vector3.new(0,.7,0))*anchor.CFrame.Rotation end
+        if hit then return CFrame.new(hit+Vector3.new(0,.65,0))*anchor.CFrame.Rotation end
         local point=pointer()
         local ray=cam:ViewportPointToRay(point.X,point.Y)
         if math.abs(ray.Direction.Y)>.01 then
@@ -245,7 +268,7 @@ local function guidance(key,hand,now)
         if chosen and key and key:match("^Rack_") and not state.places[key] then return C.label[chosen.kind].." · 클릭하여 내려놓기" end
         if chosen and key and key:match("^Bin_") and chosen.form=="batch" then return C.label[chosen.kind].." · 같은 바스켓 클릭하여 보충" end
     end
-    if hand then return "들고 있음  ·  "..C.label[hand.item.kind].."   |   놓을 자리에서 떼기   ·   "..(if touch then "버리기 버튼" else "Q 폐기") end
+    if hand then return "들고 있음  ·  "..C.label[hand.item.kind].."   |   놓을 곳을 클릭   ·   "..(if touch then "버리기 버튼" else "Q 폐기") end
     local item=key and state.places[key]
     if item and item.since then
         local code,a,b=rules.evaluate(item,now,catalog.ingredient(item.kind),C.heat)
@@ -258,31 +281,34 @@ local function guidance(key,hand,now)
     if key=="Upgrade" then return if C.upgradeAt[state.level] then "누적 "..C.upgradeAt[state.level].."개 전달 후 눌러서 불판 확장" else "최대 크기의 불판" end
     if key=="Wrap" then return "완성 토스트를 여기에 놓아 포장하세요" end
     if key=="Guest" then return "포장한 토스트를 손님 앞에 놓으세요" end
-    if cooking then return if touch then "길게 눌러 이동 · 재료 탭 후 뒤집기 · 이동하면 나가기" else "좌클릭 홀드로 이동   ·   E 뒤집기   ·   WASD로 나가기" end
+    if cooking then return if touch then "탭: 집기/놓기 · 화면 밀기: 시점 · 뒤집기 버튼" else "클릭: 집기/놓기 · 우클릭/가장자리: 시점 · E 뒤집기 · WASD 나가기" end
     if nearFocus() then return if touch then "조리 버튼으로 불판 보기" else "E  불판 보기   ·   V  시점 전환" end
     return "클릭: 집기/놓기 · 1~4: 운반 물품 선택 · Q: 폐기 · E: 조리"
 end
 refreshRays()
 send("sync")
-Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,function()
+Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,function(dt)
     local cam=workspace.CurrentCamera
     if not state or not cam then return end
     if cooking then
-        local aspect=cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y)
         local loc=anchor.CFrame
-        local width=grill.Worktop.Size.X
-        local depth=grill.Worktop.Size.Z
-        local distance=math.max((depth/2+0.8)/math.tan(math.rad(25)),(width/2+0.6)/(math.tan(math.rad(25))*aspect))
         isolate(true)
-        local eye=loc:PointToWorldSpace(Vector3.new(0,distance,distance*.13))
-        cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=50
-        cam.CFrame=CFrame.lookAt(eye,loc.Position,loc.UpVector)
-        UIS.MouseBehavior=Enum.MouseBehavior.Default
+        -- Fixed operator position, variable gaze. Cursor remains available for clicking.
+        local m=UIS:GetMouseLocation()
+        if not looking and not ui.recipe.Visible and UIS:GetLastInputType()~=Enum.UserInputType.Touch then
+            local nx=(m.X/math.max(1,cam.ViewportSize.X)-.5)*2
+            local ny=(m.Y/math.max(1,cam.ViewportSize.Y)-.5)*2
+            local edge=function(v) return math.sign(v)*math.max(0,(math.abs(v)-.72)/.28) end
+            yaw=math.clamp(yaw+edge(nx)*math.rad(48)*dt,-math.rad(72),math.rad(72))
+            pitch=math.clamp(pitch+edge(ny)*math.rad(35)*dt,math.rad(20),math.rad(73))
+        end
+        local eye=loc:PointToWorldSpace(Vector3.new(0,5.6,5.1))
+        local direction=loc:VectorToWorldSpace(Vector3.new(math.sin(yaw)*math.cos(pitch),-math.sin(pitch),-math.cos(yaw)*math.cos(pitch)))
+        cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=74
+        cam.CFrame=CFrame.lookAt(eye,eye+direction,loc.UpVector)
+        UIS.MouseBehavior=if looking then Enum.MouseBehavior.LockCurrentPosition else Enum.MouseBehavior.Default
         local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         if h and h.MoveDirection.Magnitude>.17 then exit() end
-    end
-    if pendingTouch and not pendingTouch.roam and not pendingTouch.began and (os.clock()-pendingTouch.at>.18 or (pendingTouch.pos-pendingTouch.start).Magnitude>8) then
-        pendingTouch.began=true;begin(pendingTouch.source)
     end
     local key,hit=rayAt(pointer())
     aim=if touch and not pendingTouch and UIS:GetLastInputType()==Enum.UserInputType.Touch then selection else key
@@ -321,6 +347,12 @@ Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,funct
             end
         end
     end
+    if cooking then
+        local h=state.hands[uid]
+        local flip=if os.clock()<flipUntil and flipKey then targets[flipKey] else nil
+        local cf=if h then holdingModel(uid,h,cam,hit) else nil
+        view:arms(cam,cf and cf.Position or (flip and flip.Position+Vector3.new(0,.28,0)),flip~=nil)
+    else view:hideArms() end
     view:prune(seen)
     ui.cross.Visible=first and not cooking and not ui.recipe.Visible
     ui.help.Text=guidance(aim,state.hands[uid],now)

@@ -12,6 +12,60 @@ function View.new(config,rules,catalog)
     self.folder=Instance.new("Folder");self.folder.Name="CounterFoodView";self.folder.Parent=workspace
     return self
 end
+local Storage=game:GetService("ReplicatedStorage")
+local function asset(name)
+    local folder=Storage:FindFirstChild("ToastVisualAssets")
+    return folder and folder:FindFirstChild(name)
+end
+local function fit(model,cf,maxSize)
+    local box,size=model:GetBoundingBox()
+    local factor=maxSize/math.max(size.X,size.Y,size.Z,.01)
+    model:ScaleTo(model:GetScale()*factor)
+    box,size=model:GetBoundingBox()
+    model:PivotTo(cf*box:ToObjectSpace(model:GetPivot()))
+end
+function View:hideArms()
+    if self.armRig then self.armRig:Destroy();self.armRig=nil end
+end
+function View:arms(cam,target,flipping)
+    if not self.armRig then
+        local m=Instance.new("Model");m.Name="LocalCookingArms";m.Parent=self.folder
+        self.armRig=m
+        for _,name in ipairs({"Left","Right","LeftHand","RightHand"}) do
+            local p=slab(m,name,Vector3.new(.3,.3,.8),Vector3.zero,Color3.fromRGB(226,181,146))
+            p.Shape=Enum.PartType.Ball
+        end
+        local p=slab(m,"SpatulaFallback",Vector3.new(.45,.08,.65),Vector3.zero,Color3.fromRGB(160,169,173))
+        self.toolReady=false
+    end
+    local m=self.armRig
+    local tool=asset("Spatula")
+    if tool and not self.toolReady then
+        local copy=tool:Clone();copy.Name="SpatulaAsset";copy.Parent=m;self.toolReady=true
+    end
+    local startL=(cam.CFrame*CFrame.new(-.58,-.7,-.65)).Position
+    local startR=(cam.CFrame*CFrame.new(.58,-.7,-.65)).Position
+    local idleL=(cam.CFrame*CFrame.new(-.95,-1.25,-2.4)).Position
+    local idleR=(cam.CFrame*CFrame.new(.95,-1.25,-2.4)).Position
+    local endR=target or idleR
+    -- Visual arm only: no Motor6D/AnimationConstraint mutation.
+    local function pose(name,from,to)
+        local part=m[name];local d=to-from
+        part.Size=Vector3.new(.34,.34,math.max(.1,d.Magnitude))
+        part.CFrame=CFrame.lookAt((from+to)/2,to)
+        local hand=m[name.."Hand"]
+        hand.Size=Vector3.new(.38,.28,.46);hand.CFrame=CFrame.lookAt(to,to+cam.CFrame.LookVector)
+    end
+    pose("Left",startL,idleL);pose("Right",startR,endR)
+    local toolCF=CFrame.lookAt(endR,endR+cam.CFrame.LookVector)*CFrame.new(0,-.10,-.36)
+    m.SpatulaFallback.Transparency=if flipping and not self.toolReady then 0 else 1
+    m.SpatulaFallback.CFrame=toolCF
+    local loaded=m:FindFirstChild("SpatulaAsset")
+    if loaded then
+        if flipping then fit(loaded,toolCF,1.25) end
+        for _,p in ipairs(loaded:GetDescendants()) do if p:IsA("BasePart") then p.LocalTransparencyModifier=if flipping then 0 else 1 end end
+    end
+end
 function View:make(item,layers)
     local m=Instance.new("Model")
     m.Name=self.c.label[item.kind] or item.kind
@@ -38,7 +92,10 @@ function View:make(item,layers)
         else return piece("Sauce",0,y+.05,0,1.08*s,.10,.55*s,rgb(k)) end
     end
     local face,bottom
-    if item.kind=="Parcel" then
+    local rawAsset=if item.form=="raw" and item.kind=="Bread" then asset("Bread") else nil
+    if rawAsset then
+        local copy=rawAsset:Clone();copy.Parent=m;fit(copy,CFrame.new(0,.35,0),1.7)
+    elseif item.kind=="Parcel" then
         piece("Paper",0,.28,0,1.94,.55,1.53,rgb("Parcel"))
         piece("Band",0,.57,0,.41,.045,1.55,Color3.fromRGB(77,125,99))
     elseif item.form=="batch" or item.form=="raw" or item.form=="unprepped" then
@@ -61,7 +118,7 @@ function View:make(item,layers)
 end
 function View:draw(key,item,cf,now,layers,seen)
     seen[key]=true
-    local sig=table.concat({item.id,item.kind,item.form,item.layers or 0},"/")
+    local sig=table.concat({item.id,item.kind,item.form,item.layers or 0,if item.form=="raw" and item.kind=="Bread" and asset("Bread") then 1 else 0},"/")
     local obj=self.models[key]
     if not obj or obj.sig~=sig then
         if obj then obj.model:Destroy() end
