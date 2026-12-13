@@ -1,0 +1,1 @@
+PASS structural XML: 82 unique referents, balanced Item count; four changed embedded script bodies match source. PASS static source checks: click-to-place branch, no mouse-release drop, asset loader whitelist. NOT RUN: Roblox Studio, Luau compile, live asset retrieval, runtime tests, RBXL binary conversion, network, mobile.

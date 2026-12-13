@@ -1,0 +1,2008 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <Color3 name="Ambient">
+        <R>0.56</R>
+        <G>0.58</G>
+        <B>0.56</B>
+      </Color3>
+      <float name="Brightness">2</float>
+      <float name="ClockTime">14</float>
+      <Color3 name="OutdoorAmbient">
+        <R>0.64</R>
+        <G>0.67</G>
+        <B>0.66</B>
+      </Color3>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">CounterShared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">CounterConfig</string>
+          <string name="Source"><![CDATA[local C = {}
+C.ingredients = {"Bread", "CornEgg", "Ham", "Cheddar", "SweetSauce"}
+C.label = {Bread="식빵", CornEgg="계란", Ham="햄", Cheddar="치즈", SweetSauce="소스", Toast="햄치즈 토스트", Parcel="포장 토스트"}
+C.prep = {Bread="빵 썰기", CornEgg="계란물 섞기", Ham="햄 썰기", Cheddar="치즈 나누기", SweetSauce="소스 소분"}
+C.color = {Bread={239,188,111}, CornEgg={250,210,78}, Ham={216,129,127}, Cheddar={248,159,54}, SweetSauce={186,114,68}, Toast={211,151,82}, Parcel={230,213,180}}
+C.prepSeconds = 1.15
+C.batch = 4
+C.binCap = 8
+C.initial = {Bread=2, CornEgg=1, Ham=1, Cheddar=1, SweetSauce=1}
+C.capacity = {4,6,8}
+C.upgradeAt = {1,3}
+C.traySize = 4
+C.carryCap = 4
+C.reach = 13
+C.heat = {low=1, high=3.5}
+C.tip = {Prep="손질대", Wrap="포장대", Guest="주문 손님", Focus="불판 앞", Upgrade="불판 확장", Waste="폐기통"}
+function C.title(key)
+    if not key then return "" end
+    local prefix, id = key:match("^(%a+)_(%w+)$")
+    if prefix == "Raw" then return C.label[id].." 원재료" end
+    if prefix == "Bin" then return C.label[id].." 바스켓" end
+    if prefix == "Hot" then return "불판 "..id end
+    if prefix == "Rack" then return "작업대 "..id end
+    return C.tip[key] or ""
+end
+return C
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Catalog</string>
+          <string name="Source"><![CDATA[local Catalog={}
+function Catalog.new()
+    local ingredients={
+        Greaser={tool=true,rgb={240,206,95}},EggMold={tool=true,rgb={170,186,194}},Batter={dose=true,rgb={255,213,54}},
+        Bread={process="coat",seconds=3,rgb={243,192,119}}, CornEgg={process="mold",setAt=.75,seconds=5,rgb={255,221,78}},
+        Ham={seconds=3,rgb={233,128,126}}, Cheddar={rgb={255,155,52}}, SweetSauce={sauce=true,rgb={210,146,84}},
+    }
+    local recipes,ids={},{}
+    local sandwich=table.freeze({edge="Bread"})
+    local function register(id,counts,base,guide,assembly)
+        local edge=assembly and assembly.edge
+        assert(not recipes[id] and type(id)=="string" and id~="")
+        assert(next(counts) and base>0 and base<10000)
+        if edge then assert(counts[edge]==2,"invalid sandwich ends") end
+        for key,n in pairs(counts) do
+            assert(ingredients[key] and n%1==0 and n>=1 and n<=16,"invalid ingredient/count")
+        end
+        -- A preference list, not an extra set of ingredient counts or a validation rule.
+        local priority,seen={},{}
+        for _,key in ipairs(guide or {}) do
+            assert(counts[key] and key~=edge and not seen[key],"invalid guide key")
+            table.insert(priority,key)
+            seen[key]=true
+        end
+        local remaining={}
+        for key in pairs(counts) do
+            if key~=edge and not seen[key] then table.insert(remaining,key) end
+        end
+        table.sort(remaining)
+        for _,key in ipairs(remaining) do table.insert(priority,key) end
+        recipes[id]=table.freeze({ingredients=table.freeze(table.clone(counts)),baseScore=base,
+            edge=edge,guide=table.freeze(priority)})
+        table.insert(ids,id)
+    end
+    register("ham_cheese",{Bread=2,CornEgg=1,Ham=1,Cheddar=1,SweetSauce=1},100,
+        {"CornEgg","Ham","Cheddar","SweetSauce"},sandwich)
+    return {assembly=sandwich,register=register,ids=function() return table.clone(ids) end,recipe=function(id) return recipes[id] end,
+        ingredient=function(key) return ingredients[key] end}
+end
+return Catalog
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">CookingRules</string>
+          <string name="Source"><![CDATA[local Rules={}
+function Rules.heat(item,now)
+    local a,b=item.heat[1],item.heat[2]
+    local dt=item.since and math.max(0,now-item.since) or 0
+    if item.side==1 then a+=dt else b+=dt end
+    return a,b
+end
+function Rules.evaluate(item,now,def,level)
+    if not def.seconds then return "Ready",1,1 end
+    local a,b=Rules.heat(item,now)
+    -- Quantize elapsed seconds to 1 µs before inclusive threshold comparisons.
+    a=math.round(a*1e6)/1e6/def.seconds
+    b=math.round(b*1e6)/1e6/def.seconds
+    if math.max(a,b)>level.high then return "Burnt",a,b end
+    if math.min(a,b)>=level.low then return "Ready",a,b end
+    return if a+b==0 then "Raw" else "Cooking",a,b
+end
+function Rules.stop(item,now)
+    item.heat={Rules.heat(item,now)}
+    item.since=nil
+end
+return Rules
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="6">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="7">
+      <Properties>
+        <string name="Name">CounterServer</string>
+      </Properties>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">Counter</string>
+          <string name="Source"><![CDATA[-- Drag transactions and ordinary carry use independent state. No yield during a transaction.
+local Counter={}
+Counter.__index=Counter
+function Counter.new(c,catalog,rules,events)
+    local self=setmetatable({c=c,catalog=catalog,rules=rules,events=events,bins={},places={},hands={},modes={},locks={},cargo={},selected={},serial=0,revision=0,served=0,level=1},Counter)
+    for _,k in ipairs(c.ingredients) do self.bins[k]=c.initial[k] end
+    local recipe=catalog.recipe("ham_cheese")
+    self.layers={recipe.edge}
+    for _,k in ipairs(recipe.guide) do for _=1,recipe.ingredients[k] do table.insert(self.layers,k) end end
+    table.insert(self.layers,recipe.edge)
+    return self
+end
+function Counter:item(kind,form)
+    self.serial+=1
+    return {id=self.serial,kind=kind,form=form or "piece",heat={0,0},side=1}
+end
+function Counter:status(item,now)
+    local def=self.catalog.ingredient(item.kind)
+    if not def or not def.seconds or item.layers then return "Ready" end
+    return self.rules.evaluate(item,now,def,self.c.heat)
+end
+function Counter:resume(item,now)
+    local def=self.catalog.ingredient(item.kind)
+    if item.form=="piece" and not item.layers and def and def.seconds then item.since=now end
+end
+function Counter:available(key)
+    if type(key)~="string" then return false end
+    local hot=tonumber(key:match("^Hot_(%d+)$"))
+    local rack=tonumber(key:match("^Rack_(%d+)$"))
+    if hot then return hot>=1 and hot<=self.c.capacity[self.level] end
+    if rack then return rack>=1 and rack<=self.c.traySize end
+    local bin=key:match("^Bin_(%w+)$") or key:match("^Raw_(%w+)$")
+    return (bin and self.bins[bin]~=nil) or self.c.tip[key]~=nil
+end
+function Counter:canTouch(uid,key)
+    if not self:available(key) then return false end
+    if not self.modes[uid] then return not key:match("^Hot_") end
+    return key:match("^Bin_") or key:match("^Rack_") or key:match("^Hot_") or key=="Waste"
+end
+function Counter:reserved(bin)
+    local count=0
+    for _,h in pairs(self.hands) do if h.source=="Bin_"..bin then count+=1 end end
+    return count
+end
+function Counter:acquire(uid,key,now,drag)
+    if not self:canTouch(uid,key) then return nil,"이 모드에서는 사용할 수 없어요" end
+    local raw=key:match("^Raw_(%w+)$")
+    local bin=key:match("^Bin_(%w+)$")
+    if raw then return self:item(raw,"raw") end
+    if bin then
+        if self.bins[bin]<=0 then return nil,"빈 바스켓이에요" end
+        self.bins[bin]-=1
+        return self:item(bin)
+    end
+    if self.locks[key] then return nil,"다른 사람이 이동 중이에요" end
+    local item=self.places[key]
+    if not item then return nil,"비어 있어요" end
+    if item.prepAt then return nil,"손질 중이에요" end
+    self.rules.stop(item,now)
+    self.places[key]=nil
+    if drag then self.locks[key]=uid end
+    return item
+end
+function Counter:take(uid,key,token,now)
+    if not self.modes[uid] or self.hands[uid] then return false,"조리 모드에서 한 개씩 이동하세요" end
+    local item,msg=self:acquire(uid,key,now,true)
+    if not item then return false,msg end
+    self.hands[uid]={item=item,source=key,token=token}
+    return true
+end
+function Counter:release(uid,restore,now)
+    local h=self.hands[uid]
+    if not h then return end
+    self.hands[uid]=nil
+    local src=h.source
+    if self.locks[src]==uid then
+        self.locks[src]=nil
+        if restore then
+            self.places[src]=h.item
+            if src:match("^Hot_") then self:resume(h.item,now);h.item.flipToken=self.revision+1 end
+        end
+    elseif restore then
+        local bin=src:match("^Bin_(%w+)$")
+        if bin then self.bins[bin]+=1 end
+    end
+end
+function Counter:finishPrep(now)
+    local item=self.places.Prep
+    if not item or not item.prepAt or now<item.prepAt then return false end
+    item.prepAt=nil;item.form="batch";item.count=self.c.batch
+    self.revision+=1
+    return true
+end
+function Counter:canStack(base,item,now)
+    if not base or base.kind~=self.layers[1] or item.form~="piece" or item.layers then return false end
+    local nextLayer=(base.layers or 1)+1
+    return self.layers[nextLayer]==item.kind and self:status(base,now)=="Ready" and self:status(item,now)=="Ready"
+end
+function Counter:stack(base,item,now)
+    self.rules.stop(base,now)
+    base.layers=(base.layers or 1)+1
+    if base.layers==#self.layers then base.kind="Toast";base.form="toast" end
+end
+-- Return ok, explanation, keep item (partial refill).
+function Counter:placeItem(uid,key,item,now,source)
+    if not self:canTouch(uid,key) then return false,"놓을 자리를 선택하세요" end
+    if source==key then return false,"제자리에 놓았어요" end
+    if self.locks[key] then return false,"다른 사람이 이동 중인 자리예요" end
+    if key=="Waste" then return true end
+    local other=self.places[key]
+    local bin=key:match("^Bin_(%w+)$")
+    if bin then
+        local fresh=item.form=="piece" and not item.layers and item.heat[1]==0 and item.heat[2]==0 and not item.since
+        if bin~=item.kind or (item.form~="batch" and not fresh) then return false,"같은 재료만 보충하세요" end
+        local space=self.c.binCap-self.bins[bin]-self:reserved(bin)
+        if space<=0 then return false,"바스켓이 가득 찼어요" end
+        local n=math.min(space,item.count or 1)
+        self.bins[bin]+=n
+        if item.form=="batch" then item.count-=n;return true,nil,item.count>0 end
+        return true
+    end
+    local hot=key:match("^Hot_")
+    local rack=key:match("^Rack_")
+    if hot or rack then
+        if other then
+            if not self:canStack(other,item,now) then return false,"이미 물품이 있거나 조합이 맞지 않아요" end
+            self:stack(other,item,now);return true
+        end
+        if hot then
+            if item.form~="piece" and not item.layers then return false,"불판에 올릴 재료가 아니에요" end
+            local def=self.catalog.ingredient(item.kind)
+            if not (def and def.seconds) and not item.layers then return false,"작업대 또는 구운 빵 위에 놓으세요" end
+            self:resume(item,now);item.flipToken=self.revision+1
+        else
+            self.rules.stop(item,now)
+        end
+        self.places[key]=item;return true
+    end
+    if other then return false,"이미 물품이 놓여 있어요" end
+    if key=="Prep" and item.form=="raw" then item.form="unprepped"
+    elseif key=="Wrap" and item.form=="toast" then item.kind="Parcel";item.form="parcel"
+    elseif key=="Guest" and item.form=="parcel" then self.served+=1;return true,"주문 전달 완료"
+    else return false,"이 물품을 놓을 수 없는 자리예요" end
+    self.places[key]=item
+    return true
+end
+function Counter:place(uid,key,now)
+    local h=self.hands[uid]
+    if not h then return false,"잡은 물품이 없어요" end
+    local ok,msg,keep=self:placeItem(uid,key,h.item,now,h.source)
+    if keep then self:release(uid,true,now);return true,msg end
+    return ok,msg
+end
+function Counter:bag(uid)
+    if not self.cargo[uid] then self.cargo[uid]={};self.selected[uid]=0 end
+    return self.cargo[uid]
+end
+function Counter:removeCargo(uid,index)
+    local bag=self:bag(uid)
+    table.remove(bag,index)
+    self.selected[uid]=math.min(index,#bag)
+end
+function Counter:interact(uid,key,now)
+    if self.modes[uid] or not self:canTouch(uid,key) then return false,"일반 모드에서 사용하세요" end
+    local bag=self:bag(uid)
+    local i=self.selected[uid] or 0
+    local item=bag[i]
+    local other=self.places[key]
+    if key=="Prep" and other and other.form=="unprepped" then
+        if other.prepAt then return false,"손질 중이에요" end
+        other.prepAt=now+self.c.prepSeconds;return true,"손질 시작"
+    end
+    local bin=key:match("^Bin_(%w+)$")
+    local raw=key:match("^Raw_")
+    local deposit=item and not raw and (key=="Guest" or key=="Waste" or
+        (bin and item.kind==bin and item.form=="batch") or
+        (not bin and not other) or (key:match("^Rack_") and self:canStack(other,item,now)))
+    if deposit then
+        local ok,msg,keep=self:placeItem(uid,key,item,now,nil)
+        if ok and not keep then self:removeCargo(uid,i) end
+        if ok and key=="Guest" and self.events then self.events.emit("OrderServed",self.revision+1,now,{orderId=self.served,itemId=item.id}) end
+        return ok,msg
+    end
+    if #bag>=self.c.carryCap then return false,"운반 슬롯이 가득 찼어요" end
+    local got,msg=self:acquire(uid,key,now,false)
+    if not got then return false,msg end
+    table.insert(bag,got);self.selected[uid]=#bag
+    return true
+end
+function Counter:dispatch(uid,op,key,token,now)
+    local ok,msg=false,nil
+    if op=="interact" then ok,msg=self:interact(uid,key,now)
+    elseif op=="select" and not self.modes[uid] then
+        local bag=self:bag(uid)
+        if token>=1 and token<=#bag then self.selected[uid]=token;ok=true end
+    elseif op=="discardCargo" and not self.modes[uid] then
+        local bag=self:bag(uid);local i=self.selected[uid] or 0
+        if bag[i] then self:removeCargo(uid,i);ok=true end
+    elseif op=="take" then ok,msg=self:take(uid,key,token,now)
+    elseif op=="drop" or op=="discard" or op=="cancel" then
+        local h=self.hands[uid]
+        if not h or h.token~=token then return false,"지난 입력이에요" end
+        if op=="drop" then ok,msg=self:place(uid,key,now)
+        elseif op=="discard" then ok=true end
+        self:release(uid,not ok,now)
+        self.revision+=1
+        return ok,msg
+    elseif op=="enter" and not self.modes[uid] then self.modes[uid]=true;ok=true
+    elseif op=="exit" or op=="reset" then
+        self:release(uid,true,now);self.modes[uid]=nil
+        if op=="reset" then self.cargo[uid]=nil;self.selected[uid]=nil end
+        ok=true
+    elseif op=="flip" and self.modes[uid] and self:available(key) then
+        local item=self.places[key]
+        if not key:match("^Hot_") or not item or not item.since or self.hands[uid] then return false,"굽는 재료를 가리키세요" end
+        if token~=item.flipToken then return false,"이미 옮기거나 뒤집은 재료예요" end
+        self.rules.stop(item,now);item.side=3-item.side;item.since=now
+        item.flipToken=self.revision+1;ok=true
+    elseif op=="upgrade" and not self.modes[uid] then
+        local cost=self.c.upgradeAt[self.level]
+        if not cost then return false,"최대 크기예요" end
+        if self.served<cost then return false,"누적 "..cost.."개를 전달하면 확장할 수 있어요" end
+        self.level+=1;ok=true
+    end
+    if ok then self.revision+=1 end
+    return ok,msg
+end
+function Counter:snapshot()
+    return {bins=self.bins,places=self.places,hands=self.hands,modes=self.modes,locks=self.locks,cargo=self.cargo,selected=self.selected,level=self.level,served=self.served,revision=self.revision,layers=self.layers}
+end
+return Counter
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="9">
+        <Properties>
+          <string name="Name">Start</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[local Players=game:GetService("Players")
+local Storage=game:GetService("ReplicatedStorage")
+local shared=Storage:WaitForChild("CounterShared")
+local C=require(shared.CounterConfig)
+local rules=require(shared.CookingRules)
+local events=require(script.Parent.DomainEvents)("counter",warn)
+local state=require(script.Parent.Counter).new(C,require(shared.Catalog).new(),rules,events)
+local props=workspace:WaitForChild("FunctionalProps")
+local targets={}
+for _,p in ipairs(props:GetDescendants()) do
+    if p:IsA("BasePart") and (C.tip[p.Name] or p.Name:match("^%a+_")) then
+        assert(not targets[p.Name],"Duplicate work point "..p.Name)
+        targets[p.Name]=p
+    end
+end
+local grill=props:WaitForChild("Griddle")
+local anchor=grill:WaitForChild("ViewAnchor")
+local function updateSurface()
+    local columns=C.capacity[state.level]/2
+    local hotWidth=columns*3.15
+    local width=hotWidth+6.5
+    local left=-width/2
+    local base=anchor.CFrame
+    local function layout(p,x,y,z,w,h,d)
+        p.Size=Vector3.new(w,h,d)
+        p.CFrame=base*CFrame.new(x,y,z)
+    end
+    layout(grill.Worktop,0,-.47,0,width,.4,7.1)
+    layout(grill.HotSurface,left+hotWidth/2+.25,-.09,-.1,hotWidth,.28,4.65)
+    for i=0,3 do
+        local dx=if i<2 then -1 else 1
+        local dz=if i%2==0 then -1 else 1
+        layout(grill["Leg"..i],dx*(width/2-.44),-2.25,dz*3.1,.42,3.14,.42)
+    end
+    for i,k in ipairs(C.ingredients) do
+        layout(targets["Bin_"..k],left+(i-.5)*width/5,-.03,-2.94,width/5-.12,.31,1.1)
+    end
+    for i=1,C.capacity[#C.capacity] do
+        local p=targets["Hot_"..i]
+        local active=i<=C.capacity[state.level]
+        layout(p,left+.25+(math.floor((i-1)/2)+.5)*3.15,.06,-1.24+((i-1)%2)*2.28,3.13,.04,2.26)
+        p.Transparency=1;p.CanCollide=false;p.CanQuery=active
+    end
+    for i=1,C.traySize do
+        local x=left+hotWidth+.62+(math.floor((i-1)/2)+.5)*2.75
+        layout(targets["Rack_"..i],x,-.03,-1.24+((i-1)%2)*2.28,2.62,.31,2.15)
+    end
+    layout(targets.Focus,-.65,-.03,2.97,width-3,.31,.55)
+    layout(targets.Waste,width/2-1.4,-.03,2.97,2.6,.31,.55)
+end
+updateSurface()
+local remote=Instance.new("RemoteEvent")
+remote.Name="CounterActions"
+local limits={}
+local arrivals={}
+local function near(player,key)
+    local p=targets[key]
+    local char=player.Character
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not (root and hum and hum.Health>0 and p) then return false end
+    local at=p.CFrame:PointToObjectSpace(root.Position)
+    local half=p.Size/2
+    local closest=Vector3.new(math.clamp(at.X,-half.X,half.X),math.clamp(at.Y,-half.Y,half.Y),math.clamp(at.Z,-half.Z,half.Z))
+    return (at-closest).Magnitude<=(if key=="Focus" then 7 else C.reach)
+end
+local function broadcast()
+    remote:FireAllClients("state",state:snapshot())
+end
+local function cleanup(player)
+    local id=tostring(player.UserId)
+    if state.hands[id] or state.modes[id] or state.cargo[id] then
+        state:dispatch(id,"reset","",0,workspace:GetServerTimeNow())
+        broadcast()
+    end
+end
+local function attach(p)
+    table.insert(arrivals,p)
+    p.CharacterRemoving:Connect(function() cleanup(p) end)
+end
+Players.PlayerAdded:Connect(attach)
+for _,p in ipairs(Players:GetPlayers()) do attach(p) end
+Players.PlayerRemoving:Connect(function(p)
+    local i=table.find(arrivals,p)
+    if i then table.remove(arrivals,i) end
+    cleanup(p);limits[p]=nil
+    if i and i<=4 and arrivals[4] then remote:FireClient(arrivals[4],"hint","이제 주방을 사용할 수 있어요") end
+end)
+local ops={take=true,drop=true,cancel=true,flip=true,enter=true,exit=true,upgrade=true,discard=true,interact=true,select=true,discardCargo=true}
+remote.OnServerEvent:Connect(function(p,op,key,token)
+    local now=workspace:GetServerTimeNow()
+    local tick=limits[p] or {balance=48,at=now,lastToken=0,lastFlip={}}
+    limits[p]=tick
+    tick.balance=math.min(48,tick.balance+math.max(0,now-tick.at)*24);tick.at=now
+    if type(op)~="string" or type(key)~="string" or #key>40 or type(token)~="number" or token%1~=0 or math.abs(token)>2^50 then return end
+    -- Even after a burst, release/cancel must not strand the item.
+    local id=tostring(p.UserId)
+    local h=state.hands[id]
+    local finishing=(h and token==h.token and (op=="drop" or op=="discard" or op=="cancel")) or (op=="exit" and state.modes[id])
+    if tick.balance<1 and not finishing then return end
+    tick.balance=math.max(0,tick.balance-1)
+    if op=="sync" then remote:FireClient(p,"state",state:snapshot());return end
+    if not ops[op] then return end
+    if (table.find(arrivals,p) or 5)>4 then
+        remote:FireClient(p,"hint","조리 중인 4명 중 자리가 나면 참여할 수 있어요");return
+    end
+    if op=="select" or op=="discardCargo" then
+        local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health<=0 then return end
+    end
+    if op=="take" or op=="interact" then
+        if token<=tick.lastToken then return end
+        tick.lastToken=token
+    end
+    if op=="enter" then key="Focus" elseif op=="upgrade" then key="Upgrade" end
+    local inView=state.modes[id]
+    local valid=near(p,key)
+    if inView and (op=="take" or op=="drop" or op=="flip") then
+        valid=targets[key]~=nil and near(p,"Focus") and state:canTouch(id,key)
+    end
+    if op~="exit" and op~="cancel" and op~="discard" and op~="select" and op~="discardCargo" and not valid then
+        if op=="drop" then key="" else remote:FireClient(p,"hint","작업대 가까이 다가가세요");if op=="take" then remote:FireClient(p,"refused",token) end;return end
+    end
+    if op=="flip" then
+        if not inView or not targets[key] then return end
+        local last=tick.lastFlip[key] or 0
+        if now-last<.18 then return end
+        tick.lastFlip[key]=now
+    end
+    local before=state.revision
+    local oldLevel=state.level
+    local ok,msg=state:dispatch(id,op,key,token,now)
+    if state.level~=oldLevel then updateSurface() end
+    if state.revision~=before then broadcast() end
+    if msg then remote:FireClient(p,"hint",msg) end
+    if not ok and op=="take" then remote:FireClient(p,"refused",token) end
+end)
+remote.Parent=Storage
+-- Recover from an external teleport or a character removed outside the usual path.
+task.spawn(function()
+    while remote.Parent do
+        task.wait(.12)
+        local dirty=state:finishPrep(workspace:GetServerTimeNow())
+        for _,p in ipairs(Players:GetPlayers()) do
+            local id=tostring(p.UserId)
+            if state.modes[id] and not near(p,"Focus") then state:dispatch(id,"exit","",0,workspace:GetServerTimeNow());dirty=true end
+        end
+        if dirty then broadcast() end
+    end
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">DomainEvents</string>
+          <string name="Source"><![CDATA[-- Match-local post-commit notifications. Never let a listener yield in a transaction.
+return function(matchId,report)
+    local listeners,serial,closed={},0,false
+    local function subscribe(kind,fn)
+        assert(not closed and type(fn)=="function")
+        local key={}
+        listeners[key]={kind=kind,fn=fn}
+        return function() listeners[key]=nil end
+    end
+    local function emit(kind,revision,time,payload)
+        if closed then return end
+        serial+=1
+        local event=table.freeze({matchId=matchId,type=kind,revision=revision,serverTime=time,
+            eventId=matchId.."/e"..serial,payload=table.freeze(table.clone(payload))})
+        for _,entry in pairs(table.clone(listeners)) do
+            if entry.kind==kind then
+                local thread=coroutine.create(entry.fn)
+                local ok,err=coroutine.resume(thread,event)
+                if not ok then report(tostring(err))
+                elseif coroutine.status(thread)~="dead" then
+                    coroutine.close(thread)
+                    report("Subscriber may not yield")
+                end
+            end
+        end
+    end
+    return {subscribe=subscribe,emit=emit,close=function() closed=true;table.clear(listeners) end,
+        empty=function() return next(listeners)==nil end}
+end
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="11">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="12">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="13">
+        <Properties>
+          <string name="Name">CounterClient</string>
+        </Properties>
+        <Item class="ModuleScript" referent="14">
+          <Properties>
+            <string name="Name">FoodView</string>
+            <string name="Source"><![CDATA[-- Lightweight local models. The server owns every item and cooking timestamp.
+local View={}
+View.__index=View
+local function slab(parent,name,size,offset,color)
+    local p=Instance.new("Part")
+    p.Name=name;p.Size=size;p.Color=color;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
+    p.CastShadow=false;p.Material=Enum.Material.SmoothPlastic;p.CFrame=CFrame.new(offset);p.Parent=parent
+    return p
+end
+function View.new(config,rules,catalog)
+    local self=setmetatable({c=config,rules=rules,catalog=catalog,models={}},View)
+    self.folder=Instance.new("Folder");self.folder.Name="CounterFoodView";self.folder.Parent=workspace
+    return self
+end
+function View:make(item,layers)
+    local m=Instance.new("Model")
+    m.Name=self.c.label[item.kind] or item.kind
+    local parts={}
+    local function piece(name,x,y,z,w,h,d,color)
+        local p=slab(m,name,Vector3.new(w,h,d),Vector3.new(x,y,z),color);table.insert(parts,p);return p
+    end
+    local function rgb(k) return Color3.fromRGB(table.unpack(self.c.color[k])) end
+    local function add(k,y,scale)
+        local s=scale or 1
+        if k=="Bread" then
+            local crust=piece("Crust",0,y+.13,0,1.84*s,.26,1.51*s,Color3.fromRGB(164,100,58))
+            local face=piece("Crumb",0,y+.273,0,1.61*s,.045,1.28*s,rgb(k))
+            return face,crust
+        elseif k=="CornEgg" then
+            local egg=piece("Egg",0,y+.12,0,1.56*s,.24,1.22*s,rgb(k))
+            for i=1,3 do piece("Corn",(i-2)*.34,y+.25,if i==2 then .24 else -.19,.14,.07,.13,Color3.fromRGB(255,236,152)) end
+            return egg
+        elseif k=="Ham" then
+            local ham=piece("Ham",0,y+.1,0,1.58*s,.2,1.25*s,rgb(k))
+            for i=1,3 do piece("Sear",(i-2)*.37,y+.206,0,.05,.018,.79,Color3.fromRGB(183,109,100)) end
+            return ham
+        elseif k=="Cheddar" then return piece("Cheese",.04,y+.06,.03,1.6*s,.12,1.38*s,rgb(k))
+        else return piece("Sauce",0,y+.05,0,1.08*s,.10,.55*s,rgb(k)) end
+    end
+    local face,bottom
+    if item.kind=="Parcel" then
+        piece("Paper",0,.28,0,1.94,.55,1.53,rgb("Parcel"))
+        piece("Band",0,.57,0,.41,.045,1.55,Color3.fromRGB(77,125,99))
+    elseif item.form=="batch" or item.form=="raw" or item.form=="unprepped" then
+        piece("Tray",0,.08,0,1.93,.16,1.60,Color3.fromRGB(89,112,107))
+        add(item.kind,.16,.85)
+        if item.form=="batch" then add(item.kind,.4,.76) end
+    else
+        local count=item.layers or 1
+        for i=1,count do
+            local p=add(if item.layers then layers[i] else item.kind,(i-1)*.22)
+            if i==1 then face=p end
+        end
+    end
+    local def=self.catalog.ingredient(item.kind)
+    if item.form=="piece" and not item.layers and def and def.seconds then
+        bottom=piece("Bottom",0,.008,0,if item.kind=="Bread" then 1.61 else 1.43,.035,1.14,rgb(item.kind))
+    end
+    m.WorldPivot=CFrame.new();m.Parent=self.folder
+    return {model=m,face=face,bottom=bottom,base=face and face.Color}
+end
+function View:draw(key,item,cf,now,layers,seen)
+    seen[key]=true
+    local sig=table.concat({item.id,item.kind,item.form,item.layers or 0},"/")
+    local obj=self.models[key]
+    if not obj or obj.sig~=sig then
+        if obj then obj.model:Destroy() end
+        obj=self:make(item,layers);obj.sig=sig;self.models[key]=obj
+    end
+    local def=self.catalog.ingredient(item.kind)
+    local rot,lift,pivotY=0,0,0
+    if def and def.seconds and item.form=="piece" and not item.layers then
+        local a,b=self.rules.heat(item,now)
+        local golden=Color3.fromRGB(163,100,57)
+        local charcoal=Color3.fromRGB(52,43,37)
+        local function shade(seconds)
+            local ratio=seconds/def.seconds
+            if ratio>self.c.heat.high then return charcoal end
+            return obj.base:Lerp(golden,math.clamp(ratio*.76,0,1))
+        end
+        if obj.face then obj.face.Color=shade(b) end
+        if obj.bottom then obj.bottom.Color=shade(a) end
+        local crust=obj.model:FindFirstChild("Crust")
+        if crust then crust.Color=Color3.fromRGB(175,116,71):Lerp(charcoal,math.clamp(math.max(a,b)/def.seconds*.24,0,1)) end
+        rot=if item.side==2 then math.pi else 0
+        pivotY=if item.kind=="Bread" then .15 else .12
+        if obj.side and obj.side~=item.side then obj.turnedAt=now end
+        obj.side=item.side
+        if obj.turnedAt then
+            local phase=math.clamp((now-obj.turnedAt)/.24,0,1)
+            rot=if item.side==2 then phase*math.pi else (1-phase)*math.pi
+            lift=math.sin(phase*math.pi)*.8
+        end
+    end
+    local transform=cf*CFrame.new(0,lift+pivotY,0)*CFrame.Angles(0,0,rot)*CFrame.new(0,-pivotY,0)
+    if obj.transform~=transform then obj.model:PivotTo(transform);obj.transform=transform end
+end
+function View:prune(seen)
+    for key,obj in pairs(self.models) do
+        if not seen[key] then obj.model:Destroy();self.models[key]=nil end
+    end
+end
+return View
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="15">
+          <Properties>
+            <string name="Name">Panel</string>
+            <string name="Source"><![CDATA[local Panel={}
+Panel.__index=Panel
+local green=Color3.fromRGB(43,79,65)
+local ink=Color3.fromRGB(253,248,226)
+local function block(parent,kind,txt,xy,size)
+    local o=Instance.new(kind)
+    o.BackgroundColor3=green;o.BackgroundTransparency=.10;o.BorderSizePixel=0
+    o.Font=Enum.Font.GothamMedium;o.TextColor3=ink;o.TextSize=15;o.TextWrapped=true;o.Text=txt
+    o.Position=xy;o.Size=size;o.Parent=parent
+    local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,8);c.Parent=o
+    return o
+end
+function Panel.new(player,touch)
+    local self=setmetatable({},Panel)
+    local gui=Instance.new("ScreenGui");gui.Name="ToastCounter";gui.ResetOnSpawn=false;gui.DisplayOrder=5
+    gui.Parent=player:WaitForChild("PlayerGui")
+    self.gui=gui
+    self.order=block(gui,"TextLabel","",UDim2.fromOffset(10,7),UDim2.new(.63,-16,0,34))
+    self.book=block(gui,"TextButton","레시피",UDim2.fromOffset(10,48),UDim2.fromOffset(76,34))
+    self.recipe=block(gui,"TextLabel","",UDim2.fromScale(.5,.46),UDim2.new(.78,0,0,192))
+    self.recipe.AnchorPoint=Vector2.new(.5,.5);self.recipe.Visible=false;self.recipe.ZIndex=4
+    self.book.Activated:Connect(function() self.recipe.Visible=not self.recipe.Visible end)
+    self.help=block(gui,"TextLabel","",UDim2.new(.5,0,1,-12),UDim2.new(.74,0,0,49))
+    self.help.AnchorPoint=Vector2.new(.5,1)
+    self.note=block(gui,"TextLabel","",UDim2.new(.5,0,0,48),UDim2.new(.67,0,0,30))
+    self.note.AnchorPoint=Vector2.new(.5,0);self.note.Visible=false
+    self.note.BackgroundColor3=Color3.fromRGB(139,85,49);self.untilTime=0
+    self.cross=block(gui,"TextLabel","•",UDim2.fromScale(.5,.5),UDim2.fromOffset(14,18))
+    self.cross.AnchorPoint=Vector2.new(.5,.5);self.cross.BackgroundTransparency=1;self.cross.Visible=false
+    self.carry={}
+    for i=1,4 do
+        local b=block(gui,"TextButton",tostring(i),UDim2.new(.5+(i-2.5)*.20,0,1,-70),UDim2.new(.19,0,0,34))
+        b.AnchorPoint=Vector2.new(.5,1);b.TextSize=12;self.carry[i]=b
+    end
+    self.buttons={}
+    if touch then
+        for i,k in ipairs({"action","exit","discard","view"}) do
+            self.buttons[k]=block(gui,"TextButton","",UDim2.new(1,-91,0,48+(i-1)*36),UDim2.fromOffset(80,32))
+        end
+    end
+    return self
+end
+function Panel:hint(text)
+    self.note.Text=text;self.note.Visible=true;self.untilTime=os.clock()+2.3
+end
+function Panel:label(part)
+    local gui=Instance.new("BillboardGui")
+    gui.Name="WorkLabel";gui.Adornee=part;gui.AlwaysOnTop=false
+    gui.StudsOffsetWorldSpace=Vector3.new(0,.58,0);gui.Size=UDim2.fromOffset(82,22);gui.MaxDistance=32;gui.Parent=part
+    local t=block(gui,"TextLabel","",UDim2.fromScale(0,0),UDim2.fromScale(1,1))
+    t.TextSize=12;t.BackgroundTransparency=.22
+    return t
+end
+return Panel
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="16">
+          <Properties>
+            <string name="Name">Start</string>
+            <string name="Source"><![CDATA[local Players=game:GetService("Players")
+local UIS=game:GetService("UserInputService")
+local Run=game:GetService("RunService")
+local Storage=game:GetService("ReplicatedStorage")
+local player=Players.LocalPlayer
+local uid=tostring(player.UserId)
+local shared=Storage:WaitForChild("CounterShared")
+local C=require(shared:WaitForChild("CounterConfig"))
+local catalog=require(shared:WaitForChild("Catalog")).new()
+local rules=require(shared:WaitForChild("CookingRules"))
+local view=require(script.Parent.FoodView).new(C,rules,catalog)
+local touch=UIS.TouchEnabled
+local ui=require(script.Parent.Panel).new(player,touch)
+local remote=Storage:WaitForChild("CounterActions")
+local props=workspace:WaitForChild("FunctionalProps")
+local grill=props:WaitForChild("Griddle")
+local anchor=grill:WaitForChild("ViewAnchor")
+local targets,labels={},{}
+local function index(p)
+    if not p:IsA("BasePart") or not (C.tip[p.Name] or p.Name:match("^%a+_")) then return end
+    targets[p.Name]=p
+    if not p.Name:match("^Hot_") then labels[p.Name]=ui:label(p) end
+end
+for _,p in ipairs(props:GetDescendants()) do index(p) end
+local params=RaycastParams.new()
+params.FilterType=Enum.RaycastFilterType.Include
+local state,gesture,pendingTouch,selection,aim,saved
+local hidden={}
+local backdrop
+local function isolate(on)
+    if not on then
+        for p,v in pairs(hidden) do if p.Parent then p.LocalTransparencyModifier=v end end
+        table.clear(hidden)
+        if backdrop then backdrop:Destroy();backdrop=nil end
+        return
+    end
+    local function hide(p)
+        if p:IsA("BasePart") then
+            if hidden[p]==nil then hidden[p]=p.LocalTransparencyModifier end
+            p.LocalTransparencyModifier=1
+        end
+    end
+    local floor=workspace:FindFirstChild("Floor")
+    if floor then hide(floor) end
+    if not backdrop then
+        backdrop=Instance.new("Part");backdrop.Name="LocalCookBackdrop"
+        backdrop.Size=Vector3.new(180,.15,180);backdrop.Anchored=true
+        backdrop.CanCollide=false;backdrop.CanTouch=false;backdrop.CanQuery=false;backdrop.CastShadow=false
+        backdrop.Color=Color3.fromRGB(116,123,122);backdrop.Material=Enum.Material.SmoothPlastic
+        backdrop.Parent=workspace
+    end
+    backdrop.CFrame=anchor.CFrame*CFrame.new(0,-3.65,0)
+    for _,m in ipairs(props:GetChildren()) do if m~=grill then for _,p in ipairs(m:GetDescendants()) do hide(p) end end end
+    for _,who in ipairs(Players:GetPlayers()) do if who.Character then for _,p in ipairs(who.Character:GetDescendants()) do hide(p) end end end
+end
+local cooking,leaving,first=false,false,false
+local token=0
+local function send(op,key,n) remote:FireServer(op,key or "",n or 0) end
+local function refreshRays()
+    local parts={}
+    for key,p in pairs(targets) do
+        local i=tonumber(key:match("^Hot_(%d+)$"))
+        if (not cooking or p:IsDescendantOf(grill)) and (not i or (state and i<=C.capacity[state.level])) then table.insert(parts,p) end
+    end
+    params.FilterDescendantsInstances=parts
+end
+props.DescendantAdded:Connect(function(p) index(p);refreshRays() end)
+local function pointer()
+    if pendingTouch then return pendingTouch.pos end
+    if not cooking and first then return workspace.CurrentCamera.ViewportSize/2 end
+    return UIS:GetMouseLocation()
+end
+local function rayAt(pos)
+    local cam=workspace.CurrentCamera
+    if not cam then return nil,nil end
+    local ray=cam:ViewportPointToRay(pos.X,pos.Y)
+    local hit=workspace:Raycast(ray.Origin,ray.Direction*130,params)
+    return if hit then hit.Instance.Name else nil,if hit then hit.Position else nil
+end
+local function nearFocus()
+    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    local p=targets.Focus
+    if not root or not p then return false end
+    local v=p.CFrame:PointToObjectSpace(root.Position)
+    local h=p.Size/2
+    local q=Vector3.new(math.clamp(v.X,-h.X,h.X),math.clamp(v.Y,-h.Y,h.Y),math.clamp(v.Z,-h.Z,h.Z))
+    return (v-q).Magnitude<=7
+end
+local function exit()
+    if not cooking or leaving then return end
+    leaving=true;gesture=nil;pendingTouch=nil;selection=nil;send("exit")
+end
+local function cameraMode(on)
+    if cooking==on then return end
+    cooking=on;leaving=false
+    isolate(on)
+    local cam=workspace.CurrentCamera
+    if on then
+        saved={cf=cam.CFrame,fov=cam.FieldOfView,mode=player.CameraMode,mouse=UIS.MouseBehavior,icon=UIS.MouseIconEnabled}
+        player.CameraMode=Enum.CameraMode.Classic
+        cam.CameraType=Enum.CameraType.Scriptable
+        UIS.MouseBehavior=Enum.MouseBehavior.Default;UIS.MouseIconEnabled=true
+    elseif saved then
+        cam.CameraType=Enum.CameraType.Custom;cam.FieldOfView=saved.fov;cam.CFrame=saved.cf
+        player.CameraMode=saved.mode;UIS.MouseBehavior=saved.mouse;UIS.MouseIconEnabled=saved.icon
+        saved=nil;gesture=nil;pendingTouch=nil;selection=nil
+    end
+end
+local function setView()
+    if cooking then return end
+    first=not first
+    player.CameraMode=if first then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+    if not first then
+        local prior=player.CameraMinZoomDistance
+        player.CameraMinZoomDistance=8
+        task.defer(function() player.CameraMinZoomDistance=prior end)
+    end
+end
+local function action(key)
+    if ui.recipe.Visible then return end
+    if cooking then
+        local item=key and state.places[key]
+        send("flip",key,item and item.flipToken or 0)
+    elseif nearFocus() then send("enter","Focus")
+    else ui:hint("불판 앞 초록 손잡이로 다가가세요") end
+end
+local function discard()
+    if cooking then
+        if gesture then send("discard","",gesture.token);gesture=nil;pendingTouch=nil end
+    else send("discardCargo") end
+end
+local function begin(key)
+    if not state or gesture or not key or ui.recipe.Visible then return end
+    if not cooking then
+        if key=="Upgrade" then send("upgrade",key);return end
+        if key~="Focus" then token+=1;send("interact",key,token) end
+        return
+    end
+    if key=="Focus" or key=="Guest" or key=="Waste" then return end
+    token+=1;gesture={token=token,source=key}
+    send("take",key,token)
+end
+local function drop(key)
+    if not cooking or not gesture then return end
+    send("drop",key,gesture.token);gesture=nil
+end
+local function cancel()
+    pendingTouch=nil
+    if gesture then send("cancel","",gesture.token);gesture=nil end
+end
+ui.book.Activated:Connect(cancel)
+if touch then
+    ui.buttons.action.Activated:Connect(function() action(selection) end)
+    ui.buttons.exit.Activated:Connect(exit)
+    ui.buttons.discard.Activated:Connect(discard)
+    ui.buttons.view.Activated:Connect(setView)
+end
+local keys={[Enum.KeyCode.One]=1,[Enum.KeyCode.Two]=2,[Enum.KeyCode.Three]=3,[Enum.KeyCode.Four]=4}
+for i,button in ipairs(ui.carry) do button.Activated:Connect(function() if not cooking then send("select","",i) end end) end
+local walk={[Enum.KeyCode.W]=true,[Enum.KeyCode.A]=true,[Enum.KeyCode.S]=true,[Enum.KeyCode.D]=true,
+    [Enum.KeyCode.Up]=true,[Enum.KeyCode.Down]=true,[Enum.KeyCode.Left]=true,[Enum.KeyCode.Right]=true}
+UIS.InputBegan:Connect(function(input,processed)
+    if processed or not state then return end
+    if cooking and walk[input.KeyCode] then exit();return end
+    if keys[input.KeyCode] and not cooking and not ui.recipe.Visible then send("select","",keys[input.KeyCode]);return end
+    if input.KeyCode==Enum.KeyCode.V then setView();return end
+    if input.KeyCode==Enum.KeyCode.Q then discard();return end
+    if input.KeyCode==Enum.KeyCode.E then action(rayAt(pointer()));return end
+    if ui.recipe.Visible then return end
+    if input.UserInputType==Enum.UserInputType.MouseButton1 then begin(rayAt(pointer()))
+    elseif input.UserInputType==Enum.UserInputType.Touch and not pendingTouch then
+        local pos=Vector2.new(input.Position.X,input.Position.Y)
+        local key=rayAt(pos)
+        if key and not cooking then
+            pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false,roam=true};return
+        end
+        if key then
+            selection=key
+            pendingTouch={input=input,pos=pos,start=pos,source=key,at=os.clock(),began=false}
+        end
+    end
+end)
+UIS.InputChanged:Connect(function(input)
+    if pendingTouch and input==pendingTouch.input then
+        pendingTouch.pos=Vector2.new(input.Position.X,input.Position.Y)
+    end
+end)
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseButton1 then
+        if cooking and ui.recipe.Visible then cancel() else drop(rayAt(pointer())) end
+    elseif pendingTouch and pendingTouch.input==input then
+        local point=Vector2.new(input.Position.X,input.Position.Y)
+        if pendingTouch.roam then
+            if (point-pendingTouch.start).Magnitude<12 then begin(pendingTouch.source) end
+        elseif pendingTouch.began then drop(rayAt(point))
+        elseif pendingTouch.source=="Upgrade" then send("upgrade","Upgrade") end
+        pendingTouch=nil
+    end
+end)
+UIS.WindowFocusReleased:Connect(function() cancel();exit() end)
+player.CharacterRemoving:Connect(function() cancel();cameraMode(false);refreshRays() end)
+remote.OnClientEvent:Connect(function(kind,value)
+    if kind=="hint" then ui:hint(value);return end
+    if kind=="refused" then if gesture and gesture.token==value then gesture=nil end;return end
+    if kind~="state" then return end
+    state=value;cameraMode(state.modes[uid]==true);refreshRays()
+    ui.order.Text=string.format("햄치즈 토스트   ·   전달 %d개   |   불판 Lv.%d  ·  %d칸",state.served,state.level,C.capacity[state.level])
+    local layers={}
+    for _,k in ipairs(state.layers) do table.insert(layers,C.label[k]) end
+    ui.recipe.Text="햄치즈 토스트\n\n"..table.concat(layers," → ").."\n\n식빵·햄 한 면 3초, 계란 한 면 5초. 아래 빵에 계란을 얹으면 가열이 멈춰요.\n작업대에서 조립·보관 → 포장대 → 손님"
+    for key,label in pairs(labels) do
+        local bin=key:match("^Bin_(%w+)$")
+        local raw=key:match("^Raw_(%w+)$")
+        if bin then label.Text=C.label[bin].."  "..state.bins[bin].."/"..C.binCap
+        elseif raw then label.Text=C.label[raw]
+        else label.Text=C.title(key) end
+        if key=="Focus" then label.Text="E  조리" end
+        label.Parent.Enabled=not cooking or bin~=nil or key:match("^Rack_")~=nil or key=="Waste"
+    end
+end)
+local function holdingModel(id,hand,cam,hit)
+    if id==uid and cooking then
+        if hit then return CFrame.new(hit+Vector3.new(0,.7,0))*anchor.CFrame.Rotation end
+        local point=pointer()
+        local ray=cam:ViewportPointToRay(point.X,point.Y)
+        if math.abs(ray.Direction.Y)>.01 then
+            local t=(anchor.Position.Y+1-ray.Origin.Y)/ray.Direction.Y
+            if t>0 then return CFrame.new(ray.Origin+ray.Direction*t)*anchor.CFrame.Rotation end
+        end
+    end
+    if id==uid and first then return cam.CFrame*CFrame.new(.84,-.64,-2.55) end
+    local who=Players:GetPlayerByUserId(tonumber(id))
+    local ch=who and who.Character
+    local arm=ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm") or ch:FindFirstChild("HumanoidRootPart"))
+    if arm then return CFrame.new(arm.Position)*ch:GetPivot().Rotation*CFrame.new(.22,.03,-.65) end
+    return nil
+end
+local function guidance(key,hand,now)
+    if not cooking then
+        local bag=(state.cargo or {})[uid] or {}
+        local chosen=bag[(state.selected or {})[uid] or 0]
+        if key=="Prep" and state.places.Prep and state.places.Prep.prepAt then
+            return "손질 중 · "..math.clamp(math.floor((1-(state.places.Prep.prepAt-now)/C.prepSeconds)*100),0,100).."%"
+        end
+        if chosen and key and key:match("^Rack_") and not state.places[key] then return C.label[chosen.kind].." · 클릭하여 내려놓기" end
+        if chosen and key and key:match("^Bin_") and chosen.form=="batch" then return C.label[chosen.kind].." · 같은 바스켓 클릭하여 보충" end
+    end
+    if hand then return "들고 있음  ·  "..C.label[hand.item.kind].."   |   놓을 자리에서 떼기   ·   "..(if touch then "버리기 버튼" else "Q 폐기") end
+    local item=key and state.places[key]
+    if item and item.since then
+        local code,a,b=rules.evaluate(item,now,catalog.ingredient(item.kind),C.heat)
+        local desc=if code=="Burnt" then "탐 · 폐기" elseif code=="Ready" then "양면 완성" else "굽는 중"
+        return string.format("%s   ·   A %d%%   B %d%%   ·   %s   |   %s",C.label[item.kind],math.floor(a*100),math.floor(b*100),desc,if touch then "선택 후 뒤집기" else "E 뒤집기")
+    end
+    if item and item.layers and item.layers<#state.layers then return "다음 재료  ·  "..C.label[state.layers[item.layers+1]] end
+    if key=="Prep" and item and item.form=="unprepped" then return C.prep[item.kind]..(if item.prepAt then " · 손질 중" else " · 클릭하여 손질 시작") end
+    if key=="Prep" then return if item then C.label[item.kind].." "..(item.count or 1).."개 · 클릭하여 들기" else "원재료를 들고 도마를 클릭하세요" end
+    if key=="Upgrade" then return if C.upgradeAt[state.level] then "누적 "..C.upgradeAt[state.level].."개 전달 후 눌러서 불판 확장" else "최대 크기의 불판" end
+    if key=="Wrap" then return "완성 토스트를 여기에 놓아 포장하세요" end
+    if key=="Guest" then return "포장한 토스트를 손님 앞에 놓으세요" end
+    if cooking then return if touch then "길게 눌러 이동 · 재료 탭 후 뒤집기 · 이동하면 나가기" else "좌클릭 홀드로 이동   ·   E 뒤집기   ·   WASD로 나가기" end
+    if nearFocus() then return if touch then "조리 버튼으로 불판 보기" else "E  불판 보기   ·   V  시점 전환" end
+    return "클릭: 집기/놓기 · 1~4: 운반 물품 선택 · Q: 폐기 · E: 조리"
+end
+refreshRays()
+send("sync")
+Run:BindToRenderStep("ToastCounterView",Enum.RenderPriority.Camera.Value+1,function()
+    local cam=workspace.CurrentCamera
+    if not state or not cam then return end
+    if cooking then
+        local aspect=cam.ViewportSize.X/math.max(1,cam.ViewportSize.Y)
+        local loc=anchor.CFrame
+        local width=grill.Worktop.Size.X
+        local depth=grill.Worktop.Size.Z
+        local distance=math.max((depth/2+0.8)/math.tan(math.rad(25)),(width/2+0.6)/(math.tan(math.rad(25))*aspect))
+        isolate(true)
+        local eye=loc:PointToWorldSpace(Vector3.new(0,distance,distance*.13))
+        cam.CameraType=Enum.CameraType.Scriptable;cam.FieldOfView=50
+        cam.CFrame=CFrame.lookAt(eye,loc.Position,loc.UpVector)
+        UIS.MouseBehavior=Enum.MouseBehavior.Default
+        local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if h and h.MoveDirection.Magnitude>.17 then exit() end
+    end
+    if pendingTouch and not pendingTouch.roam and not pendingTouch.began and (os.clock()-pendingTouch.at>.18 or (pendingTouch.pos-pendingTouch.start).Magnitude>8) then
+        pendingTouch.began=true;begin(pendingTouch.source)
+    end
+    local key,hit=rayAt(pointer())
+    aim=if touch and not pendingTouch and UIS:GetLastInputType()==Enum.UserInputType.Touch then selection else key
+    local now=workspace:GetServerTimeNow()
+    local seen={}
+    for location,item in pairs(state.places) do
+        local p=targets[location]
+        if p and (not cooking or p:IsDescendantOf(grill)) then view:draw(location,item,p.CFrame*CFrame.new(0,p.Size.Y/2+.02,0),now,state.layers,seen) end
+    end
+    for id,hand in pairs(state.hands) do
+        local cf=holdingModel(id,hand,cam,hit)
+        if cf and (not cooking or id==uid) then view:draw("hand/"..id,hand.item,cf,now,state.layers,seen) end
+    end
+    if not cooking then
+        for id,bag in pairs(state.cargo or {}) do
+            for i,item in ipairs(bag) do
+                local cf=holdingModel(id,{item=item},cam,nil)
+                if cf then view:draw("cargo/"..id.."/"..i,item,cf*CFrame.new((i-1)*.38,(i-1)*.38,0),now,state.layers,seen) end
+            end
+        end
+    end
+    local bag=(state.cargo or {})[uid] or {}
+    for i,button in ipairs(ui.carry) do
+        local item=bag[i]
+        button.Visible=not cooking
+        button.Text=tostring(i).."  "..(if item then C.label[item.kind]..(if item.count then " ×"..item.count else "") else "—")
+        button.BackgroundColor3=if (state.selected or {})[uid]==i then Color3.fromRGB(88,135,109) else Color3.fromRGB(43,79,65)
+    end
+    -- Stock levels are visible in the trays as well as on their labels.
+    for _,k in ipairs(C.ingredients) do
+        for _,prefix in ipairs({"Bin_","Raw_"}) do
+            local name=prefix..k;local p=targets[name]
+            if p and (not cooking or prefix=="Bin_") and (prefix=="Raw_" or state.bins[k]>0) then
+                local item={id=0,kind=k,form=if prefix=="Raw_" then "raw" else "piece",heat={0,0},side=1}
+                view:draw("stock/"..name,item,p.CFrame*CFrame.new(0,p.Size.Y/2+.01,0),now,state.layers,seen)
+            end
+        end
+    end
+    view:prune(seen)
+    ui.cross.Visible=first and not cooking and not ui.recipe.Visible
+    ui.help.Text=guidance(aim,state.hands[uid],now)
+    ui.note.Visible=os.clock()<ui.untilTime
+    if touch then
+        ui.buttons.action.Visible=cooking or nearFocus();ui.buttons.action.Text=if cooking then "뒤집기" else "조리"
+        ui.buttons.exit.Visible=cooking;ui.buttons.exit.Text="나가기"
+        ui.buttons.discard.Visible=state.hands[uid]~=nil or (not cooking and #bag>0);ui.buttons.discard.Text="버리기"
+        ui.buttons.view.Visible=not cooking;ui.buttons.view.Text="시점"
+    end
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="17">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+    <Item class="Part" referent="18">
+      <Properties>
+        <string name="Name">Floor</string>
+        <bool name="Anchored">true</bool>
+        <token name="BottomSurface">0</token>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>-0.45</Y>
+          <Z>1</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">13225406</Color3uint8>
+        <token name="Material">816</token>
+        <Vector3 name="size">
+          <X>78</X>
+          <Y>0.9</Y>
+          <Z>58</Z>
+        </Vector3>
+        <token name="TopSurface">0</token>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="19">
+      <Properties>
+        <string name="Name">FunctionalProps</string>
+      </Properties>
+      <Item class="Model" referent="20">
+        <Properties>
+          <string name="Name">Expansion</string>
+          <bool name="NeedsPivotMigration">false</bool>
+        </Properties>
+        <Item class="Part" referent="21">
+          <Properties>
+            <string name="Name">Leg0</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>7.04</X>
+              <Y>1.57</Y>
+              <Z>5.12</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>0.42</X>
+              <Y>3.14</Y>
+              <Z>0.42</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="22">
+          <Properties>
+            <string name="Name">Leg1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>7.04</X>
+              <Y>1.57</Y>
+              <Z>6.88</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>0.42</X>
+              <Y>3.14</Y>
+              <Z>0.42</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="23">
+          <Properties>
+            <string name="Name">Leg2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>9.36</X>
+              <Y>1.57</Y>
+              <Z>5.12</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>0.42</X>
+              <Y>3.14</Y>
+              <Z>0.42</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="24">
+          <Properties>
+            <string name="Name">Leg3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>9.36</X>
+              <Y>1.57</Y>
+              <Z>6.88</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>0.42</X>
+              <Y>3.14</Y>
+              <Z>0.42</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="25">
+          <Properties>
+            <string name="Name">Upgrade</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>8.2</X>
+              <Y>3.7</Y>
+              <Z>6</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <Color3uint8 name="Color3uint8">15183697</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size">
+              <X>2.73</X>
+              <Y>0.31</Y>
+              <Z>2.13</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="26">
+          <Properties>
+            <string name="Name">Worktop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame">
+              <X>8.2</X>
+              <Y>3.35</Y>
+              <Z>6</Z>
+              <R00>1</R00>
+              <R01>0</R01>
+              <R02>0</R02>
+              <R10>0</R10>
+              <R11>1</R11>
+              <R12>0</R12>
+              <R20>0</R20>
+              <R21>0</R21>
+              <R22>1</R22>
+            </CoordinateFrame>
+            <Color3uint8 name="Color3uint8">9216412</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size">
+              <X>3.2</X>
+              <Y>0.4</Y>
+              <Z>2.6</Z>
+            </Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Model" referent="27">
+        <Properties>
+          <string name="Name">Griddle</string>
+          <bool name="NeedsPivotMigration">false</bool>
+        </Properties>
+        <Item class="Part" referent="28">
+          <Properties>
+            <string name="Name">Bin_Bread</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-5.12</X><Y>3.79</Y><Z>-3.89</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">15845003</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.44</X><Y>0.31</Y><Z>1.1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="29">
+          <Properties>
+            <string name="Name">Bin_Cheddar</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>2.5600000000000005</X><Y>3.79</Y><Z>-3.89</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">16297021</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.44</X><Y>0.31</Y><Z>1.1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="30">
+          <Properties>
+            <string name="Name">Bin_CornEgg</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-2.5599999999999996</X><Y>3.79</Y><Z>-3.89</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">16701781</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.44</X><Y>0.31</Y><Z>1.1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="31">
+          <Properties>
+            <string name="Name">Bin_Ham</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>0</X><Y>3.79</Y><Z>-3.89</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">14848135</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.44</X><Y>0.31</Y><Z>1.1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="32">
+          <Properties>
+            <string name="Name">Bin_SweetSauce</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>5.119999999999999</X><Y>3.79</Y><Z>-3.89</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">12089422</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.44</X><Y>0.31</Y><Z>1.1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="33">
+          <Properties>
+            <string name="Name">Focus</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-0.65</X><Y>3.79</Y><Z>2.02</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3894110</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>9.8</X><Y>0.31</Y><Z>0.55</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="34">
+          <Properties>
+            <string name="Name">Hot_1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-4.575</X><Y>3.88</Y><Z>-2.19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">true</bool>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="35">
+          <Properties>
+            <string name="Name">Hot_2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-4.575</X><Y>3.88</Y><Z>0.08999999999999986</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">true</bool>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="36">
+          <Properties>
+            <string name="Name">Hot_3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-1.4250000000000007</X><Y>3.88</Y><Z>-2.19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">true</bool>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="37">
+          <Properties>
+            <string name="Name">Hot_4</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-1.4250000000000007</X><Y>3.88</Y><Z>0.08999999999999986</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">true</bool>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="38">
+          <Properties>
+            <string name="Name">Hot_5</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>1.7249999999999996</X><Y>3.88</Y><Z>-2.19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">false</bool>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="39">
+          <Properties>
+            <string name="Name">Hot_6</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>1.7249999999999996</X><Y>3.88</Y><Z>0.08999999999999986</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">false</bool>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="40">
+          <Properties>
+            <string name="Name">Hot_7</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>4.875</X><Y>3.88</Y><Z>-2.19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">false</bool>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="41">
+          <Properties>
+            <string name="Name">Hot_8</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>4.875</X><Y>3.88</Y><Z>0.08999999999999986</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">false</bool>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.13</X><Y>0.04</Y><Z>2.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="42">
+          <Properties>
+            <string name="Name">Leg0</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-5.96</X><Y>1.57</Y><Z>-4.05</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="43">
+          <Properties>
+            <string name="Name">Leg1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-5.96</X><Y>1.57</Y><Z>2.1500000000000004</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="44">
+          <Properties>
+            <string name="Name">Leg2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>5.96</X><Y>1.57</Y><Z>-4.05</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="45">
+          <Properties>
+            <string name="Name">Leg3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>5.96</X><Y>1.57</Y><Z>2.1500000000000004</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="46">
+          <Properties>
+            <string name="Name">Rack_1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>1.8949999999999996</X><Y>3.79</Y><Z>-2.19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">8627596</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.62</X><Y>0.31</Y><Z>2.15</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="47">
+          <Properties>
+            <string name="Name">Rack_2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>1.8949999999999996</X><Y>3.79</Y><Z>0.08999999999999986</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">8627596</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.62</X><Y>0.31</Y><Z>2.15</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="48">
+          <Properties>
+            <string name="Name">ViewAnchor</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>0</X><Y>3.82</Y><Z>-0.95</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <bool name="CanCollide">false</bool>
+            <bool name="CanQuery">false</bool>
+            <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.12</X><Y>0.12</Y><Z>0.12</Z></Vector3>
+            <token name="TopSurface">0</token>
+            <float name="Transparency">1</float>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="49">
+          <Properties>
+            <string name="Name">Waste</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>5</X><Y>3.79</Y><Z>2.02</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">10900555</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.6</X><Y>0.31</Y><Z>0.55</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="50">
+          <Properties>
+            <string name="Name">Worktop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>0</X><Y>3.35</Y><Z>-0.95</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">9216412</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size"><X>12.8</X><Y>0.4</Y><Z>7.1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="79">
+          <Properties>
+            <string name="Name">HotSurface</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-3.0000000000000004</X><Y>3.73</Y><Z>-1.05</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3752515</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size"><X>6.3</X><Y>0.28</Y><Z>4.65</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="80">
+          <Properties>
+            <string name="Name">Rack_3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>4.645</X><Y>3.79</Y><Z>-2.19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">8627596</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.62</X><Y>0.31</Y><Z>2.15</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="81">
+          <Properties>
+            <string name="Name">Rack_4</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>4.645</X><Y>3.79</Y><Z>0.08999999999999986</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">8627596</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.62</X><Y>0.31</Y><Z>2.15</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Model" referent="51">
+        <Properties>
+          <string name="Name">Pickup</string>
+          <bool name="NeedsPivotMigration">false</bool>
+        </Properties>
+        <Item class="Part" referent="52">
+          <Properties>
+            <string name="Name">Apron</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>17.78</X><Y>3.2</Y><Z>-3.86</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3891799</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>1.7</X><Y>2.6</Y><Z>1</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="53">
+          <Properties>
+            <string name="Name">Cap</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>17.78</X><Y>5.76</Y><Z>-3.77</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">12215880</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>1.73</X><Y>0.4</Y><Z>1.45</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="54">
+          <Properties>
+            <string name="Name">Eye0</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>17.48</X><Y>5.13</Y><Z>-3.21</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3815731</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.13</X><Y>0.15</Y><Z>0.07</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="55">
+          <Properties>
+            <string name="Name">Eye1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>18.080000000000002</X><Y>5.13</Y><Z>-3.21</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">3815731</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.13</X><Y>0.15</Y><Z>0.07</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="56">
+          <Properties>
+            <string name="Name">Face</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>17.78</X><Y>5.03</Y><Z>-3.86</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">15714463</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>1.54</X><Y>1.42</Y><Z>1.26</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="57">
+          <Properties>
+            <string name="Name">Foot0</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>17.48</X><Y>0.87</Y><Z>-3.86</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4870218</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.62</X><Y>1.72</Y><Z>0.82</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="58">
+          <Properties>
+            <string name="Name">Foot1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>18.080000000000002</X><Y>0.87</Y><Z>-3.86</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4870218</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.62</X><Y>1.72</Y><Z>0.82</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="59">
+          <Properties>
+            <string name="Name">Guest</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>17.78</X><Y>3.7</Y><Z>0.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">8234651</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>3.08</X><Y>0.31</Y><Z>2.93</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="60">
+          <Properties>
+            <string name="Name">Leg0</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>12.74</X><Y>1.57</Y><Z>-3.2800000000000002</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="61">
+          <Properties>
+            <string name="Name">Leg1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>12.74</X><Y>1.57</Y><Z>2.38</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="62">
+          <Properties>
+            <string name="Name">Leg2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>19.259999999999998</X><Y>1.57</Y><Z>-3.2800000000000002</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="63">
+          <Properties>
+            <string name="Name">Leg3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>19.259999999999998</X><Y>1.57</Y><Z>2.38</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="64">
+          <Properties>
+            <string name="Name">Worktop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>16</X><Y>3.35</Y><Z>-0.45</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">9216412</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size"><X>7.4</X><Y>0.4</Y><Z>6.5</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="65">
+          <Properties>
+            <string name="Name">Wrap</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>14.27</X><Y>3.7</Y><Z>0.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">14995365</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.98</X><Y>0.31</Y><Z>2.93</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Model" referent="66">
+        <Properties>
+          <string name="Name">Preparation</string>
+          <bool name="NeedsPivotMigration">false</bool>
+        </Properties>
+        <Item class="Part" referent="67">
+          <Properties>
+            <string name="Name">Leg0</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-18.66</X><Y>1.57</Y><Z>-3.58</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="68">
+          <Properties>
+            <string name="Name">Leg1</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-18.66</X><Y>1.57</Y><Z>2.58</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="69">
+          <Properties>
+            <string name="Name">Leg2</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-12.14</X><Y>1.57</Y><Z>-3.58</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="70">
+          <Properties>
+            <string name="Name">Leg3</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-12.14</X><Y>1.57</Y><Z>2.58</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">4347477</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>0.42</X><Y>3.14</Y><Z>0.42</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="71">
+          <Properties>
+            <string name="Name">Prep</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-15.4</X><Y>3.7</Y><Z>1.39</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">12819307</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>6.23</X><Y>0.31</Y><Z>1.55</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="72">
+          <Properties>
+            <string name="Name">Raw_Bread</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-17.7</X><Y>3.7</Y><Z>-2.62</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">15845003</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.03</X><Y>0.31</Y><Z>1.32</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="73">
+          <Properties>
+            <string name="Name">Raw_Cheddar</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-17.7</X><Y>3.7</Y><Z>-1.1400000000000001</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">16297021</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.03</X><Y>0.31</Y><Z>1.32</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="74">
+          <Properties>
+            <string name="Name">Raw_CornEgg</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-15.430000000000001</X><Y>3.7</Y><Z>-2.62</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">16701781</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.03</X><Y>0.31</Y><Z>1.32</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="75">
+          <Properties>
+            <string name="Name">Raw_Ham</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-13.160000000000002</X><Y>3.7</Y><Z>-2.62</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">14848135</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.03</X><Y>0.31</Y><Z>1.32</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="76">
+          <Properties>
+            <string name="Name">Raw_SweetSauce</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-15.430000000000001</X><Y>3.7</Y><Z>-1.1400000000000001</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">12089422</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>2.03</X><Y>0.31</Y><Z>1.32</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="77">
+          <Properties>
+            <string name="Name">Worktop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>-15.4</X><Y>3.35</Y><Z>-0.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">9216412</Color3uint8>
+            <token name="Material">1088</token>
+            <Vector3 name="size"><X>7.4</X><Y>0.4</Y><Z>7</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="SpawnLocation" referent="78">
+      <Properties>
+        <string name="Name">Start</string>
+        <bool name="Anchored">true</bool>
+        <token name="BottomSurface">0</token>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>0.1</Y>
+          <Z>9</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">8693909</Color3uint8>
+        <int name="Duration">0</int>
+        <token name="Material">272</token>
+        <bool name="Neutral">true</bool>
+        <Vector3 name="size">
+          <X>4</X>
+          <Y>0.2</Y>
+          <Z>3</Z>
+        </Vector3>
+        <token name="TopSurface">0</token>
+        <float name="Transparency">1</float>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

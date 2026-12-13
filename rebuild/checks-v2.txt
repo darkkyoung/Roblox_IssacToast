@@ -1,0 +1,4 @@
+PASS: structural XML checks (82 unique referents; balanced Item count).
+PASS: 5 changed embedded script sources match repository source verbatim.
+PASS: 51 edited model part CFrames and sizes match project JSON; HotSurface and four Rack slots included.
+NOT RUN: Luau analysis/compile, automated runtime tests, Rojo RBXL build, actual Studio F5, 2/4 clients, mobile.
