@@ -1,5 +1,8 @@
 # 기술 아키텍처 v0.2
 
+> **2026-12-22 갱신 안내:** 아래는 과거 단계의 기록 및 재사용 기술 계약이다. 현재 v0.7.2 이후 요구는 [통합 설계](OPERATIONS_V072.md), [성장·경제·퍽](PROGRESSION_V072.md), [로드맵](../ROADMAP.md) 우선. [홀 영업](DINE_IN_V072.md)은 사용자 검토 대기. 실제 최신 소스 동기화 및 실기 QA부터 진행한다.
+
+
 ## 1. 전략
 Roblox Studio + Luau + Rojo + GitHub. **모든 플레이는 처음부터 1~4인 멀티 구조**. 실제 서버 이동을 먼저 구현해서 Studio에서 조리 검증을 막지 않도록, 초기 개발 Place에서는 공용 로비와 격리된 테스트 주방을 같은 서버에 둔다. 출시 후보는 같은 Experience 내 Lobby Place와 Game Place로 분리, 방마다 예약 서버를 사용하는 방향. 이 두 방식은 MatchTransport 인터페이스를 공유한다.
 
