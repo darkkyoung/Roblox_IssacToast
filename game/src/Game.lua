@@ -147,6 +147,7 @@ local function work(s,uid)
     if lane==s then return s end
     return setmetatable({},{
         __index=function(_,k)
+            if k=="_team" then return s end
             if k=="places" or k=="locks" or k=="bins" or k=="prepUntil" then return lane[k] end
             return s[k]
         end,
@@ -238,6 +239,9 @@ function G.leave(s, uid, now)
 end
 
 local function finish(s,now)
+    -- A delivery can end the shift through a lane proxy. Resolve lane 1
+    -- against the real team before returning reservations to all counters.
+    s=s._team or s
     local value=s.served/math.max(1,s.served+s.missed+s.wrong)
     s.grade=value>=.95 and "S" or value>=.8 and "A" or value>=.6 and "B" or value>0 and "C" or "D"
     s.finished=true

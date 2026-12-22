@@ -71,13 +71,13 @@ local function newAvatar()
         if k=="Position" then return a.CFrame end
         return nil
     end})
-    local avatar={HumanoidRootPart=root,Humanoid={Died=signal()},DescendantAdded=signal()}
+    local avatar={HumanoidRootPart=root,Humanoid={Died=signal(),Health=100},DescendantAdded=signal()}
     function avatar:GetDescendants() return {} end
     function avatar:WaitForChild(k) return assert(self[k]) end
     function avatar:FindFirstChild(k) return self[k] end
     return avatar
 end
-local function event(p,op,key,version,room,seq)
+local function event(p,op,key,version,room,seq,handId,seatId)
     key = key or ""
     local s = p.last and p.last.state
     if version==nil then
@@ -87,7 +87,10 @@ local function event(p,op,key,version,room,seq)
     end
     p.seq += 1
     now += 0.074
-    remote.OnServerEvent:fire(p,op,key,room or (p.last and p.last.room) or 0,version,seq or p.seq)
+    local uid=tostring(p.UserId)
+    local h=s and s.hands[uid]
+    remote.OnServerEvent:fire(p,op,key,room or (p.last and p.last.room) or 0,version,seq or p.seq,
+        handId or (h and h.id or -1),seatId or (s and s.seats[uid] or 1))
 end
 local function connect(userId)
     local p={UserId=userId,DisplayName="Chef "..userId,CharacterAdded=signal(),seq=0,count=0}
@@ -192,11 +195,19 @@ assert(a.last.offset==b.last.offset)
 cook(a,b)
 collect(b)
 assert(a.last.state.locks.Pass_1=="22")
-b.Character.Humanoid.Died:fire()
+local old=b.Character
+old.Humanoid.Health=0
+old.Humanoid.Died:fire()
+event(b,"click","Pass_1")
 assert(a.last.state.places.Pass_1.kind=="Parcel" and not next(a.last.state.hands))
 b.Character=newAvatar()
 b.CharacterAdded:fire(b.Character)
 assert(not b.Character.HumanoidRootPart.Anchored)
+recipeAction(b,"enter")
+hit(b,"Bin_Cheese")
+old.Humanoid.Died:fire()
+assert(b.last.state.hands["22"].kind=="Cheese")
+recipeAction(b,"cancel")
 collect(a)
 serve(a)
 assert(a.last.state.score==b.last.state.score and b.last.state.served==1)
@@ -239,6 +250,53 @@ assert(#b.last.names==3 and b.last.host)
 for _,p in ipairs({a,b,d}) do Players.PlayerRemoving:fire(p) end
 assert(clones==0)
 print("PASS service: four-chef countdown, host change, disconnect recovery and cleanup")
+do
+    local x,y,z=connect(-1),connect(-2),connect(-3)
+    for _,p in ipairs({x,y,z}) do event(p,"home");event(p,"team","1") end
+    event(x,"start")
+    assert(x.last.state.players==3 and #y.last.state.other==2 and #z.last.names==3)
+    now=x.last.introUntil+.2;RunService.Heartbeat:fire()
+    hit(z,"Bin_Bread")
+    local stale=z.last.state.hands["-3"].id
+    recipeAction(z,"cancel")
+    hit(z,"Bin_Egg")
+    for _,op in ipairs({"cancel","discard","click"}) do
+        event(z,op,op=="click" and "Waste" or "",nil,nil,nil,stale)
+        assert(z.last.state.hands["-3"].kind=="Egg" and not z.fx)
+    end
+    recipeAction(z,"discard")
+    assert(not z.last.state.hands["-3"] and z.last.state.bins.Egg==G.binCap-1)
+    recipeAction(z,"exit")
+    z.Character.HumanoidRootPart.CFrame=CFrame.new(x.last.offset,3.25,5)
+    recipeAction(z,"enter")
+    event(z,"click","Bin_Ham",nil,nil,nil,nil,3)
+    assert(not z.last.state.hands["-3"] and x.last.state.bins.Ham==G.binCap)
+    hit(x,"Bin_Bread");hit(x,"Hot_1")
+    local contested=x.last.state.places.Hot_1.id
+    hit(z,"Hot_1")
+    event(x,"click","Hot_1",contested)
+    assert(not x.last.state.hands["-1"] and x.last.state.locks.Hot_1=="-3")
+    recipeAction(z,"cancel")
+    event(x,"click","Hot_1",contested)
+    assert(x.last.state.places.Hot_1.id~=contested and not next(x.last.state.hands))
+    hit(x,"Hot_1");recipeAction(x,"discard")
+    cook(x,x);cook(y,y)
+    collect(x);collect(y)
+    local ticket=x.last.state.orders[1].id
+    serve(x)
+    y.Character.HumanoidRootPart.CFrame=CFrame.new(y.last.offset,3.25,8)
+    event(y,"click","Guest_1",ticket)
+    assert(y.last.state.served==1 and y.last.state.wrong==0 and y.last.state.hands["-2"].kind=="Parcel")
+    assert(z.last.state.score==x.last.state.score and x.last.state.score==y.last.state.score)
+    Players.PlayerRemoving:fire(y)
+    assert(not x.last.state.seats["-2"] and not next(x.last.state.hands))
+    assert(x.last.state.other[1].places.Pass_1.kind=="Parcel")
+    event(x,"finish")
+    assert(z.last.phase=="end")
+    for _,p in ipairs({x,z}) do Players.PlayerRemoving:fire(p) end
+    assert(clones==0)
+    print("PASS service: three chefs, stale hand/seat, contested pick, one ticket, leave with parcel")
+end
 for i,store in ipairs(Layout.shops) do
     local p=connect(500+i)
     event(p,"home")
@@ -297,4 +355,4 @@ for size=1,2 do
     assert(clones==0)
 end
 print("PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup")
-print("6 service test groups passed; "..packets.." API-double packets")
+print("7 service test groups passed; "..packets.." API-double packets")

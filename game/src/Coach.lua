@@ -37,7 +37,7 @@ function C.hint(G,s,uid,now)
     end
     if item then
         if item.kind=="Parcel" then
-            return nil,"이동 키 또는 ‘나가기’를 누르고 손님에게 전달하세요"
+            return nil,"‘나가기’를 누르고 손님에게 전달하세요"
         end
         if item.kind=="Toast" then
             for i=1,2 do local k="Pass_"..i

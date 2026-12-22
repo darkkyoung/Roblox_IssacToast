@@ -239,7 +239,7 @@ local UIS={TouchEnabled=touch,KeyboardEnabled=not touch,MouseEnabled=not touch,
     TouchStarted=event(),TouchMoved=event(),TouchEnded=event(),WindowFocusReleased=event()}
 function UIS:GetMouseLocation() return mouse end
 function UIS:GetMouseDelta() return vec() end
-function UIS:GetFocusedTextBox() return nil end
+function UIS:GetFocusedTextBox() return self.focus end
 function UIS:IsMouseButtonPressed() return false end
 function UIS:IsKeyDown() return false end
 local Run={steps={},RenderStepped=event(),Heartbeat=event()}
@@ -386,6 +386,7 @@ local function act(op,key,keyboard)
     local s=packet.state
     assert(e[3]==packet.room and type(e[5])=="number")
     local hand=s.hands["101"]
+    assert(e[6]==(hand and hand.id or -1) and e[7]==(s.seats["101"] or 1))
     local ok,note=G.act(s,"101",e[1],e[2],now,e[4])
     assert(ok,tostring(note))
     if s.finished and s.difficulty==0 then
@@ -413,12 +414,42 @@ now+=3.2
 act("click","Hot_1")
 act("click","Board_1")
 assert(packet.state.places.Board_1.kind=="Bread")
-act("exit",nil,Enum.KeyCode.W)
+local before=#remote.calls
+if not touch then
+    assert(findVisible("S / Backspace"))
+    for _,key in ipairs({"W","A","D","Up","Down","Left","Right","V"}) do input(Enum.KeyCode[key]) end
+    UIS.focus=true
+    input(Enum.KeyCode.R);input(Enum.KeyCode.S);input(Enum.KeyCode.Backspace)
+    UIS.focus=nil
+    assert(findVisible("나가기"))
+    UIS.InputBegan:fire({UserInputType=Enum.UserInputType.MouseButton2},false)
+    input(Enum.KeyCode.E);input()
+    input(Enum.KeyCode.K)
+    input(Enum.KeyCode.S);input(Enum.KeyCode.Backspace)
+    assert(findVisible("환경 설정 [K]") and UIS.MouseBehavior==Enum.MouseBehavior.Default)
+    input(Enum.KeyCode.K)
+else
+    assert(not findVisible("S / Backspace") and findVisible("나가기"))
+    hum.MoveDirection=vec(0,0,1);frameStep(2);hum.MoveDirection=vec()
+end
+assert(#remote.calls==before)
+act("exit",nil,Enum.KeyCode.S)
+assert(not findVisible("S / Backspace"))
 assert(not packet.state.cooks["101"] and findVisible("조리 시작"))
 if not touch then
     input(Enum.KeyCode.V);assert(player.CameraMode==Enum.CameraMode.LockFirstPerson)
     input(Enum.KeyCode.V);assert(player.CameraMode==Enum.CameraMode.Classic and player.CameraMinZoomDistance>=8)
     assert((cam.CFrame.Position-cam.Focus.Position).Magnitude>=8-.001)
+    input(Enum.KeyCode.V)
+    assert(player.CameraMinZoomDistance==.5)
+    input(Enum.KeyCode.R)
+    assert(player.CameraMode==Enum.CameraMode.Classic and UIS.MouseIconEnabled)
+    input(Enum.KeyCode.R)
+    assert(player.CameraMode==Enum.CameraMode.LockFirstPerson and player.CameraMinZoomDistance==.5)
+    player.CharacterAdded:fire(avatar);frameStep(1)
+    assert(player.CameraMode==Enum.CameraMode.Classic and cam.CameraSubject==hum)
+    input(Enum.KeyCode.V)
+    assert(player.CameraMode==Enum.CameraMode.LockFirstPerson)
 end
 act("enter",nil,Enum.KeyCode.E)
 assert(packet.state.cooks["101"])
@@ -443,10 +474,21 @@ act("click","Board_1")
 act("click","Pass_1")
 act("click","Pass_1")
 assert(packet.state.hands["101"].kind=="Parcel")
-button("나가기")
+assert(UIS.MouseIconEnabled)
+if touch then button("나가기") else
+    local n=#remote.calls
+    input(Enum.KeyCode.Backspace);input(Enum.KeyCode.S)
+    assert(#remote.calls==n+1)
+end
 local e=expect("exit")
 assert(G.act(packet.state,"101",e[1],e[2],now,e[4]))
 receive(packet)
+if not touch then
+    assert(player.CameraMode==Enum.CameraMode.LockFirstPerson)
+    input(Enum.KeyCode.V)
+    assert(player.CameraMode==Enum.CameraMode.Classic and UIS.MouseIconEnabled)
+end
+print("PASS client: mode exits, focus and shortcut guards, camera and cursor recovery")
 act("click","Guest_1")
 assert(packet.state.finished and packet.state.served==1 and findVisible("매장 목록"))
 print("PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve")
@@ -578,4 +620,4 @@ end
 scenario(false)
 scenario(true)
 scenario(true,true)
-print("8 client test groups per input mode passed; API doubles only")
+print("9 client test groups per input mode passed; API doubles only")

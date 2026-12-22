@@ -564,4 +564,31 @@ test("exponential cap, reputation closure, battle and tutorial isolation",functi
     end
     assert(G.pressure(init(0),9000)==1)
 end)
+test("wrong delivery closing from lane 2 restores reservations to their physical lane",function()
+    local s=init(1,3)
+    for i,user in ipairs({"A","B","C"}) do
+        if i>1 then
+            assert(G.seat(s,user,i))
+            act(s,user,"enter","",0)
+        end
+        click(s,user,"Bin_"..({"Bread","Ham","Egg"})[i],0)
+        click(s,user,"Hot_1",0,-1)
+    end
+    local firstId=s.places.Hot_1.uid
+    local second=G.counter(s,2)
+    local hamId=second.places.Hot_1.uid
+    click(s,"A","Hot_1",1)
+    click(s,"C","Bin_Cheese",1)
+    click(s,"B","Bin_Sauce",1)
+    click(s,"B","Pass_1",1,-1)
+    click(s,"B","Pass_1",1,second.places.Pass_1.id)
+    act(s,"B","exit","",1)
+    s.reputation=8
+    click(s,"B","Guest_1",2)
+    assert(s.finished and s.forced and s.wrong==1)
+    assert(s.places.Hot_1 and s.places.Hot_1.uid==firstId and not s.locks.Hot_1,"lane 1 lost reserved bread")
+    assert(second.places.Hot_1.uid==hamId,"lane 2 ham overwritten")
+    assert(G.counter(s,3).bins.Cheese==G.binCap)
+    assert(not next(s.sources) and not next(s.hands) and not next(s.cooks))
+end)
 print(passed.." rule test groups passed")

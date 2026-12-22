@@ -104,6 +104,9 @@ function UI.new(player,uid,send,touch)
         local s=self.data.state
         send(s.cooks[uid] and "exit" or "enter")
     end)
+    self.exitKeys=box(h,0,0,130,27,ink,9)
+    label(self.exitKeys,"S / Backspace",0,0,130,27,15,white)
+    self.exitKeys.Visible=false
     self.undo=btn(h,"원위치",0,0,94,50,paper,ink,function() send("cancel") end)
     self.trash=btn(h,"버리기",0,0,85,43,red,white,function() send("discard") end,16)
     self.flip=btn(h,"뒤집기",0,0,120,56,orange,ink,function() self:doFlip() end,20)
@@ -156,6 +159,7 @@ function UI:resize(v)
     self.hint.Position=at((w-476)/2,h-(compact and 171 or 114))
     self.msg.Position=at((w-490)/2,h-(compact and 222 or 166))
     self.exit.Position=at(w-134,h-70)
+    self.exitKeys.Position=at(w-148,h-103)
     self.undo.Position=at(w-236,h-70)
     self.trash.Position=at(w-115,h-121)
     self.flip.Position=at(w-148,h-139)
@@ -208,6 +212,7 @@ function UI:update(data,notice)
             self:notice("주문 시간 초과  ·  −"..((s.missed-old.state.missed)*G.modes[s.difficulty].miss).."점")
         end
         local cook=s.cooks[self.uid]
+        self.exitKeys.Visible=cook==true and not self.touch
         self.exit.Text=cook and "나가기" or "조리 시작"
         self.undo.Visible=s.hands[self.uid]~=nil
         self.trash.Visible=self.undo.Visible and self.touch
@@ -506,7 +511,7 @@ function UI:draw()
     elseif mode=="settings" then
         local opt=self.settings
         local f=dialog(570,536)
-        label(f,"v0.7.2",340,20,88,47,17,muted)
+        label(f,"v0.7.3",340,20,88,47,17,muted)
         label(f,self.touch and "환경 설정" or "환경 설정 [K]",28,17,360,53,29,ink,true)
         btn(f,"닫기",442,22,100,43,ink,white,close)
         local function volume(key,title,y)
@@ -553,7 +558,7 @@ function UI:draw()
         local line=Instance.new("UIStroke");line.Color=teal;line.Thickness=1.6;line.Parent=keys
         label(keys,"조작법",16,7,480,32,18,teal,true)
         local rows=self.touch and {"탭   집기 · 놓기 · 전달","드래그   조리 시점 회전","뒤집기 / 나가기   화면 버튼"} or
-            {"클릭   집기 · 놓기 · 전달      E   조리 시작 · 뒤집기","우클릭 드래그   시점      휠   확대      WASD   나가기","Q 폐기     V 1·3인칭     R 레시피     K 설정"}
+            {"클릭   집기 · 놓기 · 전달      E   조리 시작 · 뒤집기","우클릭 드래그  시점    휠  확대    S / Backspace  나가기","Q 폐기     V 1·3인칭     R 레시피     K 설정"}
         for i,str in ipairs(rows) do label(keys,str,16,37+(i-1)*30,492,30,16,ink,true) end
     end
 end
@@ -622,7 +627,7 @@ function UI:step(now,hover,pointer,view)
     self.msg.Visible=os.clock()<self.messageUntil
     self.held.TextSize=item and item.recipe and 13 or 16
     self.held.Text=item and Coach.title(G,item) or cook and "조리 중" or "이동 중"
-    self.tip.Text=if help then hint elseif cook then (self.touch and "재료 탭  →  놓을 곳 탭" or "클릭  집기·놓기     E  뒤집기     WASD  나가기") else hint
+    self.tip.Text=if help then hint elseif cook then (self.touch and "재료 탭  →  놓을 곳 탭" or "클릭  집기·놓기     E  뒤집기     Q  폐기") else hint
     if self.touch then
         self.tip.Text=self.tip.Text:gsub("클릭","탭"):gsub("E로 뒤집으세요","뒤집기 버튼을 누르세요"):gsub("E로 다시 조리하세요","조리 시작을 누르세요"):gsub("Q로","버리기 버튼으로")
     end

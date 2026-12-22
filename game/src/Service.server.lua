@@ -148,6 +148,7 @@ local function leave(p)
         tickRoom(r,now)
         if not s.finished then r.shortTeam=true end
         G.leave(s,id(p),now)
+        s.seats[id(p)]=nil
         if r.duel and not r.game.finished then
             r.forfeit=r.side[p]
             for _,t in ipairs(r.teams) do G.finish(t,now) end
@@ -250,7 +251,7 @@ local function visit(p,i)
     end
 end
 local allowed={click=true,flip=true,enter=true,exit=true,discard=true,cancel=true}
-remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence)
+remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId)
     if type(op)~="string" or #op>16 or type(key)~="string" or #key>40 then return end
     local now=clock()
     local b=limits[p] or {last=now,n=30,seq=0}
@@ -294,7 +295,15 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence)
         local s=team(r,p)
         if r.introUntil and now<r.introUntil then return end
         local hrp=root(p)
-        if not hrp then return end
+        local human=p.Character and p.Character:FindFirstChild("Humanoid")
+        if not hrp or not human or human.Health<=0 then return end
+        -- Reject inputs still targeting the previous counter or a replaced item.
+        if seatId~=(s.seats[id(p)] or 1) then send(p,"조리대가 바뀌었어요");return end
+        local held=s.hands[id(p)]
+        if (op=="cancel" or op=="discard" or (op=="click" and key=="Waste"))
+            and (not held or handId~=held.id) then
+            send(p,"버리거나 돌려놓을 재료를 다시 확인하세요");return
+        end
         local v=hrp.Position
         local index=tonumber(key:match("^Guest_(%d+)$") or "")
         if index and (index<1 or index>3 or key~="Guest_"..index) then return end
@@ -348,6 +357,7 @@ local function char(p,c)
     h.WalkSpeed=13
     relocate(p)
     h.Died:Connect(function()
+        if p.Character~=c then return end
         local r=links[p]
         if r and r.game and not r.game.finished then
             G.leave(team(r,p),id(p),clock());announce(r)

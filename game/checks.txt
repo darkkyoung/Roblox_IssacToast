@@ -25,26 +25,29 @@ PASS	multi-portion delivery: consume one portion once, timeout remaining ticket 
 PASS	real per-face grace and penalty at every difficulty; later ticket may expire first
 PASS	four independent stations, reserved stock, second lane cooking, shared settlement
 PASS	exponential cap, reputation closure, battle and tutorial isolation
-25 rule test groups passed
+PASS	wrong delivery closing from lane 2 restores reservations to their physical lane
+26 rule test groups passed
 PASS ranking: 14 partitions, Top 10, personal best, promotions, roster order, partial team, forfeit, streak, duplicate result
 PASS ranking: two mock servers, no write for lower record, promotion broadcast, periodic refresh
 PASS records: Studio isolation, no regression, player partition, read failure
 Building project 'Toast Rush - Morning Club'
-Built project to ToastRush.rbxl
+Built project to ToastRush-v0.7.3.rbxl
 Building project 'Toast Rush - Morning Club'
-Built project to ToastRush.rbxlx
+Built project to ToastRush-v0.7.3.rbxlx
 [Toast Rush] Counter open
 PASS service: private onboarding, full order through remotes, automatic street return
 PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
 PASS service: two chefs, respawn and handoff, team score, clock and session high
 PASS service: four-chef countdown, host change, disconnect recovery and cleanup
+PASS service: three chefs, stale hand/seat, contested pick, one ticket, leave with parcel
 PASS service: eight door triggers, lobby bounds, difficulty, mode and return
 PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup
-6 service test groups passed; 439 API-double packets
+7 service test groups passed; 679 API-double packets
 PC input 1440x820
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
 PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
 PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
 PASS client: 3 world boards, click targets, filters, streak
 PASS angled chef relief and pendant selection, six storefronts
@@ -55,6 +58,7 @@ Touch input 844x390
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
 PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
 PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
 PASS client: 3 world boards, click targets, filters, streak
 PASS angled chef relief and pendant selection, six storefronts
@@ -65,19 +69,20 @@ Touch input 390x844
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
 PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
 PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
 PASS client: 3 world boards, click targets, filters, streak
 PASS angled chef relief and pendant selection, six storefronts
 PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
 PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
-8 client test groups per input mode passed; API doubles only
+9 client test groups per input mode passed; API doubles only
+Model import PASS	7142
+Model import PASS	1710
 PASS source vs RBXL vs RBXLX: 1710 store colors, materials, shapes and collisions
 Source vs independent binary decode vs XML: PASS 7143 positions/rotations/sizes and 9 script contents
 Standalone model kit: PASS 7142 parts and zero scripts
-Model import PASS	7142
-Model import PASS	1710
-7f21df825f0f65b081746db4bbae0f89cf4186cfe94d5d61c97a655f3b517bfd build/ToastRush.rbxl
-33083cc5013d8e18c936bc161404d1cb60749f4545348cca0ca202bc9ad7f769 build/ToastRush.rbxlx
-7e7a3e30ff693b72bd36cbb42dbfabfe65df42719796d7519b73af780e58c05b build/MorningClub-Models.rbxmx
-149ee6f92bc16325549c0c327732e8c6d85046b11e67841ebb1c5ada1d17acfd build/ToastRush-v0.7.2-Storefronts.rbxmx
+24f963ca45c62b27c68a3391cd619096dabdb76e04fcbb5c09aae6b0677f64f8 build/ToastRush-v0.7.3.rbxl
+4b738e2f2415dbb1ea263af3d68fc76610a0469589addd87dadbb13675ec0f30 build/ToastRush-v0.7.3.rbxlx
+7e7a3e30ff693b72bd36cbb42dbfabfe65df42719796d7519b73af780e58c05b build/ToastRush-v0.7.3-Models.rbxmx
+149ee6f92bc16325549c0c327732e8c6d85046b11e67841ebb1c5ada1d17acfd build/ToastRush-v0.7.3-Storefronts.rbxmx

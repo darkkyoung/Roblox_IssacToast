@@ -20,7 +20,7 @@ local v3,cf=Vector3.new,CFrame.new
 local data,ui,seq=nil,nil,0
 local yaw,pitch,zoom=0,0,1
 local looking,first,exitSent=false,false,0
-local stickArmed=false
+local modalZoom=false
 local cursor=Vector2.new(0,0)
 local focused={}
 local function now() return workspace:GetServerTimeNow() end
@@ -30,13 +30,17 @@ local function street() return data and data.phase=="home" end
 local function allow() return (playing() or street()) and not ui.modal and not ui:isTransition() end
 local function root() return localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") end
 local function send(op,key)
+    if op=="exit" then
+        if not cooking() or os.clock()<exitSent then return end
+        exitSent=os.clock()+.25
+    end
     seq+=1
     key=key or ""
     local s=data and data.state
     local num=tonumber(key:match("^Guest_(%d+)"))
     local target=s and (num and s.orders[num] or s.places[key])
-    if op=="exit" then exitSent=os.clock()+.25 end
-    remote:FireServer(op,key,data and data.room or 0,target and target.id or -1,seq)
+    local held=s and s.hands[uid]
+    remote:FireServer(op,key,data and data.room or 0,target and target.id or -1,seq,held and held.id or -1,s and s.seats[uid] or 1)
 end
 ui=UI.new(localPlayer,uid,send,mobile)
 local function tone(path,pitchValue)
@@ -92,8 +96,8 @@ local function restoreZoom()
     localPlayer.CameraMaxZoomDistance=savedZoom[2]
     savedZoom=nil
 end
-local function forceThird(cam)
-    first=false
+local function forceThird(cam,temporary)
+    if not temporary then first=false end
     restoreZoom()
     localPlayer.CameraMode=Enum.CameraMode.Classic
     UIS.MouseBehavior=Enum.MouseBehavior.Default;UIS.MouseIconEnabled=true
@@ -112,6 +116,7 @@ local function forceThird(cam)
 end
 local function resetMouse()
     restoreZoom()
+    modalZoom=false
     looking=false
     localPlayer.CameraMode=Enum.CameraMode.Classic
     UIS.MouseBehavior=Enum.MouseBehavior.Default
@@ -233,6 +238,7 @@ local function scriptCamera(cam)
         cam.CFrame=CFrame.lookAt(v3(6+math.sin(os.clock()*.23)*1.5,7.45,40),target)
         cam.Focus=cf(target)
     end
+    UIS.MouseIconEnabled=true
     UIS.MouseBehavior=looking and Enum.MouseBehavior.LockCurrentPosition or Enum.MouseBehavior.Default
 end
 UIS.WindowFocusReleased:Connect(function()
@@ -297,20 +303,20 @@ local function doClick(pos)
     elseif key then send("click",key)
     elseif not cooking() then ui:notice("조리대를 클릭하거나 주문 손님을 선택하세요") end
 end
-local movement={W=true,A=true,S=true,D=true,Up=true,Down=true,Left=true,Right=true}
 local function rotate(dx,dy)
     local gain=.0034*ui.settings.sensitivity
     yaw=math.clamp(yaw-dx*gain,-.89,.89)
     pitch=math.clamp(pitch-dy*gain,-.54,.49)
 end
 UIS.InputBegan:Connect(function(input,processed)
-    if processed or not data or ui:isTransition() then return end
+    if processed or not data or ui:isTransition() or UIS:GetFocusedTextBox() then return end
     local key=input.KeyCode
     local t=input.UserInputType
     -- Shortcuts are checked before the modal guard so the same key closes a panel.
     if key==Enum.KeyCode.R and (playing() or street()) then ui:toggle("book");return end
     if key==Enum.KeyCode.K and (playing() or street()) then ui:toggle("settings");return end
     if not allow() then return end
+    if looking and key~=Enum.KeyCode.S and key~=Enum.KeyCode.Backspace then return end
     if t==Enum.UserInputType.MouseButton1 and not mobile then doClick(point())
     elseif street() then
         if key==Enum.KeyCode.E then
@@ -331,7 +337,7 @@ UIS.InputBegan:Connect(function(input,processed)
         else
             restoreZoom();first=true;localPlayer.CameraMode=Enum.CameraMode.LockFirstPerson
         end
-    elseif movement[key.Name] and cooking() and os.clock()>exitSent then send("exit") end
+    elseif (key==Enum.KeyCode.S or key==Enum.KeyCode.Backspace) and cooking() then send("exit") end
 end)
 UIS.InputEnded:Connect(function(input)
     if input.UserInputType==Enum.UserInputType.MouseButton2 and looking then
@@ -431,7 +437,7 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
         end
     end
     if change or wasCook~=cooking() then
-        resetMouse();showAll();yaw=0;pitch=0;zoom=1;stickArmed=false
+        resetMouse();showAll();yaw=0;pitch=0;zoom=1;exitSent=0
         if playing() and not cooking() then walkCamera() end
         cursor=workspace.CurrentCamera.ViewportSize*.5
     end
@@ -459,6 +465,15 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
             task.delay((i-1)*.12,function() snd.Volume=.35*ui.settings.effects;sound(snd) end)
         end
     elseif fx and (fx.served or fx.user==uid) then sound(fx.served and ping or click) end
+end)
+localPlayer.CharacterAdded:Connect(function(character)
+    resetMouse()
+    showAll()
+    first=false
+    local human=character:WaitForChild("Humanoid",10)
+    if not human or localPlayer.Character~=character or not workspace.CurrentCamera then return end
+    if playing() and not cooking() then walkCamera()
+    elseif street() then pendingStreet=true end
 end)
 local stepAt=0
 local streakAt=0
@@ -489,11 +504,19 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
     local cam=workspace.CurrentCamera
     if not data or not cam or cam.ViewportSize.X<20 or cam.ViewportSize.Y<20 then return end
     local t=now()
-    if savedZoom and os.clock()>=zoomRelease then restoreZoom() end
+    if savedZoom and not modalZoom and os.clock()>=zoomRelease then restoreZoom() end
     badges(t)
     ui:transitionStep(t)
     ui.news.Visible=ui.newsUntil~=nil and os.clock()<ui.newsUntil and not ui.modal and not ui:isTransition()
     if street() then ui:paintRanks(false) end
+    if playing() and not cooking() and ui.modal and first then
+        if not modalZoom then forceThird(cam,true);modalZoom=true end
+        UIS.MouseBehavior=Enum.MouseBehavior.Default
+        UIS.MouseIconEnabled=true
+    elseif modalZoom then
+        restoreZoom()
+        modalZoom=false
+    end
     if victory then awardCamera(cam,t)
     elseif street() then
         if pendingStreet then streetCamera(cam) end
@@ -510,14 +533,6 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
     if playing() then
         key,aim=hit(point())
         view:render(data.state,uid,cam,dt,t,aim,not ui.modal and not ui:isTransition() and key or nil)
-    end
-    if mobile and cooking() and not ui.modal and not ui:isTransition() and os.clock()>exitSent then
-        local avatar=localPlayer.Character
-        local human=avatar and avatar:FindFirstChildOfClass("Humanoid")
-        if human then
-            if human.MoveDirection.Magnitude<.1 then stickArmed=true
-            elseif stickArmed and human.MoveDirection.Magnitude>.32 then send("exit") end
-        end
     end
     if t>=stepAt then
         stepAt=t+.033

@@ -40,6 +40,6 @@ scene.render.resolution_y=int(args.width*.685)
 scene.view_settings.look='AgX - High Contrast'
 scene.view_settings.exposure=-.04
 scene.render.filepath='//Storefronts.png'
-if args.only!='preview':bpy.ops.wm.save_as_mainfile(filepath=str(out/'ToastRush-v0.7.2.blend'))
+if args.only!='preview':bpy.ops.wm.save_as_mainfile(filepath=str(out/'ToastRush-v0.7.3.blend'))
 scene.render.filepath=str(out/'Storefronts.png')
 bpy.ops.render.render(write_still=True)
