@@ -1,0 +1,4 @@
+bdbd71e28c14c5cfe039b5c4ed2c645251e45c77a11c5ac7f6c7ea37ed41e0e9 build/ToastRush-v0.7.4.rbxl
+a0f4dd1adf789100103fff43981af23d6f32ee1e0d2798f181b7d7c653736cc1 build/ToastRush-v0.7.4.rbxlx
+fc4d3d94b9566df123a58619f5cff6ef6baa8f1253c95575b8c5e6305edfece5 build/ToastRush-v0.7.4-Models.rbxmx
+fa561d4c3b38b7c81aa5e4eca93b8487b52f23be4d21c17238080587a8e1e9ba build/ToastRush-v0.7.4-Storefronts.rbxmx

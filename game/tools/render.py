@@ -34,7 +34,9 @@ scene.cycles.diffuse_bounces=3
 scene.cycles.glossy_bounces=2
 scene.cycles.use_denoising=getattr(_cycles,'with_openimagedenoise',False)
 scene.cycles.use_adaptive_sampling=True
-scene.cycles.sample_clamp_indirect=4
+scene.cycles.sample_clamp_indirect=1.3
+scene.cycles.sample_clamp_direct=3
+scene.cycles.adaptive_threshold=.025
 scene.render.resolution_x=args.width
 scene.render.resolution_y=args.width*9//16
 scene.render.resolution_percentage=100
@@ -200,7 +202,15 @@ if board or battle or facade or args.only.lower()=='street':
     scene.render.filepath=str(out/(args.only.title()+'.png' if facade else 'Board.png' if board else 'Battle.png' if battle else 'Street.png'))
     bpy.ops.render.render(write_still=True)
     sys.exit(0)
+from pantry import cabinet,props,slots
+assets.update(props())
 add(world.world())
+if args.only.lower() in ("pantry","prep"):
+    asset('ChillerDoor',(12.71,0,.25),(0,99,0))
+    for k,p in slots():asset("Raw"+k,p)
+    asset("CutCabbage",(6.12,3.415,1.13))
+    asset("PrepKnife",(6.2,4.28,1.07),(7,7,-14))
+else:asset('ChillerDoor',(12.71,0,.25))
 for i,n in enumerate(('Bread','Egg','Ham','Cheese','SauceBottle','Bacon','Cabbage','Pickle')):
     count=(3,2,3,3,1,3,3,3)[i]
     stack(-6.3+1.8*i,3.353,-2.45,[n]*count,[-2.865,3.724,-2.865][:count])
@@ -277,3 +287,7 @@ def shoot(name,place,target,fov,aperture):
     bpy.ops.render.render(write_still=True)
 shoot('Cooking',(0,10.77,6.68),(0,3.4,-.48),53,1.1)
 shoot('Service',(-.55,5.79,4.37),(-2.35,3.87,12.65),43,.59)
+
+light("Chiller",(10.3,5.6,2.45),(11,4,-.65),205,3,(.81,.98,1))
+shoot('Pantry',(7.6,5.81,10.67),(10,4.26,0),46,8)
+shoot('Prep',(4.5,6.72,4.42),(6.09,3.89,1.12),32,5)

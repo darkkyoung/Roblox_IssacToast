@@ -182,13 +182,8 @@ class Cafe:
         b('Grip',7.132,3.401,1.082,.075,.023,.679,TEAL)
         for z in (.471,1.817):
             c('Foot',7.144,3.398,z,.093,.024,WHITE)
-        b('Handle',5.227,3.471,1.548,.154,.132,.696,WALNUT)
-        b('Bolster',5.229,3.464,1.182,.19,.14,.085,STEEL,MT)
-        b('Cleaver',5.169,3.43,.841,.315,.062,.655,ALU,MT)
-        b('Edge',5.026,3.453,.843,.04,.023,.634,WHITE,MT)
-        c('Lanyard',5.26,3.46,.594,.078,.024,TIN,MT)
-        for z in (1.375,1.708):
-            c('Stud',5.227,3.536,z,.038,.022,HI,MT)
+        for a in range(3):
+            b('GripStripe',5.12,3.407,.89+a*.18,.214,.014,.058,TEAL)
         self.group='Waste'
         self.slab('ChuteFlange',6.1,3.336,-.584,2.32,.072,1.54,.131,RUBY)
         self.slab('Chute',6.1,3.383,-.584,2.172,.031,1.408,.113,STEEL,MT)
@@ -653,4 +648,6 @@ def world():
     cafe.shell()
     cafe.seating()
     cafe.street()
-    return cafe.parts
+    from pantry import cabinet
+    parts=[p for p in cafe.parts if not (p["group"]=="ColdStorage" and p["pos"][0]>9.31)]
+    return parts+[dict(p,group='Pantry') for p in cabinet()]

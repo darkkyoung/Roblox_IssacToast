@@ -5,6 +5,7 @@ from xml.etree import ElementTree as ET
 from world import world
 from street import street
 from models import models
+from pantry import props as pantry_props
 R=Path(__file__).resolve().parents[1]
 os.chdir(R)
 def run(*args,**kw): return subprocess.run(args,check=True,**kw)
@@ -52,12 +53,12 @@ def make():
     W['Start']['$className']='SpawnLocation'
     props.update(Neutral=True,Duration=0)
     arts={'$className':'Folder'}
-    for name,ps in models().items():
+    for name,ps in {**models(),**pantry_props()}.items():
         m={'$className':'Model'}
         for p in ps:fill(m,p)
         arts[name]=m
     rs={'$className':'ReplicatedStorage','Art':arts,'CounterEvent':{'$className':'RemoteEvent'}}
-    for name in ['Game','Layout','Display','Interface','Coach','Records','Ranking']:
+    for name in ['Game','Supply','Layout','Display','Interface','Coach','Records','Ranking']:
         rs[name]={'$path':'src/'+name+'.lua'}
     project={'name':'Toast Rush - Morning Club',
         'tree':{'$className':'DataModel','Workspace':W,'ReplicatedStorage':rs,
@@ -95,7 +96,7 @@ def main():
     print('Luau compiled, analysed',len(scripts),'scripts',flush=True)
     for test in sorted(Path('tests').glob('*.luau')):run('luau',test)
     out=Path('build');out.mkdir(exist_ok=True)
-    binp=out/'ToastRush-v0.7.3.rbxl';xml=binp.with_suffix('.rbxlx')
+    binp=out/'ToastRush-v0.7.4.rbxl';xml=binp.with_suffix('.rbxlx')
     for f in (binp,xml):run('rojo','build','default.project.json','-o',f)
     with tempfile.TemporaryDirectory(dir=R) as tmp:
         t=Path(tmp)/'server.luau'
@@ -141,7 +142,7 @@ def main():
         root=tree.find("Item[@class='%s']"%parent)
         child=next(i for i in root.findall("Item") if i.find('Properties/*[@name="Name"]').text==name)
         kit.append(child)
-    kitfile=out/"ToastRush-v0.7.3-Models.rbxmx"
+    kitfile=out/"ToastRush-v0.7.4-Models.rbxmx"
     ET.ElementTree(kit).write(kitfile,encoding='utf-8')
     kp,ks=parse(kitfile)
     assert not ks and len(kp)==len(xp)-1
@@ -152,7 +153,7 @@ def main():
     for store in streetnode.findall("Item"):
         if store.find('Properties/*[@name="Name"]').text in {'Store'+str(i) for i in range(1,7)}:
             stores.append(store)
-    storefile=out/"ToastRush-v0.7.3-Storefronts.rbxmx"
+    storefile=out/"ToastRush-v0.7.4-Storefronts.rbxmx"
     ET.ElementTree(stores).write(storefile,encoding='utf-8')
     sp,ss=parse(storefile)
     assert not ss and len(stores)==6

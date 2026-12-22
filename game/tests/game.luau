@@ -76,7 +76,11 @@ test("8 recipes, real two-sided parallel cooking, both board lanes, correct gues
     for i=1,8 do
         local t, lane = (i-1)*10, (i-1)%2+1
         if i>1 then act(s,"A","enter","",t) end
-        if i == 5 then click(s,"A","Prep",t) end
+        if i == 5 then
+            act(s,"A","exit","",t);act(s,"A","enter","Fridge",t)
+            click(s,"A","Cold_Bread",t,-1);act(s,"A","enter","",t)
+            click(s,"A","Bin_Bread",t)
+        end
         -- Isolate recipe coverage from the high-pressure arrival schedule.
         local order = s.orders[1]
         order.recipe=i
@@ -232,42 +236,50 @@ test("layer cap is atomic, parcel cannot be embedded, tutorial retries for free"
     assert(s.score==0 and not s.finished and s.wrong==1 and not s.hands.A)
 end)
 
-test("stock reservation, switching and timed refill from normal movement", function()
+test("stock reservation, switching and partial refill respecting reserved units", function()
     local s = init(1,4)
     for i=1,4 do
         local uid = tostring(i)
         act(s,uid,"enter","",0)
         click(s,uid,"Bin_Bread",0)
     end
-    assert(s.bins.Bread==G.binCap-4)
+    assert(s.bins.Bread==G.startStock-4)
     click(s,"1","Bin_Ham",0)
-    assert(s.bins.Bread==G.binCap-3 and s.bins.Ham==G.binCap-1)
+    assert(s.bins.Bread==G.startStock-3 and s.bins.Ham==G.startStock-1)
     click(s,"1","Bin_Ham",0)
-    assert(s.bins.Ham==G.binCap and not s.hands["1"])
+    assert(s.bins.Ham==G.startStock and not s.hands["1"])
     act(s,"1","exit","",0)
     act(s,"2","discard","",0)
-    click(s,"1","Prep",0)
-    no(s,"1","click","Prep",0)
-    assert(not G.tick(s,G.prepTime-.01))
-    assert(G.tick(s,G.prepTime))
-    assert(s.bins.Bread==G.binCap-2 and not s.prepUntil)
+    act(s,"1","enter","Fridge",0)
+    click(s,"1","Cold_Bread",0)
+    act(s,"1","enter","",0)
+    click(s,"1","Bin_Bread",0)
+    assert(s.bins.Bread==G.binCap-2 and s.hands["1"].units==3)
     G.leave(s,"3",5)
     act(s,"4","exit","",5)
     assert(s.bins.Bread==G.binCap)
-    no(s,"1","click","Prep",5)
+    no(s,"1","click","Bin_Bread",5)
+    act(s,"1","cancel","",5)
+    assert(s.reserve.Bread==3)
 end)
 
-test("empty basket does not underflow and can be refilled from cook view", function()
-    local s = init(1)
-    for _=1,G.binCap do
+test("empty basket stays empty until cheese is prepared and transferred",function()
+    local s=init(1)
+    for _=1,G.startStock do
         click(s,"A","Bin_Cheese",0)
         act(s,"A","discard","",0)
     end
     no(s,"A","click","Bin_Cheese",0)
+    act(s,"A","exit","",0);act(s,"A","enter","Fridge",0)
+    click(s,"A","Cold_Cheese",0)
+    act(s,"A","enter","Prep",0)
+    click(s,"A","Prep",0);click(s,"A","Prep",0)
+    G.tick(s,4)
     assert(s.bins.Cheese==0)
-    click(s,"A","Prep",0)
-    click(s,"A","Bin_Cheese",G.prepTime)
-    assert(s.hands.A.kind=="Cheese" and s.bins.Cheese==G.binCap-1)
+    click(s,"A","Prep",4);click(s,"A","Bin_Cheese",4)
+    assert(s.bins.Cheese==8 and not s.hands.A)
+    click(s,"A","Bin_Cheese",4)
+    assert(s.hands.A.kind=="Cheese" and s.bins.Cheese==7)
 end)
 
 test("two parcel capacity, wrong customer, departure, handoff, duplicate and stale guest",function()
@@ -333,7 +345,7 @@ test("partial stacks can be moved, cancelled or handed to a second chef", functi
     assert(s.places.Board_2.kind=="Bread")
     click(s,"A","Bin_Bacon",6)
     act(s,"A","exit","",6)
-    assert(not s.hands.A and s.bins.Bacon==G.binCap)
+    assert(not s.hands.A and s.bins.Bacon==G.startStock)
 end)
 
 test("expiry at equality, team capacity, late tick catch-up, session and difficulty isolation", function()
@@ -536,7 +548,7 @@ test("four independent stations, reserved stock, second lane cooking, shared set
         local uid=tostring(i)
         assert(G.seat(s,uid,i));act(s,uid,"enter","",0)
         click(s,uid,"Bin_Bread",0);act(s,uid,"click","Hot_1",0,-1)
-        assert(G.counter(s,i).bins.Bread==11)
+        assert(G.counter(s,i).bins.Bread==G.startStock-1)
         assert(not G.seat(s,uid,1))
     end
     for i=1,4 do
@@ -588,7 +600,7 @@ test("wrong delivery closing from lane 2 restores reservations to their physical
     assert(s.finished and s.forced and s.wrong==1)
     assert(s.places.Hot_1 and s.places.Hot_1.uid==firstId and not s.locks.Hot_1,"lane 1 lost reserved bread")
     assert(second.places.Hot_1.uid==hamId,"lane 2 ham overwritten")
-    assert(G.counter(s,3).bins.Cheese==G.binCap)
+    assert(G.counter(s,3).bins.Cheese==G.startStock)
     assert(not next(s.sources) and not next(s.hands) and not next(s.cooks))
 end)
 print(passed.." rule test groups passed")

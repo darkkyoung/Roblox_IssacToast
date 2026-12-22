@@ -6,12 +6,29 @@ function C.list(G,recipe,sep)
     return table.concat(names,sep or " · ")
 end
 function C.title(G,item)
+    if G.Supply.hand(item) then return G.names[item.ingredient].." ×"..item.units end
     if item.recipe then return G.recipes[item.recipe].name..(item.kind=="Parcel" and " 포장" or "") end
     if item.layers then return (item.kind=="Parcel" and "포장" or "조립").." "..#item.layers.."층" end
     return G.names[item.kind] or ""
 end
 function C.hint(G,s,uid,now)
     local item=s.hands[uid]
+    if s.mode[uid]=="Fridge" then return nil,"재료를 클릭  ·  보관한 묶음이 먼저 나와요" end
+    local job=s.places.Prep
+    if s.mode[uid]=="Prep" then
+        if item and job then return nil,"도마가 사용 중이에요  ·  묶음을 반납하거나 나가세요" end
+        if item then return "Prep","도마를 클릭해 "..G.names[item.ingredient].." 놓기" end
+        if not job then return nil,"나가기  →  오른쪽 냉장고에서 재료 꺼내기" end
+        if job.kind=="RawBundle" then return "Prep","재료를 한 번 클릭해 손질 시작" end
+        if job.kind=="PreparedBundle" then return "Prep","완성! 묶음을 클릭해 회수하세요" end
+        return nil,"손질 중  ·  자리를 비워도 계속 진행돼요"
+    end
+    if G.Supply.hand(item) then
+        if item.kind=="RawBundle" then return "Prep","민트색 도마에서 "..G.names[item.ingredient].." 손질하기" end
+        if not s.cooks[uid] then return nil,"불판 앞으로 가서 조리 시작  →  재료통 클릭" end
+        if s.bins[item.ingredient]>=G.binCap then return nil,"통이 가득 찼어요  ·  보관을 누르면 남은 양을 돌려놔요" end
+        return "Bin_"..item.ingredient,"같은 재료통을 클릭해 보충하세요"
+    end
     if not s.cooks[uid] then
         if item and item.kind=="Parcel" then
             for i,o in ipairs(s.orders) do
@@ -89,7 +106,7 @@ function C.hint(G,s,uid,now)
     if ready then return ready,"다 익은 "..G.names[need].." 클릭  →  왼쪽 도마 클릭" end
     if burnt then return burnt,"탄 재료를 집고 Q로 버려 주세요" end
     if pending then return pending,"노릇하게 굽는 중  ·  양면이 익으면 도마로 옮겨요" end
-    if s.bins[need]==0 then return "Prep",s.prepUntil and "재료 손질 중" or "오른쪽 손질대를 눌러 재료를 채우세요" end
+    if s.bins[need]==0 then return nil,G.names[need].." 소진  ·  나가기 → 오른쪽 냉장고" end
     return "Bin_"..need, G.names[need].." 클릭  →  "..(G.times[need] and "빈 철판 클릭" or "왼쪽 도마의 빵 클릭")
 end
 return C
