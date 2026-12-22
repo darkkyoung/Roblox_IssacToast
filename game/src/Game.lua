@@ -1,7 +1,8 @@
 -- Pure Luau. Only the server calls act/tick/leave in a live shift.
 -- Positions and recipe IDs are public. Inventory, cooking and payouts live here.
 local Supply=if script then require(script.Parent:WaitForChild("Supply")) else require("./Supply")
-local G = {Supply=Supply}
+local Operations=if script then require(script.Parent:WaitForChild("Operations")) else require("./Operations")
+local G = {Supply=Supply,Operations=Operations}
 
 G.ingredients = {"Bread", "Egg", "Ham", "Cheese", "Sauce", "Bacon", "Cabbage", "Pickle"}
 G.names = {
@@ -82,8 +83,7 @@ local function roll(s,n)
     return s.seed%n
 end
 function G.pressure(s,now)
-    if s.difficulty==0 then return 1 end
-    return 2^math.clamp((now-s.started)/(s.battle and 60 or ({480,300,180})[s.difficulty]),0,3)
+    return (Operations.phase(s,now))
 end
 local function issue(s, now)
     local mode=G.modes[s.difficulty]
@@ -96,16 +96,18 @@ local function issue(s, now)
     if ramp>0 and roll(s,100)<ramp*48 then recipe=roll(s,2)==1 and 7 or 8 end
     local qty=1
     if id>1 and roll(s,100)<20*tier+ramp*22 then qty+=1+roll(s,math.max(1,tier)) end
-    local deadline=now+math.max(12,mode.patience/(1+.6*ramp))+8*(qty-1)
+    local deadline=now+math.max(Operations.minPatience,mode.patience/(1+.6*ramp))+Operations.extraPatience*(qty-1)
     local rider=roll(s,100)<15*tier+20*ramp
+    Operations.observe(s,now)
     table.insert(s.orders,{id=id,recipe=recipe,created=now,expires=deadline,
         guest=rider and 4 or 1+(id-1)%3,left=qty,quantity=qty,rider=rider})
+    s.metrics.issued+=1;s.metrics.maxQueue=math.max(s.metrics.maxQueue,#s.orders)
     local gap=mode.gap[1]+roll(s,mode.gap[2]-mode.gap[1]+1)
-    gap/=pressure*(1+.55*(s.players-1))
+    gap/=pressure*(1+Operations.teamFactor*(s.players-1))
     -- Use a fixed schedule in battle, irrespective of either team's progress.
     -- Even ten longest-lived tickets must fit before ticket eleven arrives.
-    if s.battle then gap=math.max(gap,(mode.patience+math.max(tier,1)*8)/s.capacity+.01) end
-    s.arrival=now+math.max(2,gap)
+    if s.battle then gap=math.max(gap,(mode.patience+math.max(tier,1)*Operations.extraPatience)/s.capacity+.01) end
+    s.arrival=now+math.max(Operations.minGap,gap)
 end
 
 local function counter()
@@ -138,6 +140,8 @@ function G.new(difficulty, now, playerCount, battle, seed, roster)
     s.players=n
     s.capacity=s.battle and 10 or mode.max[difficulty==0 and 1 or n]
     s.finished=false
+    s.metrics=Operations.newMetrics(now)
+    s.stage=1
     s.grade=""
     s.score,s.peak,s.served,s.missed,s.wrong,s.combo,s.bestCombo=0,0,0,0,0,0,0
     s.equipment=G.equipment(roster or {})
@@ -254,14 +258,17 @@ function G.leave(s, uid, now)
     s.revision += 1
 end
 
-local function finish(s,now)
+local function finish(s,now,reason)
     -- A delivery can end the shift through a lane proxy. Resolve lane 1
     -- against the real team before returning reservations to all counters.
     s=s._team or s
+    Operations.observe(s,math.max(now,s.started))
     local value=s.served/math.max(1,s.served+s.missed+s.wrong)
     s.grade=value>=.95 and "S" or value>=.8 and "A" or value>=.6 and "B" or value>0 and "C" or "D"
     s.finished=true
-    s.closed=now
+    s.closed=math.max(now,s.started)
+    s.endReason=reason or "manual"
+    local _,stage=Operations.phase(s,s.closed);s.stage=stage
     for uid in pairs(s.hands) do release(work(s,uid),uid,now,true) end
     s.cooks,s.mode={},{}
     s.revision+=1
@@ -270,7 +277,7 @@ end
 local function reputation(s,delta,t)
     if s.difficulty==0 or s.battle then return end
     s.reputation=math.clamp(s.reputation+delta,0,100)
-    if s.reputation==0 then s.forced=true;finish(s,t) end
+    if s.reputation==0 then s.forced=true;finish(s,t,"reputation") end
 end
 
 local function tickCounter(s,i,at)
@@ -300,8 +307,9 @@ function G.tick(s,now)
             end
             local arrives=#s.orders<s.capacity and s.arrival or math.huge
             if expires<=math.min(arrives,at) then
+                Operations.observe(s,expires)
                 local o=table.remove(s.orders,index)
-                s.missed+=1
+                s.missed+=1;s.metrics.missed+=1
                 s.combo=0
                 s.score-=G.modes[s.difficulty].miss
                 s.lastMiss=o.id
@@ -313,15 +321,18 @@ function G.tick(s,now)
             else break end
             changed=true
         end
-        if s.ends and now>=s.ends then finish(s,s.ends);changed=true end
+        if s.ends and now>=s.ends then finish(s,s.ends,"battle");changed=true end
     end
+    Operations.observe(s,math.min(at,s.closed or at))
+    local _,stage=Operations.phase(s,at)
+    if stage~=s.stage then s.stage=stage;changed=true end
     if changed then s.revision+=1 end
     return changed
 end
-function G.finish(s,now)
+function G.finish(s,now,reason)
     if s.finished or s.difficulty==0 then return false end
     G.tick(s,now)
-    if not s.finished then finish(s,now) end
+    if not s.finished then finish(s,now,reason) end
     return true
 end
 
@@ -415,12 +426,14 @@ local function serve(s, uid, order, index, now)
     if recipe~=order.recipe then
         local penalty=G.modes[s.difficulty].wrong
         s.combo=0
-        s.wrong+=1
+        s.wrong+=1;s.metrics.wrong+=1
         s.score-=penalty
         reputation(s,-8,now)
         return true,(reason or "주문 메뉴 불일치")..(penalty>0 and "  ·  −"..penalty.."점" or "  ·  다시 만들어 보세요")
     end
+    Operations.observe(s,now)
     order.left-=1
+    Operations.delivered(s.metrics,order,now)
     if order.left==0 then table.remove(s.orders,index) end
     reputation(s,2,now)
     s.served += 1
@@ -431,7 +444,7 @@ local function serve(s, uid, order, index, now)
     s.score += points
     s.peak=math.max(s.peak,s.score)
     if s.difficulty == 0 then
-        finish(s, now)
+        finish(s, now,"tutorial")
         return true, "첫 주문 완료!"
     end
     if not s.battle and #s.orders<s.capacity and (#s.orders==0 or s.arrival<=now) then issue(s,now) end
@@ -526,8 +539,19 @@ function G.act(s, uid, op, key, now, expected)
     if type(uid) ~= "string" or uid == "" then return false end
     G.tick(s, now)
     if s.finished then return false, "영업이 끝났어요" end
+    local lane=G.counter(s,s.seats[uid] or 1)
+    local oldPrep=lane.places.Prep
+    local oldPrepKind=oldPrep and oldPrep.kind
+    local kind=key:match("^Bin_(.+)$")
+    local oldBin=kind and lane.bins[kind]
+    local oldHand=s.hands[uid]
     local ok, msg = dispatch(work(s,uid), uid, op, key, now, expected)
     if ok then
+        if op=="click" or op=="flip" then s.metrics.actions+=1 end
+        local prep=lane.places.Prep
+        if prep and prep.kind=="PrepJob" and oldPrepKind~="PrepJob" then s.metrics.prepStarts+=1 end
+        if oldBin and lane.bins[kind]>oldBin and oldHand and oldHand.kind=="PreparedBundle" then s.metrics.refills+=1 end
+        if op=="click" and not oldHand and s.hands[uid] and s.hands[uid].kind=="Parcel" and key:match("^Pass_") then s.metrics.transfers+=1 end
         s.revision += 1
         G.counter(s,s.seats[uid] or 1).visualVersion+=1
     end

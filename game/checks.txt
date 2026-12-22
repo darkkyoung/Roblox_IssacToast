@@ -2,7 +2,7 @@ PASS geometry 2 players, 9 reachable points; old / new venue parts 3489 1760
 PASS geometry 3 players, 15 reachable points; old / new venue parts 4969 2512
 PASS geometry 4 players, 18 reachable points; old / new venue parts 6449 3025
 PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
-Luau compiled, analysed 10 scripts
+Luau compiled, analysed 11 scripts
 PASS	8 recipes, real two-sided parallel cooking, both board lanes, correct guest, combo and expansion
 PASS	tutorial remains unlimited, closes only on actual delivery
 PASS	invalid keys and wrong mode cannot manipulate a shared counter
@@ -30,8 +30,35 @@ PASS	four independent stations, reserved stock, second lane cooking, shared sett
 PASS	exponential cap, reputation closure, battle and tutorial isolation
 PASS	wrong delivery closing from lane 2 restores reservations to their physical lane
 26 rule test groups passed
-PASS ranking: 14 partitions, Top 10, personal best, promotions, roster order, partial team, forfeit, streak, duplicate result
-PASS ranking: two mock servers, no write for lower record, promotion broadcast, periodic refresh
+SIMULATION demand envelope: one synthetic parcel/sec, no cooking or supply; not human throughput
+PASS demand d=1 n=1 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=2
+SIM 12s/chef proxy d=1 n=1 stage=4 elapsed=1561 food/min=5.04 misses=0 full%=83.1 p90bin=40
+PASS demand d=1 n=2 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=3
+SIM 12s/chef proxy d=1 n=2 stage=4 elapsed=1561 food/min=10.03 misses=0 full%=63.3 p90bin=25
+PASS demand d=1 n=3 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=4
+SIM 12s/chef proxy d=1 n=3 stage=4 elapsed=1561 food/min=15.03 misses=0 full%=69.6 p90bin=25
+PASS demand d=1 n=4 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=5
+SIM 12s/chef proxy d=1 n=4 stage=4 elapsed=1561 food/min=20.03 misses=0 full%=60.7 p90bin=25
+PASS demand d=2 n=1 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=3
+SIM 12s/chef proxy d=2 n=1 stage=4 elapsed=1021 food/min=5.05 misses=38 full%=93.7 p90bin=40
+PASS demand d=2 n=2 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=4
+SIM 12s/chef proxy d=2 n=2 stage=4 elapsed=1021 food/min=10.05 misses=17 full%=94.0 p90bin=40
+PASS demand d=2 n=3 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=5
+SIM 12s/chef proxy d=2 n=3 stage=4 elapsed=1021 food/min=15.04 misses=7 full%=92.0 p90bin=35
+PASS demand d=2 n=4 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=7
+SIM 12s/chef proxy d=2 n=4 stage=4 elapsed=1021 food/min=20.04 misses=15 full%=90.0 p90bin=35
+PASS demand d=3 n=1 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=4 cap=4
+SIM 12s/chef proxy d=3 n=1 stage=2 elapsed=205 food/min=5.28 misses=26 full%=77.3 p90bin=20
+PASS demand d=3 n=2 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=6
+SIM 12s/chef proxy d=3 n=2 stage=1 elapsed=176 food/min=10.23 misses=31 full%=77.7 p90bin=35
+PASS demand d=3 n=3 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=8
+SIM 12s/chef proxy d=3 n=3 stage=1 elapsed=172 food/min=15.00 misses=34 full%=64.0 p90bin=35
+PASS demand d=3 n=4 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=10
+SIM 12s/chef proxy d=3 n=4 stage=1 elapsed=177 food/min=20.34 misses=39 full%=53.9 p90bin=35
+PASS operations:	18	demand/battle combinations; immutable result, closure reason and stage cap
+PASS ranking: 14 categories, Top10, monotone best, ordered streak, >32 duplicate IDs, expired replay
+PASS ranking: isolated seasons, archive, started-season late settlement, team roster and idempotent combat
+PASS ranking: two injected servers, duplicate callback and message, lost invalidation recovery, no lower write, partial failure and replay	5	64	4
 PASS records: Studio isolation, no regression, player partition, read failure
 PASS supply	all eight shelves, intermediate jobs, partial fills and exact reservation returns
 PASS supply	team job survives exit, reset and change of chef; only one collection
@@ -46,22 +73,31 @@ PASS plan	4	54	46	stations	4	prep	2	fridge	2
 PASS team category maximum, immutable starts and separate matches
 PASS unchanged worktops keep their visual version through another cook's actions and char event
 Building project 'Toast Rush - Morning Club'
-Built project to ToastRush-v0.7.5.rbxl
+Built project to ToastRush-v0.7.6.rbxl
 Building project 'Toast Rush - Morning Club'
-Built project to ToastRush-v0.7.5.rbxlx
+Built project to ToastRush-v0.7.6.rbxlx
 [Toast Rush] Counter open
 PASS service: private onboarding, full order through remotes, automatic street return
 PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
+[Toast Rush QA] studio_1000000_6 S1 mode=0 diff=1 chefs=2 side=1 duration=11.5s stage=1 score=136 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.20 issued/min=10.41 missed/min=0.00 mean=11.4s p90<=15s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=2
 PASS service: two chefs, respawn and handoff, team score, clock and session high
 PASS service: four-chef countdown, host change, disconnect recovery and cleanup
+[Toast Rush QA] studio_1000000_11 S1 mode=0 diff=1 chefs=3 side=1 duration=21.9s stage=1 score=134 served=1 orders=1 issued=3 wrong=0 missed=0 food/min=2.74 issued/min=8.22 missed/min=0.00 mean=21.8s p90<=25s queueMax=3 queueFull=0.0% prep=0 refills=0 packPick=2
 PASS service: three chefs, stale hand/seat, contested pick, one ticket, leave with parcel
 PASS service: eight door triggers, lobby bounds, difficulty, mode and return
+[Toast Rush QA] studio_1000000_27 S1 mode=1 diff=1 chefs=1 side=1 duration=180.0s stage=4 score=-253 served=1 orders=1 issued=20 wrong=0 missed=13 food/min=0.33 issued/min=6.67 missed/min=4.33 mean=10.3s p90<=15s queueMax=9 queueFull=0.0% prep=0 refills=0 packPick=1
+[Toast Rush QA] studio_1000000_27 S1 mode=1 diff=1 chefs=1 side=2 duration=180.0s stage=4 score=-420 served=0 orders=0 issued=20 wrong=0 missed=14 food/min=0.00 issued/min=6.67 missed/min=4.67 mean=0.0s p90<=0s queueMax=9 queueFull=0.0% prep=0 refills=0 packPick=0
+[Toast Rush QA] studio_1000000_30 S1 mode=2 diff=1 chefs=2 side=1 duration=10.5s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.72 issued/min=11.44 missed/min=0.00 mean=10.3s p90<=15s queueMax=2 queueFull=0.0% prep=0 refills=0 packPick=1
+[Toast Rush QA] studio_1000000_30 S1 mode=2 diff=1 chefs=2 side=2 duration=10.5s stage=1 score=0 served=0 orders=0 issued=2 wrong=0 missed=0 food/min=0.00 issued/min=11.44 missed/min=0.00 mean=0.0s p90<=0s queueMax=2 queueFull=0.0% prep=0 refills=0 packPick=0
 PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup
 PASS service: fridge distance, race, door, quit mid-prep, partner retrieval, stale fill and storage
+[Toast Rush QA] studio_1000000_38 S1 mode=0 diff=1 chefs=1 side=1 duration=14.8s stage=1 score=136 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=4.06 issued/min=8.12 missed/min=0.00 mean=14.7s p90<=15s queueMax=1 queueFull=0.0% prep=1 refills=1 packPick=1
 PASS service: solo depleted ham -> restocked from fridge and board -> cooked, packaged and scored
 PASS team venue: no ghost facilities, rear fridge, handoff, refill another row
 PASS team venue: remote refusal, stale parcel, collect at teammate grill, deliver at fixed desk
-11 service test groups passed; 986 API-double packets
+[Toast Rush QA] studio_1000000_45 S1 mode=0 diff=1 chefs=1 side=1 duration=10.4s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.76 issued/min=11.52 missed/min=0.00 mean=10.3s p90<=15s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=1
+PASS service: frozen settlement, duplicate finish, rank record, lobby-only seasonal rollover
+12 service test groups passed; 1021 API-double packets
 PC input 1440x820
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -75,6 +111,7 @@ PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
 PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: seasonal archive and switch request, result states, award skip and stage display
 Touch input 844x390
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -88,6 +125,7 @@ PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
 PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: seasonal archive and switch request, result states, award skip and stage display
 Touch input 390x844
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -101,13 +139,16 @@ PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
 PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
-11 client test groups per input mode passed; API doubles only
+PASS client: seasonal archive and switch request, result states, award skip and stage display
+12 client test groups per input mode passed; API doubles only
 Model import PASS	14944
 Model import PASS	1710
 PASS source vs RBXL vs RBXLX: 1710 store colors, materials, shapes and collisions
-Source vs independent binary decode vs XML: PASS 14945 positions/rotations/sizes and 10 script contents
+Source vs independent binary decode vs XML: PASS 14945 positions/rotations/sizes and 11 script contents
 Standalone model kit: PASS 14944 parts and zero scripts
-a63ee22242886bfaf9edc69e2c24bc5bb43c6b1b456c0037e8c55b1703981a15 build/ToastRush-v0.7.5.rbxl
-6146a1244d3b04bd2caff94aef4c0f0d93168cf539860bc0de543a28c7a69168 build/ToastRush-v0.7.5.rbxlx
-fa8e86346275224eedad0a8ed2db869a80ec638297556c6a7f5bd48fb5610749 build/ToastRush-v0.7.5-Models.rbxmx
-7269f23066f44063390387095cb9e9e5a689cfa520aedd6c26ab319818499606 build/ToastRush-v0.7.5-Storefronts.rbxmx
+0db496eeb426c0a9d2b277c74c3e8d9e3b137f1e0d800663287256043cf73da6 build/ToastRush-v0.7.6.rbxl
+f9977464420018433e1c4f6029e9f8719e02ceabd58de77235c14592549faa9b build/ToastRush-v0.7.6.rbxlx
+e8980988241757822ee2d64b5e6d5579cc8ed944921e4231fb8f665254dd1f1a build/ToastRush-v0.7.6-Models.rbxmx
+5dbd9dbd534f21fbd118ffb81d241125e8fd7cfc2a4073f65c3006b12a0cbd40 build/ToastRush-v0.7.6-Storefronts.rbxmx
+
+PASS v0.7.5 vs v0.7.6 model nodes: 15134 paths and properties identical (Ref IDs excluded).

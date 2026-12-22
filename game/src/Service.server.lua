@@ -11,12 +11,16 @@ local shop = workspace:WaitForChild("Shop")
 local venues=game:GetService("ServerStorage"):WaitForChild("Venues")
 local rooms, links, limits, ready = {}, {}, {}, {}
 local records=require(RS:WaitForChild("Records")).open(RunService,function() return game:GetService("DataStoreService") end)
-local rank=require(RS:WaitForChild("Ranking")).open(game,RunService,task,function(k,rows,note)
-    for p in pairs(ready) do remote:FireClient(p,{rank=true,key=k,rows=rows,note=note}) end
-end)
+local function clock() return workspace:GetServerTimeNow() end
+local rank=require(RS:WaitForChild("Ranking")).open(game,RunService,task,function(k,rows,note,meta)
+    local packet=table.clone(meta or {})
+    packet.rank=true;packet.key=k;packet.rows=rows;packet.note=note
+    for p in pairs(ready) do remote:FireClient(p,packet) end
+end,{clock=clock})
 local loaded,trained={},{}
 local serial, highs = 0, {}
-local function clock() return workspace:GetServerTimeNow() end
+-- Studio has no JobId; use an instance-scoped prefix for result IDs.
+local sessionId=(game.JobId and game.JobId~="" and game.JobId or "studio_"..tostring(math.floor(clock()*1000)))
 local function id(p) return tostring(p.UserId) end
 local function root(p) return p.Character and p.Character:FindFirstChild("HumanoidRootPart") end
 local function memberNames(room)
@@ -51,7 +55,7 @@ local function snapshot(r,p,s)
         return false
     end
     state.opened=opened(s.seats[id(p)] or 1)
-    state.lanes,state.seed=nil,nil
+    state.lanes,state.seed,state.metrics=nil,nil,nil
     state.base=base(r,p)
     local current=L.station(s.players,s.seats[id(p)] or 1)
     state.fridge,state.prep=current.fridge,current.prep
@@ -83,10 +87,17 @@ local function send(p,note,fx)
         packet.phase=not s and "queue" or s.finished and "end" or "play"
         packet.room=r.id;packet.offset,packet.z=origin(r,p);packet.diff=r.diff
         packet.names=memberNames(r);packet.host=r.people[1]==p
+        packet.season=r.season
         packet.countdown=r.deadline;packet.duel=r.duel;packet.limit=r.limit
         packet.minimum=r.minimum;packet.introUntil=r.introUntil;packet.tutorialReturn=r.tutorialReturn
         if s then
             packet.state=snapshot(r,p,s)
+            if r.result then
+                packet.result=r.result
+                packet.recordStatus=r.recordStatus or "pending"
+                packet.temporary=rank.temporary
+                packet.newBest=r.newBest and r.newBest[id(p)] or false
+            end
             if r.duel then
                 packet.side=r.side[p]
                 packet.rival=r.teams[3-r.side[p]].score
@@ -106,8 +117,38 @@ local function send(p,note,fx)
     end
     remote:FireClient(p,packet,note,fx)
 end
+local function settle(room)
+    if room.result or not room.game or not room.game.finished then return end
+    local result=G.Operations.result(room,sessionId.."_"..room.id,room.season)
+    if not result then return end
+    room.newBest={}
+    if not room.duel and room.diff>0 then
+        for _,p in ipairs(room.people) do
+            local last=highs[p] or 0
+            if room.game.score>last then room.newBest[id(p)]=true end
+        end
+    end
+    room.recordStatus="pending"
+    if RunService:IsStudio() and result.difficulty>0 then
+        for side,r in ipairs(result.teams) do
+            print(string.format("[Toast Rush QA] %s S%d mode=%d diff=%d chefs=%d side=%d duration=%.1fs stage=%d score=%d served=%d orders=%d issued=%d wrong=%d missed=%d food/min=%.2f issued/min=%.2f missed/min=%.2f mean=%.1fs p90%s%ds queueMax=%d queueFull=%.1f%% prep=%d refills=%d packPick=%d",
+                result.id,result.season,result.duel,result.difficulty,result.players,side,r.elapsed,r.stage,r.score,r.served,r.completed,r.issued,r.wrong,r.missed,r.foodsPerMinute,r.issuedPerMinute,r.missedPerMinute,r.meanOrder,r.p90Overflow and ">=" or "<=",r.p90,r.maxQueue,100*r.fullRatio,r.prepStarts,r.refills,r.transfers))
+        end
+    end
+    rank.settle(result,function(status)
+        room.recordStatus=status
+        -- A synchronous memory settlement is included in the following announce packet.
+        if not room.settling and status~="pending" then
+            for _,p in ipairs(room.people) do if links[p]==room then send(p) end end
+        end
+    end,function(user,streak)
+        for _,p in ipairs(room.people) do
+            if id(p)==user and p.SetAttribute and links[p]==room then p:SetAttribute("RushStreak",streak) end
+        end
+    end)
+end
 local function announce(room,actor,note,fx)
-    rank.settle(room)
+    room.settling=true;settle(room);room.settling=false
     for _,p in ipairs(room.people) do
         local s=team(room,p)
         if s and s.finished and not room.duel then
@@ -166,10 +207,10 @@ local function leave(p)
         s.seats[id(p)]=nil
         if r.duel and not r.game.finished then
             r.forfeit=r.side[p]
-            for _,t in ipairs(r.teams) do G.finish(t,now) end
+            for _,t in ipairs(r.teams) do G.finish(t,now,"forfeit") end
         end
     end
-    rank.settle(r)
+    r.settling=true;settle(r);r.settling=false
     table.remove(r.people,table.find(r.people,p))
     r.side[p],r.page[p]=nil,nil
     if #r.people==0 then
@@ -199,6 +240,7 @@ local function start(r)
     local now=clock()
     if r.diff~=0 then r.introUntil=now+3 end
     local startAt=r.introUntil or now
+    rank.rotate(now);r.season=rank.season
     local n=r.duel or #r.people
     if n>1 or r.duel then r.offset+=130 end
     for side=1,(r.duel and 2 or 1) do
@@ -254,6 +296,7 @@ local function visit(p,i)
         else join(p,dest.diff,not dest.team) end
     end
 end
+local lastSeasonTest=-math.huge
 local allowed={click=true,flip=true,enter=true,exit=true,discard=true,cancel=true}
 remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId,context,requested)
     if type(op)~="string" or #op>16 or type(key)~="string" or #key>40 then return end
@@ -267,9 +310,9 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
     if op=="sync" then
         if not ready[p] then
             ready[p]=true
-            remote:FireClient(p,{rank=true,all=rank.boards,studio=rank.studio})
+            local packet=rank.snapshot();packet.rank=true;remote:FireClient(p,packet)
             if trained[p] then relocate(p);send(p) else join(p,0,true) end
-        else send(p) end
+        else local packet=rank.snapshot();packet.rank=true;remote:FireClient(p,packet);send(p) end
         return
     end
     local r=links[p]
@@ -277,7 +320,12 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
     if type(sequence)~="number" or sequence~=math.floor(sequence) or sequence<=b.seq or sequence>1e10 then return end
     b.seq=sequence
     if r and r.tutorialReturn then return end
-    if op=="visit" and key:match("^[1-8]$") then
+    if op=="seasonTest" and not r and RunService:IsStudio() and now-lastSeasonTest>=3 then
+        for _,room in pairs(rooms) do
+            if room.game and not room.game.finished then send(p,"다른 플레이어가 영업 중이에요");return end
+        end
+        lastSeasonTest=now;rank.advance()
+    elseif op=="visit" and key:match("^[1-8]$") then
         visit(p,tonumber(key))
     elseif op=="battle" and key:match("^[12][123]$") and (not r or r.game and r.game.finished) then
         join(p,tonumber(key:sub(2,2)),false,tonumber(key:sub(1,1)))
@@ -383,6 +431,7 @@ local function char(p,c)
     send(p)
 end
 local function added(p)
+    if p.SetAttribute then p:SetAttribute("RushStreak",rank.getStreak(id(p))) end
     if records.available then
         local token={}
         loaded[p]=token
@@ -403,6 +452,9 @@ local function added(p)
     p.CharacterAdded:Connect(function(c) char(p,c) end)
     if p.Character then task.spawn(char,p,p.Character) end
 end
+rank.onSeason(function()
+    for p in pairs(ready) do if p.SetAttribute then p:SetAttribute("RushStreak",0) end end
+end)
 Players.PlayerAdded:Connect(added)
 for _,p in ipairs(Players:GetPlayers()) do added(p) end
 Players.PlayerRemoving:Connect(function(p)
@@ -413,6 +465,7 @@ RunService.Heartbeat:Connect(function()
     local now=clock()
     if now<nextTick then return end
     nextTick=now+.12
+    rank.poll(now)
     for p in pairs(ready) do
         if not links[p] then
             local part=root(p)

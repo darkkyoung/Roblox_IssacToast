@@ -451,6 +451,7 @@ local function endShow()
     victory.folder:Destroy()
     ui.podium=nil;victory=nil
 end
+ui.skipAward=function() endShow();ui:draw() end
 local function champions(packet)
     local set=Instance.new("Folder");set.Name="AwardShow";set.Parent=workspace
     victory={folder=set,started=now(),figures={}}
@@ -467,7 +468,7 @@ local function champions(packet)
         for _,part in ipairs(copy:GetDescendants()) do
             if part:IsA("LuaSourceContainer") or part:IsA("BillboardGui") or part:IsA("Sound") then part:Destroy()
             elseif part:IsA("BasePart") then
-                part.Anchored=true;part.CanCollide=false;part.LocalTransparencyModifier=0
+                part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.LocalTransparencyModifier=0
             end
         end
         local h=copy:FindFirstChildOfClass("Humanoid")
@@ -557,10 +558,14 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
     ui:update(data,note)
     if ui:isTransition() then looking=false;UIS.MouseBehavior=Enum.MouseBehavior.Default end
     if fx and fx.choose and street() then ui:chooseBattle(fx.choose) end
-    if (fx and fx.served and data.tutorialReturn) or (change and victory) then
+    local firstResult=change and data.phase=="end"
+    if (fx and fx.served and data.tutorialReturn) or firstResult and (victory or data.newBest) then
+        local room=data.room
         for i,snd in ipairs(fanfare) do
-            task.delay((i-1)*.12,function() snd.Volume=.35*ui.settings.effects;sound(snd) end)
+            task.delay((i-1)*.12,function() if data and data.room==room then snd.Volume=.35*ui.settings.effects;sound(snd) end end)
         end
+    elseif firstResult then
+        click.Volume=.28*ui.settings.effects;sound(click)
     elseif fx and (fx.served or fx.user==uid) then sound(fx.served and ping or click) end
 end)
 localPlayer.CharacterAdded:Connect(function(character)

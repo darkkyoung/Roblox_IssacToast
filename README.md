@@ -1,15 +1,15 @@
 # FILAMENT — Toast Rush! (가칭)
 
 > Roblox 1~4인 협동 토스트 조리 게임. 기획 기준 v0.2 · 2026-12-07 (KST).
-> 현재 개발 기준: **v0.7.5 (Phase 3) · 사용자 실제 Studio 멀티 핵심 6/6 PASS (2026-12-23)**. 공개 배포 전이며 main은 기존 상태 유지. 다음은 v0.7.6 Phase 4 개발 계획.
+> 현재 개발 기준: **v0.7.6 (Phase 4) · 구현/자동검사/빌드 완료, 새 버전 실제 Studio 검수 대기.** v0.7.5 실제 멀티 핵심 6/6 PASS 보존. 기존 main/이전 브랜치 유지, 공개 배포 전.
 
 실제 한국식 토스트 메뉴 구성에서 영감을 얻어 주문을 받고, 철판에서 재료를 굽고, 조립·포장하여 손님에게 제공한다. 공용 로비에서 쉬움/보통/어려움 방을 선택하고 최대 4명이 같은 주방에서 협력한다. 혼자서도 시작할 수 있다.
 
 ## 현재 실행·검수 및 다음 작업
 
-- [현재 게임 README / 실행 파일](game/README.md) · [RBXL 다운로드](game/build/ToastRush-v0.7.5.rbxl) · [Play ZIP](game/build/ToastRush-v0.7.5-Play.zip)
-- [실제 Studio 검수 결과](game/STUDIO_QA.md) · [현재 변경·자동검사 기록](game/DEVLOG.md)
-- [v0.7.6 Phase 4 상세 계획](work/PHASE_4_V076.md) · [최신 전체 로드맵](ROADMAP.md)
+- [현재 게임 README / 실행 파일](game/README.md) · [RBXL 다운로드](game/build/ToastRush-v0.7.6.rbxl) · [Play ZIP](game/build/ToastRush-v0.7.6-Play.zip)
+- [v0.7.6 실기 검수](game/STUDIO_QA.md) · [v0.7.5 사용자 검수 결과](game/STUDIO_QA-v0.7.5.md) · [현재 변경·자동검사 기록](game/DEVLOG.md)
+- [Phase 4 구현 결과](game/PHASE_4_REPORT.md) · [상세 계획](work/PHASE_4_V076.md) · [최신 전체 로드맵](ROADMAP.md)
 
 아래 초기 기획서는 역사적 기준이며 실제 구현과 다를 수 있다. 최신 개발 상태·수치는 game/README.md와 ROADMAP.md 및 최신 work 문서를 우선한다.
 
@@ -51,3 +51,4 @@
 [PRODUCT_VISION.md](docs/PRODUCT_VISION.md): 전체 토스트 메뉴·다양한 조리 공정·배달/매장 성장·햄버거/피자/치킨/카페·협업 굿즈 팝업까지 확장하는 1~4인 매장 운영 게임 방향. 확장 방향이며 현재 v0.7.5에서 구현 완료됐다는 뜻은 아니다.
 
 [개인 설정 및 매장 운영 품질](docs/STORE_QUALITY.md): 개인별 감도·밝기·사운드·키 설정과 장기 위생/청소/별점/사건 대응 설계. 현재 구현은 아님.
+

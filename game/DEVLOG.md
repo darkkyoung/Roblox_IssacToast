@@ -1,6 +1,15 @@
+# v0.7.6 · Phase 4 영업 단계, 정산, 시즌 랭킹
+
+2026-12-23 · [상세 구현 보고](PHASE_4_REPORT.md) · [검사 로그](checks.txt) · [실기 검수](STUDIO_QA.md) · [무결성](SHA256SUMS-v0.7.6.txt)
+- 기존 v0.7.5 사용자 멀티 핵심 6/6 PASS ([보존](STUDIO_QA-v0.7.5.md)). 동일 모델과 조리 규칙 유지.
+- 영업 STAGE 1~4, 처리량/대기열 계측, 서버 불변 정산 및 종료 사유, 승리 시상 스킵, 시즌별 14개 랭킹 및 이전 기록, 실패 상태/중복 재시도 모의 검증.
+- 신규 시즌 영속 저장 및 실운영 글로벌 알림 비활성. 밸런스 수치 유지, 실제 Studio / 모바일 / 성능 실측은 신규 검수 대기.
+
+---
+
 # v0.7.5 · Phase 3 협동 매장과 나가기 버튼
 
-2026-12-22 · [v0.7.4 기준](https://github.com/darkkyoung/Roblox_IssacToast/commit/36c581e1474167a9b52e17c0eb6d96f78fc04128) · [로그](checks.txt) · [무결성](SHA256SUMS-v0.7.5.txt) · [실기 검수](STUDIO_QA.md)
+2026-12-22 · [v0.7.4 기준](https://github.com/darkkyoung/Roblox_IssacToast/commit/36c581e1474167a9b52e17c0eb6d96f78fc04128) · [로그](checks-v0.7.5.txt) · [무결성](SHA256SUMS-v0.7.5.txt) · [실기 검수](STUDIO_QA-v0.7.5.md)
 
 ## 적용 범위
 
@@ -80,3 +89,4 @@
 | 미실행 | 실제 Studio F5, Server & Clients, 렌더링·물리·네트워크 지연, 모바일 기기, 실제 DataStore와 서버 간 랭킹 |
 
 실행은 build 안의 버전이 표시된 RBXL을 열고 F5를 누른다. 소스에서 재현하려면 README의 도구를 PATH에 추가한 뒤 game 폴더에서 `python3 tools/build.py`를 실행한다. 원본 ZIP이나 작업 중인 Place에 자동으로 연결하지 않는다. 공개 게시 또는 병합은 진행하지 않았다.
+

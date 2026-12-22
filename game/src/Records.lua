@@ -8,10 +8,11 @@ function Records.open(run,storeProvider)
     end
     local api={available=store~=nil}
     function api.load(id)
-        if not store then return false,0 end
+        if not store then return false,0,run:IsStudio() and "temporary" or "unavailable" end
         local ok,record=pcall(function() return store:GetAsync("chef_"..id) end)
-        if not ok or type(record)~="table" then return false,0 end
-        return record.trained==true,math.max(0,tonumber(record.best) or 0)
+        if not ok then return false,0,"failed" end
+        if type(record)~="table" then return false,0,"missing" end
+        return record.trained==true,math.max(0,tonumber(record.best) or 0),"loaded"
     end
     function api.save(id,trained,best)
         if not store then return false end
