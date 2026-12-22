@@ -8,6 +8,7 @@ local G = require(RS:WaitForChild("Game"))
 local L = require(RS:WaitForChild("Layout")).setup(G)
 local remote = RS:WaitForChild("CounterEvent")
 local shop = workspace:WaitForChild("Shop")
+local venues=game:GetService("ServerStorage"):WaitForChild("Venues")
 local rooms, links, limits, ready = {}, {}, {}, {}
 local records=require(RS:WaitForChild("Records")).open(RunService,function() return game:GetService("DataStoreService") end)
 local rank=require(RS:WaitForChild("Ranking")).open(game,RunService,task,function(k,rows,note)
@@ -37,7 +38,9 @@ local function base(r,p)
 end
 local function origin(r,p)
     local s=team(r,p)
-    return base(r,p)+((s and s.seats[id(p)] or 1)-1)*L.pitch
+    if not s then return base(r,p),0 end
+    local station=L.station(s.players,s.seats[id(p)] or 1)
+    return base(r,p)+station.x,station.z
 end
 local function snapshot(r,p,s)
     local state=table.clone(s)
@@ -49,6 +52,10 @@ local function snapshot(r,p,s)
     end
     state.opened=opened(s.seats[id(p)] or 1)
     state.lanes,state.seed=nil,nil
+    state.base=base(r,p)
+    local current=L.station(s.players,s.seats[id(p)] or 1)
+    state.fridge,state.prep=current.fridge,current.prep
+    if not current.fridge then state.supply=nil end
     state.pageCount=math.max(1,math.ceil(#s.orders/3))
     state.page=math.clamp(r.page[p] or 1,1,state.pageCount)
     r.page[p]=state.page
@@ -59,8 +66,10 @@ local function snapshot(r,p,s)
     for i=1,s.players do
         if i~=(s.seats[id(p)] or 1) then
             local t=G.counter(s,i)
-            table.insert(state.other,{dx=base(r,p)+(i-1)*L.pitch,bins=t.bins,places=t.places,level=s.level,
-                supply=t.supply,opened=opened(i),hands={},cooks={},orders={},mode={},reserve=s.reserve})
+            local a=L.station(s.players,i)
+            table.insert(state.other,{i=i,visualVersion=t.visualVersion,dx=state.base+a.x,dz=a.z,bins=t.bins,places=t.places,
+                prep=a.prep,fridge=a.fridge,level=s.level,
+                supply=a.fridge and t.supply or nil,opened=a.fridge and opened(i) or false})
         end
     end
     return state
@@ -72,7 +81,7 @@ local function send(p,note,fx)
     if r then
         local s=team(r,p)
         packet.phase=not s and "queue" or s.finished and "end" or "play"
-        packet.room=r.id;packet.offset=origin(r,p);packet.diff=r.diff
+        packet.room=r.id;packet.offset,packet.z=origin(r,p);packet.diff=r.diff
         packet.names=memberNames(r);packet.host=r.people[1]==p
         packet.countdown=r.deadline;packet.duel=r.duel;packet.limit=r.limit
         packet.minimum=r.minimum;packet.introUntil=r.introUntil;packet.tutorialReturn=r.tutorialReturn
@@ -124,7 +133,8 @@ local function relocate(p)
     part.AssemblyLinearVelocity=Vector3.zero
     part.AssemblyAngularVelocity=Vector3.zero
     if playing then
-        part.CFrame=CFrame.new(origin(r,p),3.25,4.9)
+        local x,z=origin(r,p)
+        part.CFrame=CFrame.new(x,3.25,z+4.9)
     else
         part.CFrame=CFrame.new(((p.UserId%5)-2)*2.2,3.25,L.spawnZ+(r and 5 or 0))
     end
@@ -171,33 +181,18 @@ local function leave(p)
         announce(r)
     end
 end
--- Join cafe bays along X. Only exterior side walls survive. Trim the far
--- neighborhood backdrop so adjacent cloned storefronts cannot overlap.
-local function bay(r,x,i,n)
+-- Static solo at origin. Each other team receives just one prebuilt venue.
+local function buildRoom(r,x,n)
     if x==0 then return end
-    local clone=shop:Clone()
+    local model=n==1 and shop or venues:FindFirstChild("Team"..n)
+    local clone=assert(model):Clone()
     clone.Name="Shop"..r.id.."_"..#r.models
-    if n>1 then
-        for _,group in ipairs(clone:GetChildren()) do
-            local walls=group.Name=="Walls"
-            local outside=group.Name=="Neighbors" or group.Name=="Street" or group.Name=="Sidewalk"
-            if walls or outside then
-                for _,part in ipairs(group:GetChildren()) do
-                    if part:IsA("BasePart") then
-                        local dx=part.Position.X
-                        if (i>1 and dx<0 or i<n and dx>0) and
-                            (walls and math.abs(dx)>11 or outside and math.abs(dx)>L.pitch/2) then part:Destroy()
-                        elseif outside and part.Size.X>L.pitch then
-                            part.Size=Vector3.new(L.pitch,part.Size.Y,part.Size.Z)
-                        end
-                    end
-                end
-            end
-        end
-    end
     clone:PivotTo(CFrame.new(x,0,0)*clone:GetPivot())
     clone.Parent=workspace
     table.insert(r.models,clone)
+end
+local function equipmentFor(_player)
+    return {} -- Only server-owned upgrades belong here once profiles are enabled.
 end
 local function start(r)
     if r.game or #r.people<r.minimum or (r.duel and #r.people~=r.limit) then return end
@@ -207,8 +202,12 @@ local function start(r)
     local n=r.duel or #r.people
     if n>1 or r.duel then r.offset+=130 end
     for side=1,(r.duel and 2 or 1) do
-        r.teams[side]=G.new(r.diff,startAt,n,r.duel~=nil,r.id*101)
-        for i=1,n do bay(r,r.offset+(side-1)*160+(i-1)*L.pitch,i,n) end
+        local profiles={}
+        for i,p in ipairs(r.people) do
+            if not r.duel or (i-1)%2+1==side then table.insert(profiles,equipmentFor(p)) end
+        end
+        r.teams[side]=G.new(r.diff,startAt,n,r.duel~=nil,r.id*101,profiles)
+        buildRoom(r,r.offset+(side-1)*160,n)
     end
     r.roster={}
     r.game=r.teams[1]
@@ -256,7 +255,7 @@ local function visit(p,i)
     end
 end
 local allowed={click=true,flip=true,enter=true,exit=true,discard=true,cancel=true}
-remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId,context)
+remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId,context,requested)
     if type(op)~="string" or #op>16 or type(key)~="string" or #key>40 then return end
     local now=clock()
     local b=limits[p] or {last=now,n=30,seq=0}
@@ -315,18 +314,22 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
         local v=hrp.Position
         local index=tonumber(key:match("^Guest_(%d+)$") or "")
         if index and (index<1 or index>3 or key~="Guest_"..index) then return end
-        local dx=v.X-origin(r,p)
-        if op=="enter" and (not held or G.Supply.hand(held)) and not s.cooks[id(p)] then
+        local dx=v.X-base(r,p)
+        local prior=s.seats[id(p)] or 1
+        local seat=prior
+        local walking=not s.cooks[id(p)]
+        if requested~=nil and (type(requested)~="number" or requested%1~=0 or requested<1 or requested>s.players) then return end
+        if op=="enter" and walking then
             if key~="" and key~="Prep" and key~="Fridge" then return end
-            if held and (key=="Fridge" or (key=="Prep" and held.kind~="RawBundle")) then
-                send(p,"들고 있는 묶음을 먼저 사용하거나 보관하세요");return
+            if held and (not G.Supply.hand(held) or key=="Fridge" or (key=="Prep" and held.kind~="RawBundle")) then
+                send(p,"손에 든 물건을 먼저 전달하거나 보관하세요");return
             end
-            local seat=math.clamp(math.floor((v.X-base(r,p))/L.pitch+.5)+1,1,s.players)
-            dx=v.X-base(r,p)-(seat-1)*L.pitch
-            if L.canReach(dx,v.Y,v.Z,op,key,false) then G.seat(s,id(p),seat) end
-        end
-        if not L.canReach(dx,v.Y,v.Z,op,key,s.cooks[id(p)]) then
-            send(p,"카운터에 조금 더 가까이 와 주세요");return
+            seat=requested or L.closest(s.players,dx,v.Z,key)
+        elseif walking and not held and op=="click" and key:match("^Pass_[12]$") then
+            seat=requested or prior
+        elseif requested and requested~=prior then return end
+        if not L.allowed(s.players,seat,dx,v.Y,v.Z,op,key,not walking) then
+            send(p,"해당 시설 앞으로 조금 더 가까이 와 주세요");return
         end
         if op=="click" or op=="flip" or op=="clear" then
             if type(expected)~="number" or expected~=math.floor(expected) or math.abs(expected)>1e9 then return end
@@ -336,6 +339,7 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
         local prev=s.served
         local who=s.hands[id(p)]
         local target=index and "Guest_"..(index+3*((r.page[p] or 1)-1)) or key
+        if prior~=seat and not G.seat(s,id(p),seat) then return end
         local ok,note=G.act(s,id(p),op,target,now,expected)
         if ok then
             afterChange(r)
@@ -349,6 +353,7 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
                 announce(r,p,note,fx)
             end
         else
+            if prior~=seat then s.seats[id(p)]=prior end
             if changed then announce(r) end
             send(p,note or "다시 선택해 주세요")
         end
@@ -433,7 +438,7 @@ RunService.Heartbeat:Connect(function()
                 local hrp=root(p)
                 if hrp then
                     local v=hrp.Position
-                    if v.Y< -8 or math.abs(v.X-base(r,p)-(team(r,p).players-1)*L.pitch/2)>team(r,p).players*L.pitch/2+1 or v.Z>22 or v.Z< -5 then relocate(p) end
+                    if not L.inside(team(r,p).players,v.X-base(r,p),v.Y,v.Z) then relocate(p) end
                 end
             end
             if tickRoom(r,now) then afterChange(r);announce(r) end

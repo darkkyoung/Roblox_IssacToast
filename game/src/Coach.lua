@@ -18,7 +18,7 @@ function C.hint(G,s,uid,now)
     if s.mode[uid]=="Prep" then
         if item and job then return nil,"도마가 사용 중이에요  ·  묶음을 반납하거나 나가세요" end
         if item then return "Prep","도마를 클릭해 "..G.names[item.ingredient].." 놓기" end
-        if not job then return nil,"나가기  →  오른쪽 냉장고에서 재료 꺼내기" end
+        if not job then return nil,"나가기  →  민트색 냉장고에서 재료 꺼내기" end
         if job.kind=="RawBundle" then return "Prep","재료를 한 번 클릭해 손질 시작" end
         if job.kind=="PreparedBundle" then return "Prep","완성! 묶음을 클릭해 회수하세요" end
         return nil,"손질 중  ·  자리를 비워도 계속 진행돼요"
@@ -106,7 +106,7 @@ function C.hint(G,s,uid,now)
     if ready then return ready,"다 익은 "..G.names[need].." 클릭  →  왼쪽 도마 클릭" end
     if burnt then return burnt,"탄 재료를 집고 Q로 버려 주세요" end
     if pending then return pending,"노릇하게 굽는 중  ·  양면이 익으면 도마로 옮겨요" end
-    if s.bins[need]==0 then return nil,G.names[need].." 소진  ·  나가기 → 오른쪽 냉장고" end
+    if s.bins[need]==0 then return nil,G.names[need].." 소진  ·  나가기 → 민트색 냉장고" end
     return "Bin_"..need, G.names[need].." 클릭  →  "..(G.times[need] and "빈 철판 클릭" or "왼쪽 도마의 빵 클릭")
 end
 return C

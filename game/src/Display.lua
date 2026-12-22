@@ -85,17 +85,19 @@ function V.new()
     self.folder=Instance.new("Folder");self.folder.Name="DinerVisuals";self.folder.Parent=workspace
     return self
 end
-function V:reset(dx)
+function V:reset(dx,dz)
     if self.tool and not self.tool.Parent then self.tool:Destroy() end
     self.tool=nil;self.outline=nil;self.prev=nil;self.hidden=nil;self.lastAim=nil
     self.door=nil;self.angle=0;self.blade=nil;self.bladeType=nil
-    self.folder:ClearAllChildren();self.origin=dx
+    self.folder:ClearAllChildren();self.origin=dx;self.z=dz or 0
     self.objects={};self.guests={};self.carry={};self.anim={}
     self.arm=nil;self.pointer=nil;self.swing=nil;self.stamp=0
 end
 function V:at(key)
     local p=L.targets[key] or L.shelves[key]
-    return cf(p.x+self.origin,p.y,p.z)
+    local guest=tonumber(key:match("^Guest_(%d)$") or "")
+    if guest then return cf(self.base+L.guestX(self.players,guest),p.y,p.z) end
+    return cf(p.x+self.origin,p.y,p.z+self.z)
 end
 function V:item(key,tag,create)
     local old=self.objects[key]
@@ -115,16 +117,15 @@ function V:height(key)
     return r and r.height or 0
 end
 function V:pantry(s,now,dt)
-    if not s.supply then return end
-    if not self.door then
-        self.door=asset("ChillerDoor",self.folder,cf(self.origin+12.71,0,.25))
+    if not self.door and s.supply then
+        self.door=asset("ChillerDoor",self.folder,cf(self.origin+12.71,0,.25+self.z))
         self.angle=0
     end
     local goal=s.opened and 1 or 0
-    if self.angle~=goal then
+    if self.door and self.angle~=goal and dt>0 then
         self.angle+=math.clamp(goal-self.angle,-dt*3.8,dt*3.8)
         local a=self.angle
-        self.door:PivotTo(cf(self.origin+12.71,0,.25)*ang(0,1.68*a*a*(3-2*a),0))
+        self.door:PivotTo(cf(self.origin+12.71,0,.25+self.z)*ang(0,1.68*a*a*(3-2*a),0))
     end
     local job=s.places.Prep
     local tool=job and job.kind=="PrepJob" and G.Supply.process[job.ingredient][4]
@@ -143,8 +144,13 @@ function V:pantry(s,now,dt)
 end
 function V:update(s,now,uid)
     self.stamp=now
+    self.dynamic=false
+    for _,item in pairs(s.places) do
+        if item.kind=="PrepJob" or (item.since and not item.charred) then self.dynamic=true;break end
+    end
+    self.players,self.base=s.players or 1,s.base or self.origin
+    self:pantry(s,now,0)
     if s.supply then
-        self:pantry(s,now,0)
         for _,k in ipairs(G.ingredients) do
             local key="Cold_"..k
             local visible=s.opened and not s.supply.shelves[k]
@@ -203,6 +209,7 @@ function V:update(s,now,uid)
             else self:item(key,nil) end
         end
     end
+    if not s.orders then return end -- remote worktop only
     if self.page~=s.page then
         for _,e in pairs(self.guests) do e.m:Destroy() end
         self.guests={}
@@ -260,7 +267,7 @@ function V:arms(cam,now,dt,aim,hand)
         self.ls=slab(m,vec(.45,.45,2),{38,95,90},cf())
         self.rs=slab(m,vec(.45,.45,2),{38,95,90},cf())
     end
-    local idle=vec(self.origin+3.15,4.04,2.24)
+    local idle=vec(self.origin+3.15,4.04,2.24+self.z)
     local pos=hand and aim+vec(.28,.43,.52) or idle
     local arc=0
     local showTool=not hand
@@ -283,7 +290,7 @@ function V:arms(cam,now,dt,aim,hand)
     local r=if showTool then toolPos*cf(0,.37,1.72)*ang(-.22,0,.18) else cf(self.pointer)*ang(.1,.21,.05)
     if showTool then self.tool:PivotTo(toolPos) end
     self.right:PivotTo(r)
-    local l=cf(self.origin-4.42,3.88+.028*math.sin(now*3),2.82)*ang(.19,-.25,.03)
+    local l=cf(self.origin-4.42,3.88+.028*math.sin(now*3),2.82+self.z)*ang(.19,-.25,.03)
     self.left:PivotTo(l)
     sleeve(self.ls,(l*cf(0,.17,.32)).Position,(cam.CFrame*cf(-3.2,-4.6,-3.2)).Position)
     sleeve(self.rs,(r*cf(0,.17,.32)).Position,(cam.CFrame*cf(3.2,-4.6,-3.2)).Position)
@@ -310,7 +317,7 @@ function V:render(s,uid,cam,dt,now,aim,keyUnderMouse)
     local mode=s.mode[uid]
     self:aimMarker(not mode and keyUnderMouse or nil,s,uid)
     self:pantry(s,now,dt)
-    if now-self.stamp>.16 then self:update(s,now,uid) end
+    if self.dynamic and now-self.stamp>.16 then self:update(s,now,uid) end
     for key,action in pairs(self.anim) do
         local t=math.min(1,(now-action.time)/.42)
         local obj=self.objects[key]

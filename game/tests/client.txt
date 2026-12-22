@@ -420,7 +420,12 @@ act("click","Board_1")
 assert(packet.state.places.Board_1.kind=="Bread")
 local before=#remote.calls
 if not touch then
-    assert(findVisible("S / Backspace"))
+    local caption=assert(findVisible("S / Backspace"))
+    local exitButton=caption.Parent.Parent.Parent
+    assert(exitButton.ClassName=="TextButton" and findVisible("나가기").Parent.Parent==exitButton)
+    assert(caption.Parent.Position.X.Offset+caption.Size.X.Offset<=exitButton.Size.X.Offset)
+    local undo=gui:FindFirstChild("UndoItem",true)
+    assert(undo and exitButton.Position.X.Offset>=undo.Position.X.Offset+undo.Size.X.Offset)
     for _,key in ipairs({"W","A","D","Up","Down","Left","Right","V"}) do input(Enum.KeyCode[key]) end
     UIS.focus=true
     input(Enum.KeyCode.R);input(Enum.KeyCode.S);input(Enum.KeyCode.Backspace)
@@ -683,8 +688,49 @@ for _,kind in ipairs(G.ingredients) do
     assert(not packet.state.hands["101"] and packet.state.reserve[kind]==4)
 end
 print("PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return")
+-- Emulate a server packet focused on the rear right grill. There is no fridge/board there.
+packet=shift(1,700)
+local s=packet.state
+s.players=4;s.base=130;s.seats["101"]=4;s.fridge=false;s.prep=false;s.supply=nil
+packet.offset=158;packet.z=-16
+s.other={}
+for i=1,3 do
+    local a=L.station(4,i)
+    table.insert(s.other,{i=i,bins=s.bins,places={},dx=s.base+a.x,dz=a.z,level=1,prep=a.prep,
+        supply=a.fridge and G.Supply.lane() or nil})
+end
+root.Position=vec(158,3.25,-11);root.CFrame=CFrame.new(root.Position)
+receive(packet);frameStep(21)
+assert(math.abs(cam.Focus.Position.Z+16.48)<.01)
+local function projected(k,pos)
+    local uv,seen=cam:WorldToViewportPoint(pos);assert(seen,k)
+    mouse=vec(uv.X,uv.Y);frameStep(2)
+    local before=#remote.calls
+    input()
+    if not k then assert(#remote.calls==before);return end
+    local e=expect("click",k,before)
+    assert(e[7]==s.seats["101"])
+end
+projected(nil,vec(164.06,3.41,-14.87))
+projected("Hot_1",vec(154.64,3.41,-16.56))
+s.seats["101"]=3
+packet.offset=130;s.fridge=true;s.prep=true;s.supply=G.Supply.lane()
+s.other[3]={i=4,dx=158,dz=-16,bins=s.bins,places={},level=1}
+s.opened=true;s.mode["101"]="Fridge"
+receive(packet);frameStep(24)
+projected("Cold_Ham",vec(140.265,L.shelves.Cold_Ham.y+.46,-16.646))
+s.opened=false;s.mode["101"]="Prep"
+receive(packet);frameStep(24)
+projected("Prep",vec(136.06,3.73,-14.87))
+if not touch then
+    local key=assert(findVisible("S / Backspace"))
+    local count=#remote.calls
+    key.Parent.Parent.Parent.Activated:fire()
+    expect("exit","",count)
+end
+print("PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep")
 end
 scenario(false)
 scenario(true)
 scenario(true,true)
-print("10 client test groups per input mode passed; API doubles only")
+print("11 client test groups per input mode passed; API doubles only")

@@ -1,3 +1,6 @@
+PASS geometry 2 players, 9 reachable points; old / new venue parts 3489 1760
+PASS geometry 3 players, 15 reachable points; old / new venue parts 4969 2512
+PASS geometry 4 players, 18 reachable points; old / new venue parts 6449 3025
 PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
 Luau compiled, analysed 10 scripts
 PASS	8 recipes, real two-sided parallel cooking, both board lanes, correct guest, combo and expansion
@@ -36,10 +39,16 @@ PASS supply	raw auto-restock uses fresh version, no regeneration in bins or comp
 PASS supply	free resource cannot bypass preprocessing, duplicate starts or reach rules
 PASS supply	empty bread basket to direct refill, cooker consumes exactly two units
 5 supply test groups passed
+PASS plan	1	26.4	27	stations	1	prep	1	fridge	1
+PASS plan	2	46	30	stations	2	prep	1	fridge	1
+PASS plan	3	50	42	stations	3	prep	2	fridge	1
+PASS plan	4	54	46	stations	4	prep	2	fridge	2
+PASS team category maximum, immutable starts and separate matches
+PASS unchanged worktops keep their visual version through another cook's actions and char event
 Building project 'Toast Rush - Morning Club'
-Built project to ToastRush-v0.7.4.rbxl
+Built project to ToastRush-v0.7.5.rbxl
 Building project 'Toast Rush - Morning Club'
-Built project to ToastRush-v0.7.4.rbxlx
+Built project to ToastRush-v0.7.5.rbxlx
 [Toast Rush] Counter open
 PASS service: private onboarding, full order through remotes, automatic street return
 PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
@@ -50,7 +59,9 @@ PASS service: eight door triggers, lobby bounds, difficulty, mode and return
 PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup
 PASS service: fridge distance, race, door, quit mid-prep, partner retrieval, stale fill and storage
 PASS service: solo depleted ham -> restocked from fridge and board -> cooked, packaged and scored
-9 service test groups passed; 777 API-double packets
+PASS team venue: no ghost facilities, rear fridge, handoff, refill another row
+PASS team venue: remote refusal, stale parcel, collect at teammate grill, deliver at fixed desk
+11 service test groups passed; 986 API-double packets
 PC input 1440x820
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -63,6 +74,7 @@ PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickabl
 PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
 Touch input 844x390
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -75,6 +87,7 @@ PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickabl
 PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
 Touch input 390x844
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -87,13 +100,14 @@ PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickabl
 PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
-10 client test groups per input mode passed; API doubles only
-Model import PASS	7647
+PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+11 client test groups per input mode passed; API doubles only
+Model import PASS	14944
 Model import PASS	1710
 PASS source vs RBXL vs RBXLX: 1710 store colors, materials, shapes and collisions
-Source vs independent binary decode vs XML: PASS 7648 positions/rotations/sizes and 10 script contents
-Standalone model kit: PASS 7647 parts and zero scripts
-bdbd71e28c14c5cfe039b5c4ed2c645251e45c77a11c5ac7f6c7ea37ed41e0e9 build/ToastRush-v0.7.4.rbxl
-a0f4dd1adf789100103fff43981af23d6f32ee1e0d2798f181b7d7c653736cc1 build/ToastRush-v0.7.4.rbxlx
-fc4d3d94b9566df123a58619f5cff6ef6baa8f1253c95575b8c5e6305edfece5 build/ToastRush-v0.7.4-Models.rbxmx
-fa561d4c3b38b7c81aa5e4eca93b8487b52f23be4d21c17238080587a8e1e9ba build/ToastRush-v0.7.4-Storefronts.rbxmx
+Source vs independent binary decode vs XML: PASS 14945 positions/rotations/sizes and 10 script contents
+Standalone model kit: PASS 14944 parts and zero scripts
+a63ee22242886bfaf9edc69e2c24bc5bb43c6b1b456c0037e8c55b1703981a15 build/ToastRush-v0.7.5.rbxl
+6146a1244d3b04bd2caff94aef4c0f0d93168cf539860bc0de543a28c7a69168 build/ToastRush-v0.7.5.rbxlx
+fa8e86346275224eedad0a8ed2db869a80ec638297556c6a7f5bd48fb5610749 build/ToastRush-v0.7.5-Models.rbxmx
+7269f23066f44063390387095cb9e9e5a689cfa520aedd6c26ab319818499606 build/ToastRush-v0.7.5-Storefronts.rbxmx

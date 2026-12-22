@@ -1,6 +1,7 @@
 -- Screen-space interface. All labels are sized in logical pixels, including hint pins.
 local RS=game:GetService("ReplicatedStorage")
 local G=require(RS:WaitForChild("Game"))
+local Layout=require(RS:WaitForChild("Layout"))
 local Coach=require(RS:WaitForChild("Coach"))
 local Display=require(RS:WaitForChild("Display"))
 local UIS=game:GetService("UserInputService")
@@ -104,13 +105,17 @@ function UI.new(player,uid,send,touch)
         local s=self.data.state
         send(s.cooks[uid] and "exit" or "enter")
     end)
-    self.exitKeys=box(h,0,0,130,27,ink,9)
-    label(self.exitKeys,"S / Backspace",0,0,130,27,15,white)
+    -- One hit surface, including the shortcut chip. Touch and walk use the plain button.
+    self.exitKeys=box(self.exit,0,0,194,50)
+    label(self.exitKeys,"나가기",4,0,65,50,17,ink)
+    local keys=box(self.exitKeys,68,9,118,32,ink,8)
+    label(keys,"S / Backspace",0,0,118,32,14,white)
     self.exitKeys.Visible=false
     self.supplyStatus=box(h,0,0,352,38,ink,11)
     self.statusText=label(self.supplyStatus,"",4,1,344,36,16,white)
     self.supplyStatus.Visible=false
     self.undo=btn(h,"원위치",0,0,94,50,paper,ink,function() send("cancel") end)
+    self.undo.Name="UndoItem"
     self.trash=btn(h,"버리기",0,0,85,43,red,white,function() send("discard") end,16)
     self.flip=btn(h,"뒤집기",0,0,120,56,orange,ink,function() self:doFlip() end,20)
     for i=1,3 do
@@ -142,6 +147,15 @@ function UI.new(player,uid,send,touch)
     self.hud.Visible=false
     return self
 end
+function UI:exitLayout(active)
+    local wide=active and not self.touch
+    local width=wide and 194 or 116
+    self.exitKeys.Visible=wide
+    self.exit.Text=wide and "" or active and "나가기" or "조리 시작"
+    self.exit.Size=at(width,50)
+    self.exit.Position=at(self.w-18-width,self.h-70)
+    self.undo.Position=at(self.w-120-width,self.h-70)
+end
 function UI:resize(v)
     if v==self.lastSize or v.X<20 or v.Y<20 then return end
     self.lastSize=v
@@ -150,7 +164,7 @@ function UI:resize(v)
     self.k=k;self.scale.Scale=k
     local w,h=math.floor(v.X/k),math.floor(v.Y/k);self.w=w;self.h=h
     for _,p in ipairs({self.root,self.hud,self.overlay,self.board,self.transitionLayer}) do p.Size=at(w,h) end
-    local compact=w<1060
+    local compact=w<1120
     self.news.Position=at((w-534)/2,h-149)
     self.score.Position=at(18,math.ceil(60/k))
     self.back.Position=at(18,math.ceil(60/k)+67)
@@ -158,17 +172,15 @@ function UI:resize(v)
     self.duel.Position=at(18,math.ceil(60/k)+111)
     self.recipe.Position=at(18,h-70)
     self.settingsBtn.Position=at(138,h-70)
-    self.guide.Position=at((w-544)/2,h-(compact and 133 or 74))
+    self.guide.Position=at((w-544)/2-(compact and 0 or 36),h-(compact and 133 or 74))
     self.hint.Position=at((w-476)/2,h-(compact and 171 or 114))
     self.msg.Position=at((w-490)/2,h-(compact and 222 or 166))
-    self.exit.Position=at(w-134,h-70)
-    self.exitKeys.Position=at(w-148,h-103)
+    self:exitLayout(self.data and self.data.phase=="play" and self.data.state.cooks[self.uid]==true)
     self.supplyStatus.Position=at((w-352)/2,20)
-    self.undo.Position=at(w-236,h-70)
     self.trash.Position=at(w-115,h-121)
     self.flip.Position=at(w-148,h-139)
     for i,t in ipairs(self.cards) do
-        local nextRow=compact and i==3
+        local nextRow=w<1060 and i==3
         t.f.Position=at(w-8-(nextRow and 1 or i)*252,nextRow and 124 or 18)
     end
     if self.data then self:draw() end
@@ -216,8 +228,7 @@ function UI:update(data,notice)
             self:notice("주문 시간 초과  ·  −"..((s.missed-old.state.missed)*G.modes[s.difficulty].miss).."점")
         end
         local cook=s.cooks[self.uid]
-        self.exitKeys.Visible=cook==true and not self.touch
-        self.exit.Text=cook and "나가기" or "조리 시작"
+        self:exitLayout(cook==true)
         self.undo.Visible=s.hands[self.uid]~=nil
         local held=s.hands[self.uid]
         self.undo.Text=held and held.kind=="PreparedBundle" and "보관" or held and held.kind=="RawBundle" and "반납" or "원위치"
@@ -298,7 +309,7 @@ function UI:transitionStep(now)
     t.fill.Size=at(450*progress,11)
     if t.kind=="intro" then
         if not self.supplySeen then
-            t.sub.Text=self.touch and "재료가 부족하면  ·  나가기 → 오른쪽 냉장고 → 손질대" or "재료 보충  ·  S로 나가기 → 오른쪽 냉장고 E → 손질대"
+            t.sub.Text=self.touch and "재료가 부족하면  ·  나가기 → 민트색 냉장고 → 손질대" or "재료 보충  ·  S로 나가기 → 민트색 냉장고 E → 손질대"
         end
         t.title.Text=remaining<=.55 and "START!" or tostring(math.ceil(remaining))
     else
@@ -642,7 +653,7 @@ function UI:step(now,hover,pointer,view)
     if mode=="Fridge" then
         self.msg.Position=at((self.w-490)/2,62)
     else
-        self.msg.Position=at((self.w-490)/2,self.h-(self.w<1060 and 222 or 166))
+        self.msg.Position=at((self.w-490)/2,self.h-(self.w<1120 and 222 or 166))
     end
     for i,card in ipairs(self.cards) do card.f.Visible=not mode and s.orders[i]~=nil end
     if mode then
@@ -796,13 +807,24 @@ function UI:step(now,hover,pointer,view)
             local good=item and item.kind=="Parcel"
             self:pin(key,view:at(key).Position+Vector3.new(0,6.13,0),"#"..o.id.."  "..(good and "전달 · "..G.recipes[o.recipe].name or G.recipes[o.recipe].name),good and orange or ink,good and ink or white,nil,149)
         end
+        local pick=self.pinLanes or {Fridge=1,Prep=1,Enter=1}
+        local function pos(key,x,y,z)
+            local a=Layout.station(s.players,pick[key])
+            return Vector3.new((s.base or view.origin)+a.x+x,y,a.z+z)
+        end
         if not item then
-            self:pin("Fridge",Vector3.new(view.origin+11,5.81,.38),self.touch and "냉장고" or near=="Fridge" and "E  냉장고" or "냉장고",teal,white,nil,127)
+            self:pin("Fridge",pos("Fridge",11,5.81,.38),self.touch and "냉장고" or near=="Fridge" and "E  냉장고" or "냉장고",teal,white,nil,127)
         end
-        if job or item and item.kind=="RawBundle" then
-            self:pin("prep",view:at("Prep").Position+Vector3.new(0,1.05,0),job and (job.kind=="PreparedBundle" and "손질 완료" or "손질대") or (self.touch and "손질대  ·  탭" or "손질대  ·  클릭"),teal,white,nil,184)
+        local work=job
+        for _,other in ipairs(s.other or {}) do
+            if other.i==pick.Prep then work=other.places.Prep end
         end
-        if not item or item.kind=="PreparedBundle" then self:pin("counter",view:at("Hot_6").Position+Vector3.new(0,.95,0),self.touch and "조리 시작" or "E  조리 시작",orange,ink,nil,124) end
+        if work or item and item.kind=="RawBundle" then
+            self:pin("prep",pos("Prep",6.06,4.46,1.13),work and (work.kind=="PreparedBundle" and "손질 완료" or "손질대") or (self.touch and "손질대  ·  탭" or "손질대  ·  클릭"),teal,white,nil,184)
+        end
+        if not item or item.kind=="PreparedBundle" then
+            self:pin("counter",pos("Enter",-1.72,4.36,1.13),self.touch and "조리 시작" or "E  조리 시작",orange,ink,nil,124)
+        end
     end
 end
 function UI:doFlip()
