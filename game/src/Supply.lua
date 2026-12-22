@@ -67,7 +67,7 @@ local function withdraw(s,uid,k,t,touch)
     p.shelves[k]=t+P.cooldown
     p.versions[k]=item.id
     s.cooks[uid],s.mode[uid]=nil,nil
-    return true,ready and "보충 준비 완료  ·  불판으로 가세요" or "오른쪽 민트색 도마에서 손질하세요"
+    return true,ready and "보충 준비 완료  ·  불판으로 가세요" or "민트색 도마에서 손질하세요"
 end
 local function board(s,uid,t,touch)
     local held,job=s.hands[uid],s.places.Prep
@@ -83,7 +83,7 @@ local function board(s,uid,t,touch)
         touch(s,held)
         return true,"재료를 한 번 눌러 손질하세요"
     end
-    if not job then return false,"오른쪽 냉장고에서 먼저 재료를 꺼내세요" end
+    if not job then return false,"민트색 냉장고에서 먼저 재료를 꺼내세요" end
     if job.kind=="RawBundle" then
         job.kind="PrepJob"
         job.started=t

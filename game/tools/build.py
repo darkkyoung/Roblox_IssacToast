@@ -36,6 +36,21 @@ def make():
             if key in ('Fluorescent','StripLight'):
                 p['Softbox']={'$className':'SurfaceLight','$properties':{'Face':'Bottom','Angle':130,'Range':16 if key=='StripLight' else 7,'Brightness':.68 if key=='StripLight' else .45,'Color':[1,.93,.80],'Shadows':False}}
     W={'$className':'Workspace','$properties':{'StreamingEnabled':False,'FallenPartsDestroyHeight':-60},'Shop':part}
+    # Unused venues stay in ServerStorage, never part of an idle client's scene.
+    from venues import venue,plans
+    sys.path.insert(0,str(R/'tests'))
+    from venue_checks import verify
+    templates={'$className':'Folder'}
+    for n in plans:
+        model={'$className':'Model'}
+        parts=venue(n)
+        verify(n,parts,plans[n],world())
+        for p in parts:
+            group=model.setdefault(p['group'],{'$className':'Model'})
+            fill(group,p)
+            if p['name']=='StripLight':
+                group[p['name']]['Softbox']={'$className':'SurfaceLight','$properties':{'Face':'Bottom','Range':17,'Angle':125,'Brightness':.7,'Color':[1,.93,.8],'Shadows':False}}
+        templates['Team'+str(n)]=model
     lane={'$className':'Model'}
     W['MorningStreet']=lane
     layout=street()
@@ -61,7 +76,7 @@ def make():
     for name in ['Game','Supply','Layout','Display','Interface','Coach','Records','Ranking']:
         rs[name]={'$path':'src/'+name+'.lua'}
     project={'name':'Toast Rush - Morning Club',
-        'tree':{'$className':'DataModel','Workspace':W,'ReplicatedStorage':rs,
+        'tree':{'$className':'DataModel','ServerStorage':{'$className':'ServerStorage','Venues':templates},'Workspace':W,'ReplicatedStorage':rs,
         'StarterPlayer':{'$className':'StarterPlayer','$properties':{'CameraMinZoomDistance':.5,'CameraMaxZoomDistance':10,'EnableMouseLockOption':False},
             'StarterPlayerScripts':{'$className':'StarterPlayerScripts','Main':{'$path':'src/Main.client.lua'}}},
         'ServerScriptService':{'$className':'ServerScriptService','Service':{'$path':'src/Service.server.lua'}},
@@ -96,7 +111,7 @@ def main():
     print('Luau compiled, analysed',len(scripts),'scripts',flush=True)
     for test in sorted(Path('tests').glob('*.luau')):run('luau',test)
     out=Path('build');out.mkdir(exist_ok=True)
-    binp=out/'ToastRush-v0.7.4.rbxl';xml=binp.with_suffix('.rbxlx')
+    binp=out/'ToastRush-v0.7.5.rbxl';xml=binp.with_suffix('.rbxlx')
     for f in (binp,xml):run('rojo','build','default.project.json','-o',f)
     with tempfile.TemporaryDirectory(dir=R) as tmp:
         t=Path(tmp)/'server.luau'
@@ -138,11 +153,11 @@ def main():
         print('Source vs independent binary decode vs XML: PASS',len(bp),'positions/rotations/sizes and',len(bs),'script contents')
     kit=ET.Element("roblox",version="4")
     tree=ET.parse(xml).getroot()
-    for parent,name in [("Workspace","Shop"),("Workspace","MorningStreet"),("ReplicatedStorage","Art")]:
+    for parent,name in [("Workspace","Shop"),("Workspace","MorningStreet"),("ReplicatedStorage","Art"),("ServerStorage","Venues")]:
         root=tree.find("Item[@class='%s']"%parent)
         child=next(i for i in root.findall("Item") if i.find('Properties/*[@name="Name"]').text==name)
         kit.append(child)
-    kitfile=out/"ToastRush-v0.7.4-Models.rbxmx"
+    kitfile=out/"ToastRush-v0.7.5-Models.rbxmx"
     ET.ElementTree(kit).write(kitfile,encoding='utf-8')
     kp,ks=parse(kitfile)
     assert not ks and len(kp)==len(xp)-1
@@ -153,7 +168,7 @@ def main():
     for store in streetnode.findall("Item"):
         if store.find('Properties/*[@name="Name"]').text in {'Store'+str(i) for i in range(1,7)}:
             stores.append(store)
-    storefile=out/"ToastRush-v0.7.4-Storefronts.rbxmx"
+    storefile=out/"ToastRush-v0.7.5-Storefronts.rbxmx"
     ET.ElementTree(stores).write(storefile,encoding='utf-8')
     sp,ss=parse(storefile)
     assert not ss and len(stores)==6

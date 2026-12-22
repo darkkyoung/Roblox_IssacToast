@@ -1,0 +1,99 @@
+PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
+Luau compiled, analysed 10 scripts
+PASS	8 recipes, real two-sided parallel cooking, both board lanes, correct guest, combo and expansion
+PASS	tutorial remains unlimited, closes only on actual delivery
+PASS	invalid keys and wrong mode cannot manipulate a shared counter
+PASS	same-slot collision, stale flip and move requests, paused heat on a free move
+PASS	leaving restores a reserved hot cell with the same food and frozen heat
+PASS	two separate boards, preserve cooked bread, top the other stack and deliver
+PASS	free composition, raw, burnt, duplicate and two stacks; penalize once at delivery
+PASS	exact ingredient set still fails if a layer is raw, flipped only, or burnt
+PASS	layer cap is atomic, parcel cannot be embedded, tutorial retries for free
+PASS	stock reservation, switching and partial refill respecting reserved units
+PASS	empty basket stays empty until cheese is prepared and transferred
+PASS	two parcel capacity, wrong customer, departure, handoff, duplicate and stale guest
+PASS	four chefs can split the same ticket without an extra item or duplicate payment
+PASS	partial stacks can be moved, cancelled or handed to a second chef
+PASS	expiry at equality, team capacity, late tick catch-up, session and difficulty isolation
+PASS	delivery at the exact deadline does not count; carrying food at close restores it
+PASS	new cook can follow actual Coach hints through one complete tutorial
+PASS	4000 mixed four-player inputs retain unique identities, bin bounds and restorable locks
+PASS	burn boundary on each face and menu ingredient, irreversible under transfer
+PASS	relocation pauses heat but leaving the grill in the middle of a shift does not
+PASS	equal battle streams even when the blue team serves faster, all tiers and team sizes
+PASS	multi-portion delivery: consume one portion once, timeout remaining ticket once, never overfill
+PASS	real per-face grace and penalty at every difficulty; later ticket may expire first
+PASS	four independent stations, reserved stock, second lane cooking, shared settlement
+PASS	exponential cap, reputation closure, battle and tutorial isolation
+PASS	wrong delivery closing from lane 2 restores reservations to their physical lane
+26 rule test groups passed
+PASS ranking: 14 partitions, Top 10, personal best, promotions, roster order, partial team, forfeit, streak, duplicate result
+PASS ranking: two mock servers, no write for lower record, promotion broadcast, periodic refresh
+PASS records: Studio isolation, no regression, player partition, read failure
+PASS supply	all eight shelves, intermediate jobs, partial fills and exact reservation returns
+PASS supply	team job survives exit, reset and change of chef; only one collection
+PASS supply	raw auto-restock uses fresh version, no regeneration in bins or completed jobs
+PASS supply	free resource cannot bypass preprocessing, duplicate starts or reach rules
+PASS supply	empty bread basket to direct refill, cooker consumes exactly two units
+5 supply test groups passed
+Building project 'Toast Rush - Morning Club'
+Built project to ToastRush-v0.7.4.rbxl
+Building project 'Toast Rush - Morning Club'
+Built project to ToastRush-v0.7.4.rbxlx
+[Toast Rush] Counter open
+PASS service: private onboarding, full order through remotes, automatic street return
+PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
+PASS service: two chefs, respawn and handoff, team score, clock and session high
+PASS service: four-chef countdown, host change, disconnect recovery and cleanup
+PASS service: three chefs, stale hand/seat, contested pick, one ticket, leave with parcel
+PASS service: eight door triggers, lobby bounds, difficulty, mode and return
+PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup
+PASS service: fridge distance, race, door, quit mid-prep, partner retrieval, stale fill and storage
+PASS service: solo depleted ham -> restocked from fridge and board -> cooked, packaged and scored
+9 service test groups passed; 777 API-double packets
+PC input 1440x820
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+Touch input 844x390
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+Touch input 390x844
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+10 client test groups per input mode passed; API doubles only
+Model import PASS	7647
+Model import PASS	1710
+PASS source vs RBXL vs RBXLX: 1710 store colors, materials, shapes and collisions
+Source vs independent binary decode vs XML: PASS 7648 positions/rotations/sizes and 10 script contents
+Standalone model kit: PASS 7647 parts and zero scripts
+bdbd71e28c14c5cfe039b5c4ed2c645251e45c77a11c5ac7f6c7ea37ed41e0e9 build/ToastRush-v0.7.4.rbxl
+a0f4dd1adf789100103fff43981af23d6f32ee1e0d2798f181b7d7c653736cc1 build/ToastRush-v0.7.4.rbxlx
+fc4d3d94b9566df123a58619f5cff6ef6baa8f1253c95575b8c5e6305edfece5 build/ToastRush-v0.7.4-Models.rbxmx
+fa561d4c3b38b7c81aa5e4eca93b8487b52f23be4d21c17238080587a8e1e9ba build/ToastRush-v0.7.4-Storefronts.rbxmx

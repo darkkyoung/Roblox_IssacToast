@@ -109,11 +109,22 @@ local function issue(s, now)
 end
 
 local function counter()
-    local lane={bins={},places={},locks={},supply=Supply.lane()}
+    local lane={visualVersion=0,bins={},places={},locks={},supply=Supply.lane()}
     for _,kind in ipairs(G.ingredients) do lane.bins[kind]=G.startStock end
     return lane
 end
-function G.new(difficulty, now, playerCount, battle, seed)
+-- Server profiles plug in at shift start. No purchases or permanent unlocks here.
+function G.equipment(roster)
+    local result={grill=1,basket=1,fridge=1}
+    for _,profile in ipairs(roster) do
+        for key in pairs(result) do
+            local value=profile[key]
+            if type(value)=="number" and value%1==0 and value>result[key] then result[key]=value end
+        end
+    end
+    return table.freeze(result)
+end
+function G.new(difficulty, now, playerCount, battle, seed, roster)
     local mode=assert(G.modes[difficulty],"Unknown shift difficulty")
     local n=math.clamp(math.floor(playerCount or 1),1,4)
     local s=counter()
@@ -129,7 +140,8 @@ function G.new(difficulty, now, playerCount, battle, seed)
     s.finished=false
     s.grade=""
     s.score,s.peak,s.served,s.missed,s.wrong,s.combo,s.bestCombo=0,0,0,0,0,0,0
-    s.level=s.battle and 2 or 1
+    s.equipment=G.equipment(roster or {})
+    s.level=(s.battle or s.equipment.grill>=2) and 2 or 1
     s.orders,s.hands,s.cooks,s.sources={},{},{},{}
     s.issued,s.serial,s.revision=0,0,0
     s.lanes,s.seats,s.mode,s.reserve={},{},{},{}
@@ -237,6 +249,7 @@ end
 
 function G.leave(s, uid, now)
     release(work(s,uid), uid, now, true)
+    G.counter(s,s.seats[uid] or 1).visualVersion+=1
     s.cooks[uid],s.mode[uid] = nil,nil
     s.revision += 1
 end
@@ -270,6 +283,7 @@ local function tickCounter(s,i,at)
         end
     end
     if Supply.advance(lane,at,touch,s) then changed=true end
+    if changed then lane.visualVersion+=1 end
     return changed
 end
 function G.tick(s,now)
@@ -332,7 +346,7 @@ local function selectBin(s, uid, key, now)
     if prev and stations[prev] ~= "bin" then
         return false, "들고 있는 음식을 놓거나 원위치하세요"
     end
-    if s.bins[kind] < 1 then return false, "오른쪽 냉장고에서 재료를 가져오세요" end
+    if s.bins[kind] < 1 then return false, "민트색 냉장고에서 재료를 가져오세요" end
     release(s, uid, now, true)
     s.bins[kind] -= 1
     s.hands[uid], s.sources[uid] = fresh(s, kind), key
@@ -513,7 +527,10 @@ function G.act(s, uid, op, key, now, expected)
     G.tick(s, now)
     if s.finished then return false, "영업이 끝났어요" end
     local ok, msg = dispatch(work(s,uid), uid, op, key, now, expected)
-    if ok then s.revision += 1 end
+    if ok then
+        s.revision += 1
+        G.counter(s,s.seats[uid] or 1).visualVersion+=1
+    end
     return ok, msg
 end
 

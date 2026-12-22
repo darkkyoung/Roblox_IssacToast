@@ -33,9 +33,16 @@ local function root() return localPlayer.Character and localPlayer.Character:Fin
 local function nearest()
     local p=root()
     if not p or not playing() then return "" end
-    return Layout.nearest(p.Position.X-data.offset,p.Position.Z,data.state.hands[uid])
+    local s=data.state
+    return Layout.nearest(p.Position.X-(s.base or data.offset),p.Position.Z,s.hands[uid],s.players)
 end
-local function send(op,key)
+local function walkTarget(key)
+    local s=data.state
+    local p=root()
+    if not p or s.players==1 then return 1 end
+    return Layout.closest(s.players,p.Position.X-(s.base or data.offset),p.Position.Z,key)
+end
+local function send(op,key,requested)
     if op=="exit" then
         if not cooking() or os.clock()<exitSent then return end
         exitSent=os.clock()+.25
@@ -45,11 +52,15 @@ local function send(op,key)
     key=key or ""
     local s=data and data.state
     local num=tonumber(key:match("^Guest_(%d+)"))
-    local target=s and (num and s.orders[num] or s.places[key])
+    local lane=s
+    if requested and s and requested~=(s.seats[uid] or 1) then
+        for _,other in ipairs(s.other or {}) do if other.i==requested then lane=other;break end end
+    end
+    local target=s and (num and s.orders[num] or lane.places[key])
     local held=s and s.hands[uid]
     local version=target and target.id or -1
     if s and Layout.shelves[key] then version=G.Supply.version(s,key) end
-    remote:FireServer(op,key,data and data.room or 0,version,seq,held and held.id or -1,s and s.seats[uid] or 1,mode() or "")
+    remote:FireServer(op,key,data and data.room or 0,version,seq,held and held.id or -1,s and s.seats[uid] or 1,mode() or "",requested)
 end
 ui=UI.new(localPlayer,uid,send,mobile)
 local function tone(path,pitchValue)
@@ -136,17 +147,25 @@ local function showAll()
     for part,v in pairs(focused) do if part.Parent then part.LocalTransparencyModifier=v end end
     table.clear(focused)
 end
-local function hideActors()
-    for _,pl in ipairs(Players:GetPlayers()) do
-        local c=pl.Character
-        if c then
-            for _,part in ipairs(c:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    if focused[part]==nil then focused[part]=part.LocalTransparencyModifier end
-                    part.LocalTransparencyModifier=1
+local scanAt=0
+local function hideActors(t)
+    -- Reapply after Roblox's camera controller, but discover new avatar parts at 4 Hz.
+    if t>=scanAt or not next(focused) then
+        scanAt=t+.25
+        for _,pl in ipairs(Players:GetPlayers()) do
+            local c=pl.Character
+            if c then
+                for _,part in ipairs(c:GetDescendants()) do
+                    if part:IsA("BasePart") and focused[part]==nil then
+                        focused[part]=part.LocalTransparencyModifier
+                    end
                 end
             end
         end
+    end
+    for part in pairs(focused) do
+        if not part.Parent then focused[part]=nil
+        elseif part.LocalTransparencyModifier~=1 then part.LocalTransparencyModifier=1 end
     end
 end
 local function walkCamera()
@@ -236,19 +255,20 @@ local function scriptCamera(cam)
     local v=cam.ViewportSize
     local ax=v.X/math.max(1,v.Y)
     local offset=data.offset
+    local dz=data.z or 0
     if cam.CameraType~=Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Scriptable end
     if mode()=="Fridge" then
-        local target=v3(offset+11,4.1,-.6)
+        local target=v3(offset+11,4.1,dz-.6)
         cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(5.1,3.55/ax)/9.8)),48,108)
         cam.CFrame=CFrame.lookAt(target+v3(0,.22,9.8),target)
         cam.Focus=cf(target)
     elseif mode()=="Prep" then
-        local target=v3(offset+6.06,3.76,1.13)
+        local target=v3(offset+6.06,3.76,dz+1.13)
         cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(1.68,1.65/ax)/4.52)),40,96)
         cam.CFrame=CFrame.lookAt(target+v3(0,3.75,2.53),target)
         cam.Focus=cf(target)
     elseif cooking() then
-        local target=v3(offset,3.4,-.48)
+        local target=v3(offset,3.4,dz-.48)
         local away=math.clamp(.97/math.max(.35,ax),1,1.43)
         local eye=target+v3(0,7.37,7.16)*away
         cam.FieldOfView=math.clamp(math.deg(2*math.atan(.93/math.max(.5,ax*away)))*zoom,math.min(45,47*zoom),112)
@@ -284,13 +304,22 @@ local function hit(pos)
     local cam=workspace.CurrentCamera
     local ray=cam:ViewportPointToRay(pos.X,pos.Y)
     local o,d=ray.Origin,ray.Direction
-    local dx=data.offset
     local isCook=cooking()
+    local s=data.state
+    local dx,dz=data.offset,data.z or 0
+    local nearView=view
+    local selectedLane
+    if not isCook and s.players>1 then
+        selectedLane=walkTarget("")
+        local a=Layout.station(s.players,selectedLane)
+        dx,dz=s.base+a.x,a.z
+        for j,other in ipairs(s.other) do if other.i==selectedLane then nearView=neighbors[j] end end
+    end
     local key,dist=nil,math.huge
-    local aim=v3(dx,3.4,.3)
+    local aim=v3(dx,3.4,dz+.3)
     if mode()=="Fridge" then
         if d.Z<-.01 then
-            local p=o+d*((-.45-o.Z)/d.Z)
+            local p=o+d*((dz-.45-o.Z)/d.Z)
             for k,slot in pairs(Layout.shelves) do
                 if math.abs(p.X-dx-slot.x)<.732 and math.abs(p.Y-slot.y-.59)<.85 then return k,aim end
             end
@@ -300,29 +329,32 @@ local function hit(pos)
     if mode()=="Prep" then
         if d.Y<-.01 then
             local p=o+d*((3.73-o.Y)/d.Y)
-            if math.abs(p.X-dx-6.06)<1.42 and math.abs(p.Z-1.13)<1.28 then return "Prep",aim end
+            if math.abs(p.X-dx-6.06)<1.42 and math.abs(p.Z-dz-1.13)<1.28 then return "Prep",aim end
         end
         return nil,aim
     end
     if not isCook and d.Z<-.01 then
-        local p=o+d*((.23-o.Z)/d.Z)
-        if math.abs(p.X-dx-11)<1.77 and p.Y>.4 and p.Y<8.34 then return "Fridge",aim end
+        local index=walkTarget("Fridge")
+        local f=Layout.station(s.players,index)
+        local p=o+d*((f.z+.23-o.Z)/d.Z)
+        if p.Z<o.Z and math.abs(p.X-(s.base or dx)-f.x-11)<1.77 and p.Y>.4 and p.Y<8.34 then return "Fridge",aim,index end
     end
     if d.Y<-.01 then
         local flat=o+d*((3.41-o.Y)/d.Y)
-        aim=v3(math.clamp(flat.X-dx,-7.39,7.39)+dx,3.41,math.clamp(flat.Z,-3.14,2.1))
+        aim=v3(math.clamp(flat.X-dx,-7.39,7.39)+dx,3.41,math.clamp(flat.Z-dz,-3.14,2.1)+dz)
         for k,t in pairs(Layout.targets) do
             local pass=k:match("^Pass")
+            if k=="Prep" and not Layout.station(s.players,selectedLane or s.seats[uid] or 1).prep then continue end
             if t.y>0 and (isCook or pass or k=="Prep") then
-                local ht=view:height(k)
+                local ht=nearView:height(k)
                 local targetY=t.y+ht*.52
                 local p=o+d*((targetY-o.Y)/d.Y)
-                local rx,rz=math.abs(p.X-dx-t.x)/(t.w*.51),math.abs(p.Z-t.z)/(t.d*.51+ht*.37)
+                local rx,rz=math.abs(p.X-dx-t.x)/(t.w*.51),math.abs(p.Z-dz-t.z)/(t.d*.51+ht*.37)
                 local cost=rx*rx+rz*rz
                 if rx<=1 and rz<=1 and cost<dist and targetY<o.Y then key,dist=k,cost end
             end
         end
-        if not isCook and not key and math.abs(flat.X-dx)<7.5 and flat.Z>=-3.55 and flat.Z<2.7 then key="Enter" end
+        if not isCook and not key and math.abs(flat.X-dx)<7.5 and flat.Z-dz>=-3.55 and flat.Z-dz<2.7 then key="Enter" end
     end
     if not isCook then
         for i in ipairs(data.state.orders) do
@@ -330,13 +362,15 @@ local function hit(pos)
             local center=view:at(k).Position+v3(0,4,0)
             local along=(center-o):Dot(d)
             local p=o+d*along
-            if along>0 and math.abs(p.X-center.X)<2.15 and math.abs(p.Z-center.Z)<2.5 and p.Y>=2.1 and p.Y<=6.7 then key=k end
+            if along>0 and math.abs(p.X-center.X)<2.15 and math.abs(p.Z-center.Z)<2.5 and p.Y>=2.1 and p.Y<=6.7 then key=k;selectedLane=nil end
         end
     end
-    return key,aim
+    return key,aim,selectedLane
 end
 local function selected(pos)
-    return ui:pinTarget(pos) or hit(pos)
+    local pin=ui:pinTarget(pos)
+    if pin then return pin,nil,ui.pinLanes and ui.pinLanes[pin] end
+    return hit(pos)
 end
 local function doClick(pos)
     if not allow() or looking then return end
@@ -347,10 +381,10 @@ local function doClick(pos)
         if i then send("visit",tostring(i)) end
         return
     end
-    local key=selected(pos)
-    if key=="Enter" then send("enter","")
-    elseif key=="Fridge" or (key=="Prep" and not cooking()) then send("enter",key)
-    elseif key then send("click",key)
+    local key,_,lane=selected(pos)
+    if key=="Enter" then send("enter","",lane)
+    elseif key=="Fridge" or (key=="Prep" and not cooking()) then send("enter",key,lane)
+    elseif key then send("click",key,lane)
     elseif not cooking() then ui:notice("조리대를 클릭하거나 주문 손님을 선택하세요") end
 end
 local function rotate(dx,dy)
@@ -474,9 +508,9 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
     local wasCook=cooking()
     local oldMode=mode()
     data=packet
-    local change=not old or old.room~=data.room or old.phase~=data.phase or old.offset~=data.offset
+    local change=not old or old.room~=data.room or old.phase~=data.phase or old.offset~=data.offset or old.z~=data.z
     if change then
-        view:reset(data.offset)
+        view:reset(data.offset,data.z)
         for _,other in pairs(neighbors) do other:reset(0);other.folder:Destroy() end
         neighbors={}
         pendingStreet=street()
@@ -505,9 +539,15 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
         for i,other in ipairs(data.state.other or {}) do
             if not neighbors[i] then
                 neighbors[i]=V.new()
-                neighbors[i]:reset(other.dx)
+                neighbors[i]:reset(other.dx,other.dz)
             end
-            neighbors[i]:update(other,t,uid)
+            other.reserve=data.state.reserve
+            -- Reliable full packets remain self contained. Rebuild only changed worktops.
+            local previous=not change and old.state.other and old.state.other[i]
+            if not previous or previous.visualVersion~=other.visualVersion or other.opened
+                or previous.opened or previous.level~=other.level or previous.i~=other.i then
+                neighbors[i]:update(other,t,uid)
+            end
         end
     end
     if change then
@@ -581,7 +621,7 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
     elseif cooking() or not playing() then
         if ui.modal then looking=false end
         scriptCamera(cam)
-        if cooking() then hideActors() end
+        if cooking() then hideActors(t) end
     elseif ui.modal or not first then
         localPlayer.CameraMode=Enum.CameraMode.Classic
     else
@@ -589,7 +629,7 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
     end
     local key,aim
     if playing() then
-        key,aim=hit(point())
+        if cooking() or t>=stepAt then key,aim=hit(point()) end
         local job=data.state.places.Prep
         if mode()=="Prep" and job and job.kind=="PrepJob" then
             local beat=job.id*10+math.floor(5*math.clamp((t-job.started)/(job.readyAt-job.started),0,1))
@@ -602,9 +642,14 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
         music(t)
         if playing() then
             ui.near=nearest()
+            if not cooking() then
+                local pins=ui.pinLanes or {}
+                pins.Fridge,pins.Prep,pins.Enter=walkTarget("Fridge"),walkTarget("Prep"),walkTarget("")
+                ui.pinLanes=pins
+            else ui.pinLanes=nil end
             for i,other in ipairs(data.state.other or {}) do
                 neighbors[i]:pantry(other,t,.034)
-                if t-neighbors[i].stamp>.24 then neighbors[i]:update(other,t,uid) end
+                if neighbors[i].dynamic and t-neighbors[i].stamp>.24 then neighbors[i]:update(other,t,uid) end
             end
         end
         ui:resize(cam.ViewportSize)

@@ -1,5 +1,5 @@
 -- Counter coordinates are in local cafe space, matching the editable place.
-local L = {shelves={}, targets={}, stride=480,pitch=26.36}
+local L = {shelves={}, targets={}, stride=480}
 local function add(key,x,y,z,w,d)
     L.targets[key]={x=x,y=y,z=z,w=w,d=d}
 end
@@ -19,10 +19,50 @@ function L.setup(G)
     for i,x in ipairs({0,-4.8,4.8}) do add("Guest_"..i,x,0,12.95,4,3) end
     return L
 end
-function L.nearest(x,z,held)
-    x=x-math.floor(x/L.pitch+.5)*L.pitch
-    if not held and x>=8 and z<=6.6 then return "Fridge" end
+-- One coordinate system for server decisions, camera positions and world picking.
+L.plans={
+    {width=26.4,depth=27,step=0,row=0},
+    {width=46,depth=30,step=24,row=0},
+    {width=50,depth=42,step=26,row=14},
+    {width=54,depth=46,step=28,row=16},
+}
+local stations={}
+for n,p in ipairs(L.plans) do
+    local row={}
+    for i=1,n do
+        row[i]=table.freeze({x=(i-1)%2*p.step,z=i>2 and -p.row or 0,
+            fridge=i==1 or (i==3 and n==4),prep=i==1 or i==3})
+    end
+    stations[n]=row
+end
+function L.station(n,i)
+    return stations[n][i]
+end
+function L.guestX(n,i)
+    if n<=2 then return L.plans[n].step/2+L.targets["Guest_"..i].x end
+    return i==1 and 0 or i==2 and L.plans[n].step or -4.8
+end
+function L.inside(n,x,y,z)
+    local p=L.plans[n]
+    return y>=-8 and math.abs(x-p.step/2)<=p.width/2+.6 and z<=22 and z>=21.4-p.depth
+end
+function L.closest(n,x,z,key)
+    local best,dist
+    for i=1,n do
+        local a=L.station(n,i)
+        if (key~="Fridge" or a.fridge) and (key~="Prep" or a.prep) then
+            local tx=key=="Fridge" and 11 or key=="Prep" and 6.06 or 0
+            local d=(x-a.x-tx)^2+(z-a.z-4.5)^2
+            if not dist or d<dist then best,dist=i,d end
+        end
+    end
+    return best
+end
+function L.nearest(x,z,held,n)
+    n=n or 1
     if held and held.kind=="RawBundle" then return "Prep" end
+    local f=L.station(n,L.closest(n,x,z,"Fridge"))
+    if not held and math.abs(x-f.x-11)<=3 and z-f.z>=.4 and z-f.z<=6.6 then return "Fridge" end
     return ""
 end
 function L.canReach(x,y,z,op,key,cook)
@@ -37,6 +77,18 @@ function L.canReach(x,y,z,op,key,cook)
     if not t then return false end
     if cook then return z<=7.8 and math.abs(x)<=7.9 and t.y>0 end
     return (x-t.x)^2+(z-t.z)^2 <= (t.y>0 and 8.3 or 9)^2
+end
+function L.allowed(n,i,x,y,z,op,key,cook)
+    if not i or i<1 or i>n then return false end
+    local a=L.station(n,i)
+    if (key=="Fridge" or L.shelves[key]) and not a.fridge then return false end
+    if key=="Prep" and not a.prep then return false end
+    local guest=tonumber(key:match("^Guest_([123])$") or "")
+    if guest then
+        return not cook and y>=0 and y<=9 and z>=3.95 and z<=9.65
+            and (x-L.guestX(n,guest))^2+(z-12.95)^2<=81
+    end
+    return L.canReach(x-a.x,y,z-a.z,op,key,cook)
 end
 -- Same pitch as the six awnings in tools/street.py. Street is never copied with a room.
 L.front=-212
