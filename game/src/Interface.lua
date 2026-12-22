@@ -107,6 +107,9 @@ function UI.new(player,uid,send,touch)
     self.exitKeys=box(h,0,0,130,27,ink,9)
     label(self.exitKeys,"S / Backspace",0,0,130,27,15,white)
     self.exitKeys.Visible=false
+    self.supplyStatus=box(h,0,0,352,38,ink,11)
+    self.statusText=label(self.supplyStatus,"",4,1,344,36,16,white)
+    self.supplyStatus.Visible=false
     self.undo=btn(h,"원위치",0,0,94,50,paper,ink,function() send("cancel") end)
     self.trash=btn(h,"버리기",0,0,85,43,red,white,function() send("discard") end,16)
     self.flip=btn(h,"뒤집기",0,0,120,56,orange,ink,function() self:doFlip() end,20)
@@ -160,6 +163,7 @@ function UI:resize(v)
     self.msg.Position=at((w-490)/2,h-(compact and 222 or 166))
     self.exit.Position=at(w-134,h-70)
     self.exitKeys.Position=at(w-148,h-103)
+    self.supplyStatus.Position=at((w-352)/2,20)
     self.undo.Position=at(w-236,h-70)
     self.trash.Position=at(w-115,h-121)
     self.flip.Position=at(w-148,h-139)
@@ -215,6 +219,8 @@ function UI:update(data,notice)
         self.exitKeys.Visible=cook==true and not self.touch
         self.exit.Text=cook and "나가기" or "조리 시작"
         self.undo.Visible=s.hands[self.uid]~=nil
+        local held=s.hands[self.uid]
+        self.undo.Text=held and held.kind=="PreparedBundle" and "보관" or held and held.kind=="RawBundle" and "반납" or "원위치"
         self.trash.Visible=self.undo.Visible and self.touch
         self.points.Text=data.diff==0 and "첫 주문" or s.score.." 점"
         self.combo.Text=data.diff==0 and "시간 무제한" or s.served.."개  ·  "..s.combo.."연속"
@@ -279,6 +285,7 @@ function UI:transitionStep(now)
     if not t then return end
     local remaining=t.untilAt-now
     if remaining<=0 then
+        if t.kind=="intro" then self.supplySeen=true end
         self.transitionLayer.Visible=false;self.transition=nil;return
     end
     local progress=math.clamp(1-remaining/t.duration,0,1)
@@ -290,6 +297,9 @@ function UI:transitionStep(now)
     t.shade.BackgroundTransparency=.15+.20*math.clamp((.35-remaining)/.35,0,1)
     t.fill.Size=at(450*progress,11)
     if t.kind=="intro" then
+        if not self.supplySeen then
+            t.sub.Text=self.touch and "재료가 부족하면  ·  나가기 → 오른쪽 냉장고 → 손질대" or "재료 보충  ·  S로 나가기 → 오른쪽 냉장고 E → 손질대"
+        end
         t.title.Text=remaining<=.55 and "START!" or tostring(math.ceil(remaining))
     else
         t.sub.Text="토스트 거리로 이동합니다  ·  "..math.ceil(remaining).."초"
@@ -511,7 +521,7 @@ function UI:draw()
     elseif mode=="settings" then
         local opt=self.settings
         local f=dialog(570,536)
-        label(f,"v0.7.3",340,20,88,47,17,muted)
+        label(f,"v0.7.4",340,20,88,47,17,muted)
         label(f,self.touch and "환경 설정" or "환경 설정 [K]",28,17,360,53,29,ink,true)
         btn(f,"닫기",442,22,100,43,ink,white,close)
         local function volume(key,title,y)
@@ -614,9 +624,33 @@ function UI:step(now,hover,pointer,view)
     local s=d.state
     local practice=s.difficulty==0
     local cook=s.cooks[self.uid];local item=s.hands[self.uid]
+    local mode=s.mode[self.uid]
+    local job=s.places.Prep
+    local carrying=G.Supply.hand(item)
+    local near=self.near or ""
+    if not cook then
+        self.exit.Text=near=="Fridge" and "냉장고" or near=="Prep" and "손질 시작" or "조리 시작"
+    end
     local suggest,hint=Coach.hint(G,s,self.uid,now)
     self.nextKey=suggest
-    local help=self.settings.help and (practice or s.served==0 or item~=nil or suggest=="Prep")
+    local help=mode~=nil or carrying or self.settings.help and (practice or s.served==0 or item~=nil or suggest=="Prep" or not suggest and hint:find("소진"))
+    self.supplyStatus.Visible=mode~=nil
+    self.score.Visible=not mode
+    self.duel.Visible=not mode and (d.duel~=nil or s.players>1)
+    self.pages.Visible=not mode and (s.pageCount or 1)>1
+    self.back.Visible=not mode
+    if mode=="Fridge" then
+        self.msg.Position=at((self.w-490)/2,62)
+    else
+        self.msg.Position=at((self.w-490)/2,self.h-(self.w<1060 and 222 or 166))
+    end
+    for i,card in ipairs(self.cards) do card.f.Visible=not mode and s.orders[i]~=nil end
+    if mode then
+        local deadline
+        for _,o in ipairs(s.orders) do deadline=math.min(deadline or o.expires,o.expires) end
+        self.statusText.Text=(mode=="Fridge" and "냉장고" or "손질대").."    /    "..(practice and "연습 중" or
+            deadline and "현재 페이지  ·  "..#s.orders.."건  ·  "..seconds(deadline-now) or "주문 대기")
+    end
     self.clock.Text=practice and "연습" or s.ends and seconds(s.ends-now) or "평판 "..s.reputation
     self.clock.TextSize=practice and 27 or s.ends and 25 or 20
     if s.ends and s.ends-now<=30 then
@@ -624,14 +658,14 @@ function UI:step(now,hover,pointer,view)
         self.combo.TextColor3=orange
     else self.combo.TextColor3=mint end
     self.clock.TextColor3=((s.ends and (s.ends-now)<=30) or s.reputation<=25) and rgb(255,132,98) or orange
-    self.msg.Visible=os.clock()<self.messageUntil
-    self.held.TextSize=item and item.recipe and 13 or 16
-    self.held.Text=item and Coach.title(G,item) or cook and "조리 중" or "이동 중"
+    self.msg.Visible=os.clock()<self.messageUntil and not (mode=="Fridge" and self.msgText.Text=="")
+    self.held.TextSize=carrying and 14 or item and item.recipe and 13 or 16
+    self.held.Text=item and Coach.title(G,item) or mode=="Fridge" and "재료 선택" or mode=="Prep" and "손질대" or cook and "조리 중" or "이동 중"
     self.tip.Text=if help then hint elseif cook then (self.touch and "재료 탭  →  놓을 곳 탭" or "클릭  집기·놓기     E  뒤집기     Q  폐기") else hint
     if self.touch then
         self.tip.Text=self.tip.Text:gsub("클릭","탭"):gsub("E로 뒤집으세요","뒤집기 버튼을 누르세요"):gsub("E로 다시 조리하세요","조리 시작을 누르세요"):gsub("Q로","버리기 버튼으로")
     end
-    if #s.orders==0 and s.battle and s.ends then
+    if not mode and not carrying and #s.orders==0 and s.battle and s.ends then
         self.tip.Text=s.arrival<s.ends and "다음 주문까지 "..math.max(0,math.ceil(s.arrival-now)).."초" or "마지막 주문 완료"
     end
     self.hint.Visible=false
@@ -646,7 +680,37 @@ function UI:step(now,hover,pointer,view)
     self.flip.Visible=false
     self.over.Visible=false
     for _,m in pairs(self.marks) do m.f.Visible=false end
-    if cook then
+    if mode=="Fridge" then
+        for i,k in ipairs(G.ingredients) do
+            local key="Cold_"..k
+            local slot=view:at(key).Position
+            local n=s.bins[k]
+            local restock=s.supply.shelves[k]
+            local saved=s.reserve[k] or 0
+            local caption=G.names[k].."  "..n.."/"..G.binCap
+            if restock then caption=G.names[k].."  충전 중"
+            elseif saved>0 then caption=G.names[k].."  보관 "..saved end
+            local color=restock and muted or hover==key and orange or saved>0 and teal or n<=2 and red or ink
+            self:pin(key,slot+Vector3.new(0,.56,0),caption,color,color==orange and ink or white,n/G.binCap,145)
+            local f=self.marks[key].f
+            local x=math.min(self.w*.5-82,self.h*.17+83)
+            local y=self.h*(.244+.161*math.floor((i-1)/2))
+            f.Position=at(self.w*.5+(i%2==1 and -x or x)-72, y-14)
+        end
+        return
+    elseif mode=="Prep" then
+        local cap,ratio="재료 놓기",nil
+        if job then
+            if job.kind=="PrepJob" then
+                ratio=math.clamp((now-job.started)/(job.readyAt-job.started),0,1)
+                local process=G.Supply.process[job.ingredient]
+                cap=process[ratio<.45 and 2 or 3].."  "..string.format("%.1f초",math.max(0,job.readyAt-now))
+            else cap=job.kind=="RawBundle" and "클릭  ·  손질 시작" or "완료  ·  "..G.names[job.ingredient].." ×"..job.units end
+        elseif not item then cap="비어 있는 도마" end
+        if self.touch then cap=cap:gsub("클릭","탭") end
+        self:pin("prep",view:at("Prep").Position+Vector3.new(0,.93,-.52),cap,teal,white,ratio,184)
+        return
+    elseif cook then
         local focus=s.places[hover]
         local function above(k,adj) return view:at(k).Position+Vector3.new(0,view:height(k)+adj,0) end
         local canFlip
@@ -682,17 +746,27 @@ function UI:step(now,hover,pointer,view)
                 suggest:match("^Board") and (item and "조립" or "집기") or suggest=="Waste" and "폐기" or suggest=="Prep" and "보충" or "놓기"
             local pos=above(suggest,.36+.06*math.sin(now*5))
             if suggest:match("^Bin") then pos+=Vector3.new(0,.17,-.42) end
-            self:pin("next",pos,"▼ "..desc,orange,ink,nil,88)
+            if not carrying then self:pin("next",pos,"▼ "..desc,orange,ink,nil,88) end
         end
-        if s.prepUntil then
-            self:pin("prep",above("Prep",.4),"손질 "..math.max(0,math.ceil(s.prepUntil-now)).."초",teal,white,nil,92)
+        if job or item and item.kind=="RawBundle" then
+            local txt=job and (job.kind=="PrepJob" and "손질 중" or job.kind=="PreparedBundle" and "회수 가능" or "손질 시작") or "재료 놓기"
+            self:pin("prep",above("Prep",.28),txt,teal,white,nil,184)
+        end
+        for _,k in ipairs(G.ingredients) do
+            local n=s.bins[k]
+            local target=carrying and item.kind=="PreparedBundle" and item.ingredient==k
+            if target or n<=2 then
+                local key="Bin_"..k
+                local tag=target and G.names[k].." "..n.."/"..G.binCap or G.names[k].." "..n
+                self:pin(key,above(key,.29),tag,target and teal or red,white,n/G.binCap,92)
+            end
         end
         if hover and not self.touch and hover~="Enter" then
             local k=hover:match("^Bin_(%w+)")
             local txt
             if k then txt=G.names[k].."   "..s.bins[k].." / "..G.binCap
             elseif not G.active(s,hover) then txt="첫 주문 후 열려요"
-            elseif hover=="Prep" then txt="손질 · 전체 보충"
+            elseif hover=="Prep" then txt="재료 손질대"
             elseif hover=="Waste" then txt="폐기함"
             elseif focus and not hover:match("^Hot_") then txt=Coach.title(G,focus)
             elseif hover:match("^Board") then txt="조립 도마"
@@ -711,9 +785,7 @@ function UI:step(now,hover,pointer,view)
                 self.hintText.Text=utf8.len(table.concat(names," · "))>35 and #focus.layers.."층  ·  "..table.concat(names," · ",1,4).." …" or table.concat(names," · ");self.hint.Visible=true
             end
         end
-        if not self.hint.Visible and s.prepUntil then
-            self.hintText.Text="재료 보충 중  ·  "..math.ceil(math.max(0,s.prepUntil-now)).."초";self.hint.Visible=true
-        elseif not self.hint.Visible and item and not self.touch then
+        if not self.hint.Visible and item and not carrying and not self.touch then
             self.hintText.Text="다시 클릭해 놓기    /    원위치 버튼    /    Q 폐기";self.hint.Visible=true
         elseif not self.hint.Visible and practice and not self.touch then
             self.hintText.Text="클릭 집기·놓기    /    E 뒤집기    /    우클릭 시점    /    휠 확대";self.hint.Visible=true
@@ -724,7 +796,13 @@ function UI:step(now,hover,pointer,view)
             local good=item and item.kind=="Parcel"
             self:pin(key,view:at(key).Position+Vector3.new(0,6.13,0),"#"..o.id.."  "..(good and "전달 · "..G.recipes[o.recipe].name or G.recipes[o.recipe].name),good and orange or ink,good and ink or white,nil,149)
         end
-        if not item then self:pin("counter",view:at("Hot_6").Position+Vector3.new(0,.95,0),self.touch and "조리 시작" or "E  조리 시작",orange,ink,nil,124) end
+        if not item then
+            self:pin("Fridge",Vector3.new(view.origin+11,5.81,.38),self.touch and "냉장고" or near=="Fridge" and "E  냉장고" or "냉장고",teal,white,nil,127)
+        end
+        if job or item and item.kind=="RawBundle" then
+            self:pin("prep",view:at("Prep").Position+Vector3.new(0,1.05,0),job and (job.kind=="PreparedBundle" and "손질 완료" or "손질대") or (self.touch and "손질대  ·  탭" or "손질대  ·  클릭"),teal,white,nil,184)
+        end
+        if not item or item.kind=="PreparedBundle" then self:pin("counter",view:at("Hot_6").Position+Vector3.new(0,.95,0),self.touch and "조리 시작" or "E  조리 시작",orange,ink,nil,124) end
     end
 end
 function UI:doFlip()

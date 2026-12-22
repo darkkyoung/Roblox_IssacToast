@@ -26,21 +26,30 @@ local focused={}
 local function now() return workspace:GetServerTimeNow() end
 local function playing() return data and data.phase=="play" end
 local function cooking() return playing() and data.state.cooks[uid]==true end
+local function mode() return playing() and data.state.mode[uid] or nil end
 local function street() return data and data.phase=="home" end
 local function allow() return (playing() or street()) and not ui.modal and not ui:isTransition() end
 local function root() return localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") end
+local function nearest()
+    local p=root()
+    if not p or not playing() then return "" end
+    return Layout.nearest(p.Position.X-data.offset,p.Position.Z,data.state.hands[uid])
+end
 local function send(op,key)
     if op=="exit" then
         if not cooking() or os.clock()<exitSent then return end
         exitSent=os.clock()+.25
     end
     seq+=1
+    if op=="enter" and not key then key=nearest() end
     key=key or ""
     local s=data and data.state
     local num=tonumber(key:match("^Guest_(%d+)"))
     local target=s and (num and s.orders[num] or s.places[key])
     local held=s and s.hands[uid]
-    remote:FireServer(op,key,data and data.room or 0,target and target.id or -1,seq,held and held.id or -1,s and s.seats[uid] or 1)
+    local version=target and target.id or -1
+    if s and Layout.shelves[key] then version=G.Supply.version(s,key) end
+    remote:FireServer(op,key,data and data.room or 0,version,seq,held and held.id or -1,s and s.seats[uid] or 1,mode() or "")
 end
 ui=UI.new(localPlayer,uid,send,mobile)
 local function tone(path,pitchValue)
@@ -49,6 +58,7 @@ local function tone(path,pitchValue)
     snd.Volume=.35;snd.PlaybackSpeed=pitchValue;snd.Parent=ui.gui
     return snd
 end
+local chop=tone("switch.wav",.88)
 local ping=tone("electronicpingshort.wav",1.32)
 local click=tone("switch.wav",1.65)
 local fanfare={tone("electronicpingshort.wav",1),tone("electronicpingshort.wav",1.26),tone("electronicpingshort.wav",1.5),tone("electronicpingshort.wav",2)}
@@ -147,7 +157,8 @@ local function walkCamera()
     if p then
         local human=localPlayer.Character:FindFirstChildOfClass("Humanoid")
         if human then cam.CameraSubject=human end
-        local toward=data.state.hands[uid] and 1 or -1
+        local held=data.state.hands[uid]
+        local toward=held and held.kind=="Parcel" and 1 or -1
         local eye=p.Position+v3(0,1.75,0)
         cam.CFrame=CFrame.lookAt(eye+v3(0,2.45,-toward*4.4),eye+v3(0,-.7,toward*3))
     end
@@ -220,12 +231,23 @@ local function shopAt(pos)
     end
     return nil
 end
+local blend,blendAt,blendFov
 local function scriptCamera(cam)
     local v=cam.ViewportSize
     local ax=v.X/math.max(1,v.Y)
     local offset=data.offset
     if cam.CameraType~=Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Scriptable end
-    if cooking() then
+    if mode()=="Fridge" then
+        local target=v3(offset+11,4.1,-.6)
+        cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(5.1,3.55/ax)/9.8)),48,108)
+        cam.CFrame=CFrame.lookAt(target+v3(0,.22,9.8),target)
+        cam.Focus=cf(target)
+    elseif mode()=="Prep" then
+        local target=v3(offset+6.06,3.76,1.13)
+        cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(1.68,1.65/ax)/4.52)),40,96)
+        cam.CFrame=CFrame.lookAt(target+v3(0,3.75,2.53),target)
+        cam.Focus=cf(target)
+    elseif cooking() then
         local target=v3(offset,3.4,-.48)
         local away=math.clamp(.97/math.max(.35,ax),1,1.43)
         local eye=target+v3(0,7.37,7.16)*away
@@ -237,6 +259,13 @@ local function scriptCamera(cam)
         cam.FieldOfView=53
         cam.CFrame=CFrame.lookAt(v3(6+math.sin(os.clock()*.23)*1.5,7.45,40),target)
         cam.Focus=cf(target)
+    end
+    if blend then
+        local t=math.clamp((now()-blendAt)/.27,0,1)
+        t=t*t*(3-2*t)
+        cam.CFrame=blend:Lerp(cam.CFrame,t)
+        cam.FieldOfView=blendFov+(cam.FieldOfView-blendFov)*t
+        if t>=1 then blend=nil end
     end
     UIS.MouseIconEnabled=true
     UIS.MouseBehavior=looking and Enum.MouseBehavior.LockCurrentPosition or Enum.MouseBehavior.Default
@@ -259,6 +288,26 @@ local function hit(pos)
     local isCook=cooking()
     local key,dist=nil,math.huge
     local aim=v3(dx,3.4,.3)
+    if mode()=="Fridge" then
+        if d.Z<-.01 then
+            local p=o+d*((-.45-o.Z)/d.Z)
+            for k,slot in pairs(Layout.shelves) do
+                if math.abs(p.X-dx-slot.x)<.732 and math.abs(p.Y-slot.y-.59)<.85 then return k,aim end
+            end
+        end
+        return nil,aim
+    end
+    if mode()=="Prep" then
+        if d.Y<-.01 then
+            local p=o+d*((3.73-o.Y)/d.Y)
+            if math.abs(p.X-dx-6.06)<1.42 and math.abs(p.Z-1.13)<1.28 then return "Prep",aim end
+        end
+        return nil,aim
+    end
+    if not isCook and d.Z<-.01 then
+        local p=o+d*((.23-o.Z)/d.Z)
+        if math.abs(p.X-dx-11)<1.77 and p.Y>.4 and p.Y<8.34 then return "Fridge",aim end
+    end
     if d.Y<-.01 then
         local flat=o+d*((3.41-o.Y)/d.Y)
         aim=v3(math.clamp(flat.X-dx,-7.39,7.39)+dx,3.41,math.clamp(flat.Z,-3.14,2.1))
@@ -299,7 +348,8 @@ local function doClick(pos)
         return
     end
     local key=selected(pos)
-    if key=="Enter" then send("enter")
+    if key=="Enter" then send("enter","")
+    elseif key=="Fridge" or (key=="Prep" and not cooking()) then send("enter",key)
     elseif key then send("click",key)
     elseif not cooking() then ui:notice("조리대를 클릭하거나 주문 손님을 선택하세요") end
 end
@@ -324,8 +374,9 @@ UIS.InputBegan:Connect(function(input,processed)
             local index=p and Layout.near(p.Position,false)
             if index then send("visit",tostring(index)) end
         end
-    elseif t==Enum.UserInputType.MouseButton2 and cooking() then looking=true;UIS.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition
+    elseif t==Enum.UserInputType.MouseButton2 and cooking() and not mode() then looking=true;UIS.MouseBehavior=Enum.MouseBehavior.LockCurrentPosition
     elseif key==Enum.KeyCode.E then
+        if mode() then return end
         if cooking() then
             local k=selected(point())
             if k and k:match("^Hot") then send("flip",k) else ui:notice("뒤집을 재료를 가리키고 E를 누르세요") end
@@ -345,7 +396,7 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 UIS.InputChanged:Connect(function(input,processed)
-    if not allow() or not cooking() then return end
+    if not allow() or not cooking() or mode() then return end
     local t=input.UserInputType
     if t==Enum.UserInputType.MouseMovement and looking then rotate(input.Delta.X,input.Delta.Y)
     elseif t==Enum.UserInputType.MouseWheel and not processed then zoom=math.clamp(zoom-input.Position.Z*.075,.68,1.2) end
@@ -356,7 +407,7 @@ UIS.TouchTapInWorld:Connect(function(pos,processed)
     doClick(pos)
 end)
 UIS.TouchMoved:Connect(function(input,processed)
-    if processed or not allow() or not cooking() then return end
+    if processed or not allow() or not cooking() or mode() then return end
     cursor=Vector2.new(input.Position.X,input.Position.Y)
     rotate(input.Delta.X,input.Delta.Y)
 end)
@@ -421,6 +472,7 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
     if packet.rank then ui:rankPacket(packet);return end
     local old=data
     local wasCook=cooking()
+    local oldMode=mode()
     data=packet
     local change=not old or old.room~=data.room or old.phase~=data.phase or old.offset~=data.offset
     if change then
@@ -436,7 +488,12 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
             end
         end
     end
-    if change or wasCook~=cooking() then
+    if change or wasCook~=cooking() or oldMode~=mode() then
+        blend=nil
+        if not change and cooking() and (mode() or oldMode) then
+            local cam=workspace.CurrentCamera
+            blend,blendAt,blendFov=cam.CFrame,now(),cam.FieldOfView
+        end
         resetMouse();showAll();yaw=0;pitch=0;zoom=1;exitSent=0
         if playing() and not cooking() then walkCamera() end
         cursor=workspace.CurrentCamera.ViewportSize*.5
@@ -475,6 +532,7 @@ localPlayer.CharacterAdded:Connect(function(character)
     if playing() and not cooking() then walkCamera()
     elseif street() then pendingStreet=true end
 end)
+local lastBeat
 local stepAt=0
 local streakAt=0
 local function badges(t)
@@ -532,13 +590,20 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
     local key,aim
     if playing() then
         key,aim=hit(point())
+        local job=data.state.places.Prep
+        if mode()=="Prep" and job and job.kind=="PrepJob" then
+            local beat=job.id*10+math.floor(5*math.clamp((t-job.started)/(job.readyAt-job.started),0,1))
+            if beat~=lastBeat then chop.Volume=.33*ui.settings.effects;sound(chop);lastBeat=beat end
+        end
         view:render(data.state,uid,cam,dt,t,aim,not ui.modal and not ui:isTransition() and key or nil)
     end
     if t>=stepAt then
         stepAt=t+.033
         music(t)
-        if playing() and not cooking() then
+        if playing() then
+            ui.near=nearest()
             for i,other in ipairs(data.state.other or {}) do
+                neighbors[i]:pantry(other,t,.034)
                 if t-neighbors[i].stamp>.24 then neighbors[i]:update(other,t,uid) end
             end
         end

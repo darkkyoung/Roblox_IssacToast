@@ -42,7 +42,12 @@ end
 local function snapshot(r,p,s)
     local state=table.clone(s)
     local lane=G.counter(s,s.seats[id(p)] or 1)
-    state.bins,state.places,state.locks,state.prepUntil=lane.bins,lane.places,lane.locks,lane.prepUntil
+    state.bins,state.places,state.locks,state.supply=lane.bins,lane.places,lane.locks,lane.supply
+    local function opened(i)
+        for who,m in pairs(s.mode) do if m=="Fridge" and s.seats[who]==i then return true end end
+        return false
+    end
+    state.opened=opened(s.seats[id(p)] or 1)
     state.lanes,state.seed=nil,nil
     state.pageCount=math.max(1,math.ceil(#s.orders/3))
     state.page=math.clamp(r.page[p] or 1,1,state.pageCount)
@@ -55,7 +60,7 @@ local function snapshot(r,p,s)
         if i~=(s.seats[id(p)] or 1) then
             local t=G.counter(s,i)
             table.insert(state.other,{dx=base(r,p)+(i-1)*L.pitch,bins=t.bins,places=t.places,level=s.level,
-                prepUntil=t.prepUntil,hands={},cooks={},orders={}})
+                supply=t.supply,opened=opened(i),hands={},cooks={},orders={},mode={},reserve=s.reserve})
         end
     end
     return state
@@ -251,7 +256,7 @@ local function visit(p,i)
     end
 end
 local allowed={click=true,flip=true,enter=true,exit=true,discard=true,cancel=true}
-remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId)
+remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId,context)
     if type(op)~="string" or #op>16 or type(key)~="string" or #key>40 then return end
     local now=clock()
     local b=limits[p] or {last=now,n=30,seq=0}
@@ -300,6 +305,9 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
         -- Reject inputs still targeting the previous counter or a replaced item.
         if seatId~=(s.seats[id(p)] or 1) then send(p,"조리대가 바뀌었어요");return end
         local held=s.hands[id(p)]
+        if context~=(s.mode[id(p)] or "") then send(p,"현재 화면에서 다시 선택하세요");return end
+        if (G.Supply.hand(held) or key=="Prep" or key:match("^Cold_") or key:match("^Bin_"))
+            and handId~=(held and held.id or -1) then send(p,"손에 든 재료를 확인하세요");return end
         if (op=="cancel" or op=="discard" or (op=="click" and key=="Waste"))
             and (not held or handId~=held.id) then
             send(p,"버리거나 돌려놓을 재료를 다시 확인하세요");return
@@ -308,7 +316,11 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
         local index=tonumber(key:match("^Guest_(%d+)$") or "")
         if index and (index<1 or index>3 or key~="Guest_"..index) then return end
         local dx=v.X-origin(r,p)
-        if op=="enter" and not s.hands[id(p)] and not s.cooks[id(p)] then
+        if op=="enter" and (not held or G.Supply.hand(held)) and not s.cooks[id(p)] then
+            if key~="" and key~="Prep" and key~="Fridge" then return end
+            if held and (key=="Fridge" or (key=="Prep" and held.kind~="RawBundle")) then
+                send(p,"들고 있는 묶음을 먼저 사용하거나 보관하세요");return
+            end
             local seat=math.clamp(math.floor((v.X-base(r,p))/L.pitch+.5)+1,1,s.players)
             dx=v.X-base(r,p)-(seat-1)*L.pitch
             if L.canReach(dx,v.Y,v.Z,op,key,false) then G.seat(s,id(p),seat) end

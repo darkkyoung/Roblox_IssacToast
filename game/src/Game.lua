@@ -1,6 +1,7 @@
 -- Pure Luau. Only the server calls act/tick/leave in a live shift.
 -- Positions and recipe IDs are public. Inventory, cooking and payouts live here.
-local G = {}
+local Supply=if script then require(script.Parent:WaitForChild("Supply")) else require("./Supply")
+local G = {Supply=Supply}
 
 G.ingredients = {"Bread", "Egg", "Ham", "Cheese", "Sauce", "Bacon", "Cabbage", "Pickle"}
 G.names = {
@@ -11,7 +12,7 @@ G.names = {
 G.times = {Bread=3, Egg=4, Ham=3, Bacon=3.5}
 G.burn = 6  -- grace per side after cooking; moving food never resets this
 G.warning = 3
-G.prepTime = 3
+G.startStock = Supply.initial
 G.binCap = 12
 G.duration = 180
 
@@ -108,8 +109,8 @@ local function issue(s, now)
 end
 
 local function counter()
-    local lane={bins={},places={},locks={}}
-    for _,kind in ipairs(G.ingredients) do lane.bins[kind]=G.binCap end
+    local lane={bins={},places={},locks={},supply=Supply.lane()}
+    for _,kind in ipairs(G.ingredients) do lane.bins[kind]=G.startStock end
     return lane
 end
 function G.new(difficulty, now, playerCount, battle, seed)
@@ -117,6 +118,7 @@ function G.new(difficulty, now, playerCount, battle, seed)
     local n=math.clamp(math.floor(playerCount or 1),1,4)
     local s=counter()
     s.difficulty=difficulty
+    if difficulty==0 then for _,k in ipairs(G.ingredients) do s.bins[k]=G.binCap end end
     s.reputation=100
     s.started=now
     s.battle=battle==true
@@ -130,7 +132,7 @@ function G.new(difficulty, now, playerCount, battle, seed)
     s.level=s.battle and 2 or 1
     s.orders,s.hands,s.cooks,s.sources={},{},{},{}
     s.issued,s.serial,s.revision=0,0,0
-    s.lanes,s.seats={},{}
+    s.lanes,s.seats,s.mode,s.reserve={},{},{},{}
     for _=2,n do table.insert(s.lanes,counter()) end
     issue(s,now)
     return s
@@ -148,16 +150,16 @@ local function work(s,uid)
     return setmetatable({},{
         __index=function(_,k)
             if k=="_team" then return s end
-            if k=="places" or k=="locks" or k=="bins" or k=="prepUntil" then return lane[k] end
+            if k=="places" or k=="locks" or k=="bins" or k=="supply" then return lane[k] end
             return s[k]
         end,
         __newindex=function(_,k,v)
-            if k=="prepUntil" then lane[k]=v else s[k]=v end
+            s[k]=v
         end,
     })
 end
 function G.seat(s,uid,i)
-    if s.hands[uid] or s.cooks[uid] or i<1 or i>s.players or i%1~=0 then return false end
+    if (s.hands[uid] and not Supply.hand(s.hands[uid])) or s.cooks[uid] or i<1 or i>s.players or i%1~=0 then return false end
     s.seats[uid]=i
     return true
 end
@@ -217,6 +219,7 @@ end
 local function release(s, uid, now, restore)
     local item = s.hands[uid]
     if not item then return end
+    if Supply.hand(item) then Supply.release(s,uid,item,restore);return end
     local source = s.sources[uid]
     local station = stations[source]
     s.hands[uid], s.sources[uid] = nil, nil
@@ -234,7 +237,7 @@ end
 
 function G.leave(s, uid, now)
     release(work(s,uid), uid, now, true)
-    s.cooks[uid] = nil
+    s.cooks[uid],s.mode[uid] = nil,nil
     s.revision += 1
 end
 
@@ -247,7 +250,7 @@ local function finish(s,now)
     s.finished=true
     s.closed=now
     for uid in pairs(s.hands) do release(work(s,uid),uid,now,true) end
-    s.cooks={}
+    s.cooks,s.mode={},{}
     s.revision+=1
 end
 
@@ -266,14 +269,7 @@ local function tickCounter(s,i,at)
             changed=true
         end
     end
-    if lane.prepUntil and lane.prepUntil<=at then
-        for _,kind in ipairs(G.ingredients) do lane.bins[kind]=G.binCap end
-        for uid,item in pairs(s.hands) do
-            if (s.seats[uid] or 1)==i and stations[s.sources[uid]]=="bin" then lane.bins[item.kind]-=1 end
-        end
-        lane.prepUntil=nil
-        changed=true
-    end
+    if Supply.advance(lane,at,touch,s) then changed=true end
     return changed
 end
 function G.tick(s,now)
@@ -336,7 +332,7 @@ local function selectBin(s, uid, key, now)
     if prev and stations[prev] ~= "bin" then
         return false, "들고 있는 음식을 놓거나 원위치하세요"
     end
-    if s.bins[kind] < 1 then return false, "손질대를 눌러 재료를 채워 주세요" end
+    if s.bins[kind] < 1 then return false, "오른쪽 냉장고에서 재료를 가져오세요" end
     release(s, uid, now, true)
     s.bins[kind] -= 1
     s.hands[uid], s.sources[uid] = fresh(s, kind), key
@@ -468,16 +464,6 @@ local function stationAction(s, uid, op, key, now, expected)
     end
 
     if dest == "guest" then return serve(s, uid, target, index, now) end
-    if dest == "prep" then
-        if s.prepUntil then return false, "재료를 손질하고 있어요" end
-        for _, n in pairs(s.bins) do
-            if n < G.binCap then
-                s.prepUntil = now + G.prepTime
-                return true, "재료 손질 중"
-            end
-        end
-        return false, "모든 재료가 충분해요"
-    end
     if dest == "waste" then
         if not s.hands[uid] then return false, "버릴 음식을 집어 주세요" end
         release(s, uid, now, false)
@@ -495,18 +481,28 @@ end
 local function dispatch(s, uid, op, key, now, expected)
     if op == "enter" then
         if s.cooks[uid] then return false end
+        if key~="" and key~="Prep" and key~="Fridge" then return false end
+        local item=s.hands[uid]
+        if key=="Fridge" and item then return false,"먼저 손에 든 묶음을 보관하거나 사용하세요" end
+        if key=="Prep" and item and item.kind~="RawBundle" then return false,"손질 전 재료만 올릴 수 있어요" end
+        s.mode[uid]=key~="" and key or nil
         s.cooks[uid] = true
         return true
     elseif op == "exit" then
         if not s.cooks[uid] then return false end
-        if s.hands[uid] and s.hands[uid].kind ~= "Parcel" then release(s, uid, now, true) end
-        s.cooks[uid] = nil
+        if s.hands[uid] and not Supply.hand(s.hands[uid]) and s.hands[uid].kind ~= "Parcel" then release(s, uid, now, true) end
+        s.cooks[uid],s.mode[uid] = nil,nil
         return true
     elseif op == "cancel" or op == "discard" then
         if not s.hands[uid] then return false, "집은 음식이 없어요" end
+        local bundle=Supply.hand(s.hands[uid])
         release(s, uid, now, op == "cancel")
+        if bundle and op=="cancel" then return true,"냉장고로 돌려보냈어요" end
         return true, op == "cancel" and "제자리에 놓았어요" or "폐기했어요"
     elseif op == "click" or op == "flip" or op == "clear" then
+        if s.mode[uid] or key=="Prep" or key:match("^Cold_") or Supply.hand(s.hands[uid]) then
+            return Supply.action(s,uid,op,key,now,expected,touch,G.binCap)
+        end
         return stationAction(s, uid, op, key, now, expected)
     end
     return false, "지원하지 않는 동작이에요"

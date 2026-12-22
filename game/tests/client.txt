@@ -227,6 +227,10 @@ for _,kind in ipairs(G.ingredients) do
     end
 end
 for _,k in ipairs({"Guest1","Guest2","Guest3","Guest4","Parcel","Glove","SauceBottle","Spatula"}) do add(bank,"Model",k) end
+for _,k in ipairs(G.ingredients) do
+    for _,prefix in ipairs({"Raw","Cut","Tub"}) do add(bank,"Model",prefix..k) end
+end
+for _,k in ipairs({"PrepKnife","PrepWhisk","ChillerDoor"}) do add(bank,"Model",k) end
 local remote={OnClientEvent=event(),calls={}}
 function remote:FireServer(...)
     table.insert(self.calls,table.pack(...))
@@ -616,8 +620,71 @@ assert(findVisible("우승   /   Chef") and workspace:FindFirstChild("AwardShow"
 now+=5.2;frameStep(3)
 assert(not workspace:FindFirstChild("AwardShow") and findVisible("배틀 패배"))
 print("PASS client: opposite street menu, team score, second station, pages and battle result")
+packet=shift(1,63)
+receive(packet)
+local function walkTo(x)
+    root.Position=vec(x,3.25,4.8);root.CFrame=CFrame.new(root.Position)
+    frameStep(6)
+end
+local function station(key,txt)
+    local count=#remote.calls
+    if touch then button(txt) else input(Enum.KeyCode.E) end
+    local e=expect("enter",key,count)
+    assert(e[8]=="")
+    assert(G.act(packet.state,"101","enter",e[2],now,e[4]))
+    packet.state.opened=key=="Fridge"
+    receive(packet);frameStep(24)
+end
+local function tap(key,p)
+    local xy,visible=cam:WorldToViewportPoint(p);assert(visible,key)
+    mouse=vec(xy.X,xy.Y)
+    frameStep(2)
+    local count=#remote.calls
+    input()
+    local e=expect("click",key,count)
+    assert(e[8]==(packet.state.mode["101"] or ""))
+    assert(e[4]==G.Supply.version(packet.state,key))
+    local ok,msg=G.act(packet.state,"101","click",key,now,e[4]);assert(ok,tostring(msg))
+    packet.state.opened=packet.state.mode["101"]=="Fridge"
+    receive(packet,msg,{op="click",key=key,user="101"})
+    frameStep(20)
+end
+for _,kind in ipairs(G.ingredients) do
+    act("exit",nil,Enum.KeyCode.S)
+    walkTo(10.7);station("Fridge","냉장고")
+    assert(not findVisible("영업 종료"))
+    assert(findVisible("재료 선택") and workspace:FindFirstChild("ChillerDoor",true))
+    local k="Cold_"..kind
+    assert(workspace:FindFirstChild(k,true),k)
+    local slot=L.shelves[k]
+    tap(k,vec(slot.x,slot.y+.43,slot.z))
+    assert(not packet.state.cooks["101"] and findVisible(G.names[kind].." ×8"))
+    walkTo(6)
+    if kind~="Bread" then
+        station("Prep","손질 시작")
+        local p=vec(6.06,3.75,1.13)
+        tap("Prep",p);assert(packet.state.places.Prep.kind=="RawBundle")
+        tap("Prep",p);assert(packet.state.places.Prep.kind=="PrepJob")
+        local tool=G.Supply.process[kind][4]
+        if tool then assert(workspace:FindFirstChild("Prep"..tool,true)) end
+        now=packet.state.places.Prep.readyAt+.01
+        assert(G.tick(packet.state,now))
+        receive(packet)
+        assert(workspace:FindFirstChild("Tub"..kind,true))
+        tap("Prep",p)
+    else station("","조리 시작") end
+    assert(packet.state.cooks["101"] and not packet.state.mode["101"])
+    act("click","Bin_"..kind)
+    assert(packet.state.bins[kind]==12 and packet.state.hands["101"].units==4)
+    button("보관")
+    local e=expect("cancel")
+    assert(G.act(packet.state,"101",e[1],e[2],now,e[4]))
+    receive(packet)
+    assert(not packet.state.hands["101"] and packet.state.reserve[kind]==4)
+end
+print("PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return")
 end
 scenario(false)
 scenario(true)
 scenario(true,true)
-print("9 client test groups per input mode passed; API doubles only")
+print("10 client test groups per input mode passed; API doubles only")

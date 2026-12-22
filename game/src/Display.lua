@@ -14,6 +14,11 @@ for _,kind in ipairs(G.ingredients) do
     if G.times[kind] then for i=1,3 do bank:WaitForChild(kind..i) end end
 end
 for _,name in ipairs({"Parcel","SauceBottle","Glove","Spatula","Guest1","Guest2","Guest3","Guest4"}) do bank:WaitForChild(name) end
+for _,k in ipairs(G.ingredients) do
+    bank:WaitForChild("Raw"..k);bank:WaitForChild("Tub"..k)
+    if k~="Bread" then bank:WaitForChild("Cut"..k) end
+end
+for _,k in ipairs({"ChillerDoor","PrepKnife","PrepWhisk"}) do bank:WaitForChild(k) end
 local function blank()
     local m=Instance.new("Model")
     m.WorldPivot=CFrame.identity
@@ -53,6 +58,10 @@ local function stack(m,layers,qualities)
     return height
 end
 local function food(m,item,now)
+    if G.Supply.hand(item) then
+        asset((item.kind=="RawBundle" and "Raw" or "Tub")..item.ingredient,m)
+        return .82
+    end
     if item.kind=="Parcel" then asset("Parcel",m);return .82 end
     if item.layers then return stack(m,item.layers,item.qualities) end
     local k=item.kind=="Sauce" and "SauceBottle" or item.kind
@@ -79,12 +88,13 @@ end
 function V:reset(dx)
     if self.tool and not self.tool.Parent then self.tool:Destroy() end
     self.tool=nil;self.outline=nil;self.prev=nil;self.hidden=nil;self.lastAim=nil
+    self.door=nil;self.angle=0;self.blade=nil;self.bladeType=nil
     self.folder:ClearAllChildren();self.origin=dx
     self.objects={};self.guests={};self.carry={};self.anim={}
     self.arm=nil;self.pointer=nil;self.swing=nil;self.stamp=0
 end
 function V:at(key)
-    local p=L.targets[key]
+    local p=L.targets[key] or L.shelves[key]
     return cf(p.x+self.origin,p.y,p.z)
 end
 function V:item(key,tag,create)
@@ -104,8 +114,44 @@ function V:height(key)
     local r=self.objects[key]
     return r and r.height or 0
 end
+function V:pantry(s,now,dt)
+    if not s.supply then return end
+    if not self.door then
+        self.door=asset("ChillerDoor",self.folder,cf(self.origin+12.71,0,.25))
+        self.angle=0
+    end
+    local goal=s.opened and 1 or 0
+    if self.angle~=goal then
+        self.angle+=math.clamp(goal-self.angle,-dt*3.8,dt*3.8)
+        local a=self.angle
+        self.door:PivotTo(cf(self.origin+12.71,0,.25)*ang(0,1.68*a*a*(3-2*a),0))
+    end
+    local job=s.places.Prep
+    local tool=job and job.kind=="PrepJob" and G.Supply.process[job.ingredient][4]
+    if tool~=self.bladeType then
+        if self.blade then self.blade:Destroy();self.blade=nil end
+        if tool then self.blade=asset("Prep"..tool,self.folder) end
+        self.bladeType=tool
+    end
+    if tool then
+        local t=math.clamp((now-job.started)/(job.readyAt-job.started),0,1)
+        local p=t*math.pi*10
+        local pose=if tool=="Whisk" then cf(.11*math.sin(p),.38,.11*math.cos(p))*ang(.14,p,.18)
+            else cf(-.32+t*.7,.21+(.29*(1-t))+.39*(1+math.cos(p)),0)*ang(.09,.15,-.09)
+        self.blade:PivotTo(self:at("Prep")*pose)
+    end
+end
 function V:update(s,now,uid)
     self.stamp=now
+    if s.supply then
+        self:pantry(s,now,0)
+        for _,k in ipairs(G.ingredients) do
+            local key="Cold_"..k
+            local visible=s.opened and not s.supply.shelves[k]
+            local name=((s.reserve[k] or 0)>0 and "Tub" or "Raw")..k
+            self:item(key,visible and name or nil,function(m) asset(name,m);return .9 end)
+        end
+    end
     for _,k in ipairs(G.ingredients) do
         local n=s.bins[k]
         local count=math.min(k=="Sauce" and 1 or 3,math.ceil(n/4))
@@ -128,11 +174,15 @@ function V:update(s,now,uid)
                     for j=-1,1 do slab(m,vec(.063,.012,.52),{134,134,124},cf(j*.27,.054,0)*ang(0,-.48,0)) end
                     return .05
                 end)
-            elseif key=="Prep" and s.prepUntil then
-                self:item("Prep","chop",function(m)
-                    asset("Cabbage",m,cf(.16,.02,0))
-                    return .15
-                end)
+            elseif key=="Prep" and item then
+                local step="Raw"
+                if item.kind=="PreparedBundle" then step="Tub"
+                elseif item.kind=="PrepJob" then
+                    local progress=(now-item.started)/(item.readyAt-item.started)
+                    if progress>=.78 then step="Tub" elseif progress>=.31 then step="Cut" end
+                end
+                local name=step..item.ingredient
+                self:item(key,name,function(m) asset(name,m);return .65 end)
             elseif item then
                 self:item(key,tostring(item.id)..":"..stage(item,now),function(m)
                     local h=food(m,item,now)
@@ -184,13 +234,13 @@ function V:update(s,now,uid)
             self.carry[k]={m=m,id=item.id}
         end
     end
-    if not s.cooks[uid] and self.arm then
+    if (not s.cooks[uid] or s.mode[uid]) and self.arm then
         if not self.tool.Parent then self.tool:Destroy() end
         self.arm:Destroy();self.arm=nil;self.tool=nil;self.swing=nil;self.pointer=nil
     end
 end
 function V:effect(fx,uid,now)
-    if not fx or not L.targets[fx.key] then return end
+    if not fx or fx.key=="Prep" or not L.targets[fx.key] then return end
     if fx.op=="flip" or fx.op=="click" then
         if self.objects[fx.key] and not fx.key:match("^Bin") then
             self.anim[fx.key]={time=now,flip=fx.op=="flip",ref=self.objects[fx.key]}
@@ -257,11 +307,9 @@ function V:aimMarker(key,s,uid)
     self.lastAim=key
 end
 function V:render(s,uid,cam,dt,now,aim,keyUnderMouse)
-    self:aimMarker(keyUnderMouse,s,uid)
-    local prep=self.objects.Prep
-    if prep and s.prepUntil then
-        prep.model:PivotTo(self:at("Prep")*cf(0,math.abs(math.sin(now*12))*.16,0)*ang(0,math.sin(now*6)*.19,0))
-    end
+    local mode=s.mode[uid]
+    self:aimMarker(not mode and keyUnderMouse or nil,s,uid)
+    self:pantry(s,now,dt)
     if now-self.stamp>.16 then self:update(s,now,uid) end
     for key,action in pairs(self.anim) do
         local t=math.min(1,(now-action.time)/.42)
@@ -284,9 +332,11 @@ function V:render(s,uid,cam,dt,now,aim,keyUnderMouse)
             entry.m:PivotTo(entry.cf*cf(0,bob,0))
         end
     end
-    if s.cooks[uid] then self:arms(cam,now,dt,aim,s.hands[uid]) end
+    if s.cooks[uid] and not mode then self:arms(cam,now,dt,aim,s.hands[uid]) end
     for k,e in pairs(self.carry) do
-        if k==uid and s.cooks[uid] then
+        if k==uid and mode=="Prep" then
+            e.m:PivotTo(self:at("Prep")*cf(1.14,.29,.65)*ang(0,-.3,0))
+        elseif k==uid and s.cooks[uid] then
             e.m:PivotTo(cf(aim+vec(0,.22,0))*ang(0,.07,0))
         else
             local p=Players:GetPlayerByUserId(tonumber(k))
