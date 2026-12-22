@@ -1,0 +1,358 @@
+-- build.py embeds the unchanged service in this small API double. No Studio,
+-- render loop, real network timing, physics or sandbox accounts are involved.
+local G = require("../src/Game")
+local Layout = require("../src/Layout")
+local now = 1000
+local function signal()
+    local e = {subscribers={}}
+    function e:Connect(fn) table.insert(self.subscribers, fn) end
+    function e:fire(...) for _,fn in ipairs(self.subscribers) do fn(...) end end
+    return e
+end
+local function copy(value)
+    if type(value)~="table" then
+        assert(type(value)=="number" or type(value)=="string" or type(value)=="boolean")
+        return value
+    end
+    local entries = {}
+    local keyType
+    for k, v in pairs(value) do
+        assert(not keyType or keyType==type(k),"mixed array and dictionary in packet")
+        keyType=type(k)
+        entries[k]=copy(v)
+    end
+    return entries
+end
+local CFrame = {}
+local vmt = {__mul=function(a,b) return CFrame.new(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end}
+function CFrame.new(x,y,z) return setmetatable({X=x or 0,Y=y or 0,Z=z or 0},vmt) end
+local Vector3={zero=CFrame.new(),new=CFrame.new}
+CFrame.Angles=CFrame.new
+local clones = 0
+local shop = {}
+function shop:Clone()
+    clones += 1
+    local m = {pivot=CFrame.new()}
+    function m:GetChildren() return {} end
+    function m:GetPivot() return self.pivot end
+    function m:PivotTo(t) self.pivot=t end
+    function m:Destroy() assert(not self.gone); self.gone=true; clones-=1 end
+    return m
+end
+local workspace = {}
+function workspace:GetServerTimeNow() return now end
+function workspace:WaitForChild(k) assert(k=="Shop");return shop end
+local Players={PlayerAdded=signal(),PlayerRemoving=signal()}
+function Players:GetPlayers() return {} end
+local RunService={Heartbeat=signal(),IsStudio=function() return true end}
+local remote={OnServerEvent=signal()}
+local packets=0
+function remote:FireClient(p,packet,note,fx)
+    if packet.rank then if packet.key then p.board=copy(packet) end;return end
+    p.last=copy(packet)
+    p.note,p.fx=note,fx
+    p.count+=1
+    packets+=1
+end
+local RS={Ranking=require("../src/Ranking"),Game=G, Records=require("../src/Records"), Layout=Layout, CounterEvent=remote}
+function RS:WaitForChild(k) return assert(self[k]) end
+local Physics={RegisterCollisionGroup=function() end,CollisionGroupSetCollidable=function() end}
+local game={Players=Players,RunService=RunService,ReplicatedStorage=RS,PhysicsService=Physics}
+function game:GetService(k) return assert(self[k]) end
+local task={spawn=function(fn,...) fn(...) end}
+local Enum={HumanoidDisplayDistanceType={None="None"}}
+local function boot(require)
+-- INSERT SERVICE HERE
+end
+boot(function(module) return module end)
+
+local function newAvatar()
+    local root = setmetatable({}, {__index=function(a,k)
+        if k=="Position" then return a.CFrame end
+        return nil
+    end})
+    local avatar={HumanoidRootPart=root,Humanoid={Died=signal(),Health=100},DescendantAdded=signal()}
+    function avatar:GetDescendants() return {} end
+    function avatar:WaitForChild(k) return assert(self[k]) end
+    function avatar:FindFirstChild(k) return self[k] end
+    return avatar
+end
+local function event(p,op,key,version,room,seq,handId,seatId)
+    key = key or ""
+    local s = p.last and p.last.state
+    if version==nil then
+        local i = tonumber(key:match("^Guest_(%d)$") or "")
+        local old = s and (i and s.orders[i] or s.places[key])
+        version = old and old.id or -1
+    end
+    p.seq += 1
+    now += 0.074
+    local uid=tostring(p.UserId)
+    local h=s and s.hands[uid]
+    remote.OnServerEvent:fire(p,op,key,room or (p.last and p.last.room) or 0,version,seq or p.seq,
+        handId or (h and h.id or -1),seatId or (s and s.seats[uid] or 1))
+end
+local function connect(userId)
+    local p={UserId=userId,DisplayName="Chef "..userId,CharacterAdded=signal(),seq=0,count=0}
+    Players.PlayerAdded:fire(p)
+    p.Character=newAvatar()
+    p.CharacterAdded:fire(p.Character)
+    event(p,"sync")
+    assert(p.last.phase=="play" and p.last.state.difficulty==0)
+    assert(p.last.state.cooks[tostring(userId)] and p.Character.HumanoidRootPart.Anchored)
+    return p
+end
+local function recipeAction(p,op,key)
+    local before=p.count
+    event(p,op,key)
+    assert(p.count>before and p.fx and p.fx.op==op,op.."/"..tostring(key)..": "..tostring(p.note))
+end
+local function hit(p,key) recipeAction(p,"click",key) end
+local function cook(a,b)
+    local keys={"Hot_1","Hot_2","Hot_3","Hot_5"}
+    for i,kind in ipairs({"Bread","Egg","Ham","Bread"}) do
+        hit(a,"Bin_"..kind)
+        hit(a,keys[i])
+    end
+    now+=4
+    for _,k in ipairs(keys) do recipeAction(b,"flip",k) end
+    now+=4
+    for i,k in ipairs({"Hot_1","Hot_2","Hot_3","Bin_Cheese","Bin_Sauce","Hot_5"}) do
+        local p = i%2==0 and b or a
+        hit(p,k)
+        hit(p,"Board_1")
+    end
+    hit(a,"Board_1")
+    hit(a,"Pass_1")
+    assert(b.last.state.places.Pass_1.kind=="Parcel")
+end
+local function collect(p)
+    recipeAction(p,"exit")
+    assert(not p.Character.HumanoidRootPart.Anchored)
+    p.Character.HumanoidRootPart.CFrame=CFrame.new(p.last.offset+3.65,3.25,4)
+    hit(p,"Pass_1")
+end
+local function serve(p)
+    p.Character.HumanoidRootPart.CFrame=CFrame.new(p.last.offset,3.25,8)
+    hit(p,"Guest_1")
+    assert(p.fx.served and (p.last.phase=="home" or p.last.state.served==1))
+end
+
+local a,b,c,d=connect(11),connect(22),connect(33),connect(44)
+assert(a.last.room~=b.last.room and a.last.offset~=b.last.offset and clones==3)
+cook(a,a)
+collect(a)
+serve(a)
+assert(a.last.phase=="end" and a.last.tutorialReturn>now and a.last.best==0 and b.last.state.served==0)
+assert(a.Character.HumanoidRootPart.Anchored)
+event(a,"home");assert(a.last.phase=="end")
+now=a.last.tutorialReturn+.2;RunService.Heartbeat:fire()
+assert(a.last.phase=="home")
+assert(Layout.inStreet(a.Character.HumanoidRootPart.Position) and not a.Character.HumanoidRootPart.Anchored)
+event(b,"home")
+assert(a.last.phase=="home" and b.last.phase=="home")
+print("PASS service: private onboarding, full order through remotes, automatic street return")
+
+event(c,"home")
+event(c,"visit","1")
+assert(c.last.phase=="play" and c.last.diff==1)
+event(a,"visit","2")
+assert(a.last.host and b.last.q[1]==1 and a.last.minimum==2)
+event(a,"start")
+assert(a.last.phase=="queue" and a.note)
+b.Character.HumanoidRootPart.CFrame=CFrame.new(Layout.shops[2].x,3.25,Layout.front+.7)
+now+=.2
+RunService.Heartbeat:fire()
+assert(a.last.room==b.last.room and #a.last.names==2 and not b.last.host)
+event(b,"start")
+assert(b.last.phase=="queue")
+event(a,"start")
+assert(a.last.phase=="play" and b.last.phase=="play")
+assert(a.last.introUntil==a.last.state.started and a.last.state.orders[1].created==a.last.introUntil)
+local introCount=a.count
+event(a,"click","Bin_Bread")
+assert(a.count==introCount and not next(a.last.state.hands))
+now=a.last.introUntil+.2;RunService.Heartbeat:fire()
+assert(a.last.room~=c.last.room and a.last.offset~=c.last.offset)
+local n=a.count
+event(a,"click","Bin_Bread",-1,c.last.room)
+event(a,"click","Bin_Bread",-1,nil,1)
+event(a,"click","Bin_Bread",0/0)
+assert(a.count==n and not next(a.last.state.hands))
+a.Character.HumanoidRootPart.CFrame=CFrame.new(c.last.offset,3.25,5)
+event(a,"click","Bin_Bread")
+assert(a.note and not a.fx and not next(a.last.state.hands))
+a.Character.HumanoidRootPart.CFrame=CFrame.new(a.last.offset,3.25,5)
+print("PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance")
+
+assert(math.abs(b.last.offset-a.last.offset-Layout.pitch)<.001)
+hit(b,"Bin_Egg");hit(b,"Hot_1")
+assert(not a.last.state.places.Hot_1 and a.last.state.other[1].places.Hot_1.kind=="Egg")
+recipeAction(b,"exit")
+b.Character.HumanoidRootPart.CFrame=CFrame.new(a.last.offset,3.25,5)
+recipeAction(b,"enter")
+assert(a.last.offset==b.last.offset)
+cook(a,b)
+collect(b)
+assert(a.last.state.locks.Pass_1=="22")
+local old=b.Character
+old.Humanoid.Health=0
+old.Humanoid.Died:fire()
+event(b,"click","Pass_1")
+assert(a.last.state.places.Pass_1.kind=="Parcel" and not next(a.last.state.hands))
+b.Character=newAvatar()
+b.CharacterAdded:fire(b.Character)
+assert(not b.Character.HumanoidRootPart.Anchored)
+recipeAction(b,"enter")
+hit(b,"Bin_Cheese")
+old.Humanoid.Died:fire()
+assert(b.last.state.hands["22"].kind=="Cheese")
+recipeAction(b,"cancel")
+collect(a)
+serve(a)
+assert(a.last.state.score==b.last.state.score and b.last.state.served==1)
+assert(c.last.state.served==0 and c.last.state.bins.Bread==G.binCap)
+local best=a.last.state.score
+assert(not a.last.state.ends)
+event(b,"finish")
+assert(b.last.phase=="play")
+event(a,"finish")
+assert(a.last.phase=="end" and b.last.phase=="end" and a.last.best==best)
+assert(a.board.key=="P21" and a.board.rows[1].score==best)
+assert(a.Character.HumanoidRootPart.Anchored and b.Character.HumanoidRootPart.Anchored)
+print("PASS service: two chefs, respawn and handoff, team score, clock and session high")
+
+for _,p in ipairs({a,b,c,d}) do event(p,"home") end
+assert(clones==0)
+for _,p in ipairs({a,b,c,d}) do event(p,"team","3") end
+assert(a.last.countdown and #a.last.names==4)
+event(a,"home")
+assert(b.last.host and not b.last.countdown)
+event(a,"team","3")
+assert(not a.last.host and a.last.countdown)
+now+=5
+RunService.Heartbeat:fire()
+for _,p in ipairs({a,b,c,d}) do
+    assert(p.last.phase=="play" and p.last.state.players==4 and p.last.diff==3)
+end
+now=a.last.introUntil+.2;RunService.Heartbeat:fire()
+hit(a,"Bin_Ham")
+hit(a,"Hot_1")
+assert(not c.last.state.places.Hot_1)
+recipeAction(c,"exit")
+c.Character.HumanoidRootPart.CFrame=CFrame.new(a.last.offset,3.25,5)
+recipeAction(c,"enter")
+hit(c,"Hot_1")
+assert(a.last.state.locks.Hot_1=="33")
+Players.PlayerRemoving:fire(c)
+assert(a.last.state.places.Hot_1.kind=="Ham" and not a.last.state.locks.Hot_1)
+assert(#b.last.names==3 and b.last.host)
+for _,p in ipairs({a,b,d}) do Players.PlayerRemoving:fire(p) end
+assert(clones==0)
+print("PASS service: four-chef countdown, host change, disconnect recovery and cleanup")
+do
+    local x,y,z=connect(-1),connect(-2),connect(-3)
+    for _,p in ipairs({x,y,z}) do event(p,"home");event(p,"team","1") end
+    event(x,"start")
+    assert(x.last.state.players==3 and #y.last.state.other==2 and #z.last.names==3)
+    now=x.last.introUntil+.2;RunService.Heartbeat:fire()
+    hit(z,"Bin_Bread")
+    local stale=z.last.state.hands["-3"].id
+    recipeAction(z,"cancel")
+    hit(z,"Bin_Egg")
+    for _,op in ipairs({"cancel","discard","click"}) do
+        event(z,op,op=="click" and "Waste" or "",nil,nil,nil,stale)
+        assert(z.last.state.hands["-3"].kind=="Egg" and not z.fx)
+    end
+    recipeAction(z,"discard")
+    assert(not z.last.state.hands["-3"] and z.last.state.bins.Egg==G.binCap-1)
+    recipeAction(z,"exit")
+    z.Character.HumanoidRootPart.CFrame=CFrame.new(x.last.offset,3.25,5)
+    recipeAction(z,"enter")
+    event(z,"click","Bin_Ham",nil,nil,nil,nil,3)
+    assert(not z.last.state.hands["-3"] and x.last.state.bins.Ham==G.binCap)
+    hit(x,"Bin_Bread");hit(x,"Hot_1")
+    local contested=x.last.state.places.Hot_1.id
+    hit(z,"Hot_1")
+    event(x,"click","Hot_1",contested)
+    assert(not x.last.state.hands["-1"] and x.last.state.locks.Hot_1=="-3")
+    recipeAction(z,"cancel")
+    event(x,"click","Hot_1",contested)
+    assert(x.last.state.places.Hot_1.id~=contested and not next(x.last.state.hands))
+    hit(x,"Hot_1");recipeAction(x,"discard")
+    cook(x,x);cook(y,y)
+    collect(x);collect(y)
+    local ticket=x.last.state.orders[1].id
+    serve(x)
+    y.Character.HumanoidRootPart.CFrame=CFrame.new(y.last.offset,3.25,8)
+    event(y,"click","Guest_1",ticket)
+    assert(y.last.state.served==1 and y.last.state.wrong==0 and y.last.state.hands["-2"].kind=="Parcel")
+    assert(z.last.state.score==x.last.state.score and x.last.state.score==y.last.state.score)
+    Players.PlayerRemoving:fire(y)
+    assert(not x.last.state.seats["-2"] and not next(x.last.state.hands))
+    assert(x.last.state.other[1].places.Pass_1.kind=="Parcel")
+    event(x,"finish")
+    assert(z.last.phase=="end")
+    for _,p in ipairs({x,z}) do Players.PlayerRemoving:fire(p) end
+    assert(clones==0)
+    print("PASS service: three chefs, stale hand/seat, contested pick, one ticket, leave with parcel")
+end
+for i,store in ipairs(Layout.shops) do
+    local p=connect(500+i)
+    event(p,"home")
+    local r=p.Character.HumanoidRootPart
+    local z=store.duel and Layout.back or Layout.front
+    local sign=store.duel and -1 or 1
+    r.CFrame=CFrame.new(0,3.25,0)
+    event(p,"visit",tostring(i))
+    assert(p.last.phase=="home")
+    r.CFrame=CFrame.new(store.x,3.3,z+6*sign)
+    now+=.2;RunService.Heartbeat:fire()
+    assert(p.last.phase=="home" and Layout.near(r.Position,false)==i)
+    local edge=store.team and 2.75 or 1.86
+    assert(Layout.near(Vector3.new(store.x+3.15,3.3,z+.9*sign),true)==nil)
+    r.CFrame=CFrame.new(store.x+edge,3.3,z+.9*sign)
+    now+=.2;RunService.Heartbeat:fire()
+    if store.duel then
+        assert(p.last.phase=="home" and p.fx.choose==store.duel)
+    else assert(p.last.diff==math.ceil(i/2) and p.last.phase==(i%2==0 and "queue" or "play")) end
+    event(p,"home")
+    assert(Layout.inStreet(r.Position) and not r.Anchored)
+    Players.PlayerRemoving:fire(p)
+end
+print("PASS service: eight door triggers, lobby bounds, difficulty, mode and return")
+for size=1,2 do
+    local players={}
+    for i=1,size*2 do
+        local p=connect(800+i)
+        table.insert(players,p)
+        event(p,"home");event(p,"battle",tostring(size).."1")
+        event(p,"start")
+        assert(p.last.phase=="queue")
+    end
+    local x,y=players[1],players[2]
+    assert(x.last.countdown)
+    now+=4.5;RunService.Heartbeat:fire()
+    assert(x.last.side==1 and y.last.side==2 and x.last.state.ends==y.last.state.ends)
+    assert(math.abs(x.last.offset-y.last.offset)==160 and x.last.state.players==size)
+    assert(x.last.state.ends==x.last.introUntil+G.duration)
+    now=x.last.introUntil+.2;RunService.Heartbeat:fire()
+    cook(x,x);collect(x);serve(x)
+    assert(y.last.state.served==0 and x.last.state.score==y.last.rival and not y.last.state.places.Pass_1)
+    event(x,"finish")
+    assert(x.last.phase=="play")
+    if size==2 then
+        assert(players[3].last.state.score==x.last.state.score and players[4].last.state.score==0)
+        event(players[4],"home")
+        assert(x.last.phase=="end" and x.last.forfeit==2)
+    else
+        now+=183;RunService.Heartbeat:fire()
+        assert(x.last.phase=="end" and x.last.state.score>y.last.state.score)
+    end
+    assert(x.board.key=="B"..size and #x.board.rows==size and x.board.rows[1].score==1)
+    assert(#x.last.winners==size and x.last.winners[1].id==tostring(x.UserId))
+    for _,p in ipairs(players) do Players.PlayerRemoving:fire(p) end
+    assert(clones==0)
+end
+print("PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup")
+print("7 service test groups passed; "..packets.." API-double packets")

@@ -1,0 +1,14 @@
+{
+  "versions": {
+    "rojo": "7.7.1",
+    "luau": "0.743",
+    "rbxmk": "0.9.1"
+  },
+  "linux_x86_64_sha256": {
+    "luau": "416fec2184d0bd238be24721f0369ec1d38b09da21032d6845e5f6648f69f2f8",
+    "luau-analyze": "49804673edf1a1ac7feb8e03afea5beb54a154f031d5f33d4841ac5ba5cf284b",
+    "luau-compile": "3c78ab76d1670107aed420945e4ad0249dea023510ce400692df5e0f71867166",
+    "rbxmk": "057c4b3e70c928af73646975d1df11579b0a5ccfa72f274af8c6d135fc9f4d34",
+    "rojo": "cb997ef82543670e51f2114898950bcabf9911efc3bf44f798524833e0e47f6e"
+  }
+}
