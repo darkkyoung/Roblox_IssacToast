@@ -1,0 +1,83 @@
+PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
+Luau compiled, analysed 9 scripts
+PASS	8 recipes, real two-sided parallel cooking, both board lanes, correct guest, combo and expansion
+PASS	tutorial remains unlimited, closes only on actual delivery
+PASS	invalid keys and wrong mode cannot manipulate a shared counter
+PASS	same-slot collision, stale flip and move requests, paused heat on a free move
+PASS	leaving restores a reserved hot cell with the same food and frozen heat
+PASS	two separate boards, preserve cooked bread, top the other stack and deliver
+PASS	free composition, raw, burnt, duplicate and two stacks; penalize once at delivery
+PASS	exact ingredient set still fails if a layer is raw, flipped only, or burnt
+PASS	layer cap is atomic, parcel cannot be embedded, tutorial retries for free
+PASS	stock reservation, switching and timed refill from normal movement
+PASS	empty basket does not underflow and can be refilled from cook view
+PASS	two parcel capacity, wrong customer, departure, handoff, duplicate and stale guest
+PASS	four chefs can split the same ticket without an extra item or duplicate payment
+PASS	partial stacks can be moved, cancelled or handed to a second chef
+PASS	expiry at equality, team capacity, late tick catch-up, session and difficulty isolation
+PASS	delivery at the exact deadline does not count; carrying food at close restores it
+PASS	new cook can follow actual Coach hints through one complete tutorial
+PASS	4000 mixed four-player inputs retain unique identities, bin bounds and restorable locks
+PASS	burn boundary on each face and menu ingredient, irreversible under transfer
+PASS	relocation pauses heat but leaving the grill in the middle of a shift does not
+PASS	equal battle streams even when the blue team serves faster, all tiers and team sizes
+PASS	multi-portion delivery: consume one portion once, timeout remaining ticket once, never overfill
+PASS	real per-face grace and penalty at every difficulty; later ticket may expire first
+PASS	four independent stations, reserved stock, second lane cooking, shared settlement
+PASS	exponential cap, reputation closure, battle and tutorial isolation
+25 rule test groups passed
+PASS ranking: 14 partitions, Top 10, personal best, promotions, roster order, partial team, forfeit, streak, duplicate result
+PASS ranking: two mock servers, no write for lower record, promotion broadcast, periodic refresh
+PASS records: Studio isolation, no regression, player partition, read failure
+Building project 'Toast Rush - Morning Club'
+Built project to ToastRush.rbxl
+Building project 'Toast Rush - Morning Club'
+Built project to ToastRush.rbxlx
+[Toast Rush] Counter open
+PASS service: private onboarding, full order through remotes, automatic street return
+PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
+PASS service: two chefs, respawn and handoff, team score, clock and session high
+PASS service: four-chef countdown, host change, disconnect recovery and cleanup
+PASS service: eight door triggers, lobby bounds, difficulty, mode and return
+PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup
+6 service test groups passed; 439 API-double packets
+PC input 1440x820
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+Touch input 844x390
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+Touch input 390x844
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+8 client test groups per input mode passed; API doubles only
+PASS source vs RBXL vs RBXLX: 1710 store colors, materials, shapes and collisions
+Source vs independent binary decode vs XML: PASS 7143 positions/rotations/sizes and 9 script contents
+Standalone model kit: PASS 7142 parts and zero scripts
+Model import PASS	7142
+Model import PASS	1710
+7f21df825f0f65b081746db4bbae0f89cf4186cfe94d5d61c97a655f3b517bfd build/ToastRush.rbxl
+33083cc5013d8e18c936bc161404d1cb60749f4545348cca0ca202bc9ad7f769 build/ToastRush.rbxlx
+7e7a3e30ff693b72bd36cbb42dbfabfe65df42719796d7519b73af780e58c05b build/MorningClub-Models.rbxmx
+149ee6f92bc16325549c0c327732e8c6d85046b11e67841ebb1c5ada1d17acfd build/ToastRush-v0.7.2-Storefronts.rbxmx

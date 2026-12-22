@@ -1,0 +1,581 @@
+-- Built in a temp directory by build.py. Original HUD, models and input
+-- modules execute under narrow Roblox API doubles. These projections exercise
+-- the interaction math, not actual engine rendering or platform behavior.
+local G = require("../src/Game")
+local L = require("../src/Layout").setup(G)
+local Coach = require("../src/Coach")
+local function scenario(touch,portrait)
+local now=1200
+local function event()
+    local e={callbacks={}}
+    function e:Connect(f)
+        table.insert(self.callbacks,f)
+        return {Disconnect=function() end}
+    end
+    function e:fire(...)
+        for _,f in ipairs(self.callbacks) do f(...) end
+    end
+    return e
+end
+local function copy(t)
+    if type(t)~="table" then return t end
+    local out={}
+    for k,v in pairs(t) do out[k]=copy(v) end
+    return out
+end
+
+-- Vectors, frames and the pinhole camera used by the target picker.
+local V={}
+local function vec(x,y,z) return setmetatable({X=x or 0,Y=y or 0,Z=z or 0},V) end
+function V.__add(a,b) return vec(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+function V.__sub(a,b) return vec(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
+function V.__unm(a) return vec(-a.X,-a.Y,-a.Z) end
+function V.__mul(a,b)
+    if type(a)=="number" then return b*a end
+    return vec(a.X*b,a.Y*b,a.Z*b)
+end
+function V.__div(a,b) return a*(1/b) end
+function V.__index(a,k)
+    if k=="Magnitude" then return math.sqrt(a:Dot(a)) end
+    if k=="Unit" then return a/a.Magnitude end
+    return V[k]
+end
+function V:Dot(b) return self.X*b.X+self.Y*b.Y+self.Z*b.Z end
+function V:Cross(b) return vec(self.Y*b.Z-self.Z*b.Y,self.Z*b.X-self.X*b.Z,self.X*b.Y-self.Y*b.X) end
+function V:Lerp(b,t) return self+(b-self)*t end
+local X,Y,Z=vec(1),vec(0,1),vec(0,0,1)
+local Vector3={new=vec,zero=vec(),xAxis=X,yAxis=Y,zAxis=Z}
+local Vector2=Vector3
+local F={}
+F.__index=F
+local function frame(p,x,y,z)
+    return setmetatable({Position=p,p=p,RightVector=x,UpVector=y,LookVector=-z},F)
+end
+function F:VectorToWorldSpace(v) return self.RightVector*v.X+self.UpVector*v.Y-self.LookVector*v.Z end
+function F:VectorToObjectSpace(v) return vec(v:Dot(self.RightVector),v:Dot(self.UpVector),-v:Dot(self.LookVector)) end
+function F:PointToObjectSpace(v) return self:VectorToObjectSpace(v-self.Position) end
+function F.__mul(a,b)
+    if getmetatable(b)==V then return a.Position+a:VectorToWorldSpace(b) end
+    return frame(a*b.Position,a:VectorToWorldSpace(b.RightVector),a:VectorToWorldSpace(b.UpVector),a:VectorToWorldSpace(-b.LookVector))
+end
+function F.__add(a,b) return frame(a.Position+b,a.RightVector,a.UpVector,-a.LookVector) end
+function F.__sub(a,b) return a+(-b) end
+function F:Lerp(b,t)
+    return frame(self.Position:Lerp(b.Position,t),self.RightVector:Lerp(b.RightVector,t).Unit,
+        self.UpVector:Lerp(b.UpVector,t).Unit,-self.LookVector:Lerp(b.LookVector,t).Unit)
+end
+local CFrame={}
+function CFrame.new(x,y,z)
+    if getmetatable(x)==V and y then return CFrame.lookAt(x,y) end
+    return frame(getmetatable(x)==V and x or vec(x,y,z),X,Y,Z)
+end
+CFrame.identity=CFrame.new()
+function CFrame.lookAt(p,target,up)
+    local back=(p-target).Unit
+    local right=(up or Y):Cross(back).Unit
+    return frame(p,right,back:Cross(right),back)
+end
+function CFrame.Angles(x,y,z)
+    local sa,sb,sc=math.sin(x),math.sin(y),math.sin(z)
+    local ca,cb,cc=math.cos(x),math.cos(y),math.cos(z)
+    return frame(vec(),vec(cb*cc,sa*sb*cc+ca*sc,sa*sc-ca*sb*cc),
+        vec(-cb*sc,ca*cc-sa*sb*sc,sa*cc+ca*sb*sc),vec(sb,-sa*cb,ca*cb))
+end
+local Enum=setmetatable({RenderPriority={Camera={Value=200},Last={Value=2000}}},{
+    __index=function(t,k)
+        t[k]=setmetatable({},{__index=function(_,v) return k.."."..v end})
+        return t[k]
+    end,
+})
+Enum.KeyCode=setmetatable({},{__index=function(t,k) t[k]={Name=k};return t[k] end})
+local Color3={new=vec,fromRGB=vec,fromHSV=vec}
+local UDim={new=function(a,b) return {Scale=a,Offset=b} end}
+local UDim2={}
+function UDim2.new(a,b,c,d) return {X=UDim.new(a,b),Y=UDim.new(c,d)} end
+function UDim2.fromOffset(a,b) return UDim2.new(0,a,0,b) end
+function UDim2.fromScale(a,b) return UDim2.new(a,0,b,0) end
+
+local N={}
+local Instance={}
+function Instance.new(kind,parent)
+    local self=setmetatable({
+        ClassName=kind,Name=kind,_children={},Visible=true,Enabled=true,
+        Activated=event(),InputBegan=event(),DescendantAdded=event(),CharacterAdded=event(),
+        AbsoluteSize=vec(1,1),AbsolutePosition=vec(),CFrame=CFrame.identity,
+        Position=vec(),MoveDirection=vec(),LocalTransparencyModifier=0,
+    },N)
+    self.Parent=parent
+    return self
+end
+function N.__index(a,k)
+    if k=="Parent" then return rawget(a,"_parent") end
+    return N[k] or N.FindFirstChild(a,k)
+end
+function N.__newindex(a,k,v)
+    if k~="Parent" then rawset(a,k,v);return end
+    local old=rawget(a,"_parent")
+    if old then table.remove(old._children,table.find(old._children,a)) end
+    rawset(a,"_parent",v)
+    if v then table.insert(v._children,a) end
+end
+function N:IsA(k)
+    if k=="BasePart" then return self.ClassName=="Part" end
+    if k=="GuiButton" then return self.ClassName=="TextButton" or self.ClassName=="ImageButton" end
+    return self.ClassName==k
+end
+function N:GetChildren() return table.clone(self._children) end
+function N:FindFirstChild(name,recursive)
+    for _,child in ipairs(self._children) do if child.Name==name then return child end end
+    if recursive then
+        for _,child in ipairs(self._children) do
+            local found=child:FindFirstChild(name,true)
+            if found then return found end
+        end
+    end
+    return nil
+end
+function N:FindFirstChildOfClass(class)
+    for _,child in ipairs(self._children) do if child:IsA(class) then return child end end
+    return nil
+end
+function N:WaitForChild(name) return assert(self:FindFirstChild(name),"Missing "..name) end
+function N:GetDescendants()
+    local all={}
+    for _,child in ipairs(self._children) do
+        table.insert(all,child)
+        for _,leaf in ipairs(child:GetDescendants()) do table.insert(all,leaf) end
+    end
+    return all
+end
+function N:Destroy()
+    self:ClearAllChildren()
+    self.Parent=nil
+    self._dead=true
+end
+function N:ClearAllChildren()
+    for _,c in ipairs(self:GetChildren()) do c:Destroy() end
+end
+function N:IsDescendantOf(a)
+    local p=self.Parent
+    while p do if p==a then return true end; p=p.Parent end
+    return false
+end
+function N:Clone()
+    local m=Instance.new(self.ClassName)
+    m.Name=self.Name
+    return m
+end
+function N:PivotTo(cf)
+    assert(not self._dead and cf.Position.X==cf.Position.X,"destroyed clone or invalid position")
+    self.WorldPivot=cf
+end
+function N:GetPivot() return self.WorldPivot or self.CFrame end
+function N:GetGuiObjectsAtPosition() return {} end
+function N:GetPropertyChangedSignal() return event() end
+function N:Play() self.Played=true end
+function N:Stop() self.Played=false end
+function N:WorldToViewportPoint(world)
+    local p=self.CFrame:PointToObjectSpace(world)
+    local v=self.ViewportSize
+    local f=v.Y/(2*math.tan(math.rad(self.FieldOfView/2)))
+    local x,y=v.X*.5-f*p.X/p.Z,v.Y*.5+f*p.Y/p.Z
+    return vec(x,y,-p.Z),p.Z<0 and x>=0 and y>=0 and x<v.X and y<v.Y
+end
+function N:ViewportPointToRay(x,y,depth)
+    local v=self.ViewportSize
+    local f=v.Y/(2*math.tan(math.rad(self.FieldOfView/2)))
+    local dir=self.CFrame:VectorToWorldSpace(vec(x-v.X*.5,v.Y*.5-y,-f)).Unit
+    return {Origin=self.CFrame.Position+dir*(depth or 0),Direction=dir}
+end
+N.ScreenPointToRay=N.ViewportPointToRay
+N.WorldToScreenPoint=N.WorldToViewportPoint
+local function add(parent,kind,name)
+    local a=Instance.new(kind,parent)
+    a.Name=name
+    return a
+end
+local workspace=Instance.new("Workspace")
+function workspace:GetServerTimeNow() return now end
+local street=add(workspace,"Model","MorningStreet")
+for _,id in ipairs({"BoardSolo","BoardTeam","BoardBattle"}) do add(add(street,"Model",id),"Part","Paper") end
+local shop=add(workspace,"Model","Shop")
+for _,name in ipairs({"FrontSign","KitchenSign"}) do add(add(shop,"Model",name),"Part",name.."Plate") end
+local cam=add(workspace,"Camera","CurrentCamera")
+cam.FieldOfView=70
+cam.ViewportSize=portrait and vec(390,844) or touch and vec(844,390) or vec(1440,820)
+cam.CFrame=CFrame.lookAt(vec(0,9,7),vec(0,3.4,0))
+local player=Instance.new("Player")
+player.UserId=101
+function player:GetAttribute() return 0 end
+player.CameraMinZoomDistance=.5;player.CameraMaxZoomDistance=10
+local gui=add(player,"PlayerGui","PlayerGui")
+local avatar=add(workspace,"Model","Player")
+player.Character=avatar
+local hum=add(avatar,"Humanoid","Humanoid")
+local root=add(avatar,"Part","HumanoidRootPart")
+root.Position=vec(0,3.25,4.9);root.CFrame=CFrame.new(root.Position)
+local head=add(avatar,"Part","Head")
+head.Position=vec(0,4.9,4.9);head.CFrame=CFrame.new(head.Position)
+local Players={LocalPlayer=player}
+function Players:GetPlayers() return {player} end
+function Players:GetPlayerByUserId(id) return id==101 and player or nil end
+local bank=Instance.new("Folder")
+for _,kind in ipairs(G.ingredients) do
+    add(bank,"Model",kind)
+    if G.times[kind] then
+        for i=1,3 do add(bank,"Model",kind..i) end
+    end
+end
+for _,k in ipairs({"Guest1","Guest2","Guest3","Guest4","Parcel","Glove","SauceBottle","Spatula"}) do add(bank,"Model",k) end
+local remote={OnClientEvent=event(),calls={}}
+function remote:FireServer(...)
+    table.insert(self.calls,table.pack(...))
+end
+local RS={Ranking=require("../src/Ranking"),Game=G,Layout=L,Coach=Coach,Art=bank,CounterEvent=remote}
+function RS:WaitForChild(k) return assert(self[k],"unmocked asset "..k) end
+local mouse=vec(720,420)
+local UIS={TouchEnabled=touch,KeyboardEnabled=not touch,MouseEnabled=not touch,
+    InputBegan=event(),InputChanged=event(),InputEnded=event(),TouchTap=event(),TouchTapInWorld=event(),TouchSwipe=event(),
+    TouchStarted=event(),TouchMoved=event(),TouchEnded=event(),WindowFocusReleased=event()}
+function UIS:GetMouseLocation() return mouse end
+function UIS:GetMouseDelta() return vec() end
+function UIS:GetFocusedTextBox() return nil end
+function UIS:IsMouseButtonPressed() return false end
+function UIS:IsKeyDown() return false end
+local Run={steps={},RenderStepped=event(),Heartbeat=event()}
+function Run:BindToRenderStep(name,priority,fn) self.steps[name]=fn end
+local guiService={GetGuiInset=function() return vec(),vec() end}
+local game={
+    Players=Players,ReplicatedStorage=RS,RunService=Run,Workspace=workspace,
+    UserInputService=UIS,GuiService=guiService,Lighting=Instance.new("Lighting"),
+    SoundService=Instance.new("SoundService"),Debris={AddItem=function() end},
+    StarterGui={SetCoreGuiEnabled=function() end,SetCore=function() end},
+}
+function game:GetService(k) return assert(self[k],"unmocked service "..k) end
+local task={spawn=function(fn,...) coroutine.wrap(fn)(...) end,defer=function(fn,...) fn(...) end,delay=function() end,wait=coroutine.yield}
+local function identity(value) return value end
+local function loadDisplay(require)
+-- INSERT DISPLAY HERE
+end
+RS.Display=loadDisplay(identity)
+local function loadInterface(require)
+-- INSERT INTERFACE HERE
+end
+RS.Interface=loadInterface(identity)
+local function boot(require)
+-- INSERT MAIN HERE
+end
+boot(identity)
+
+local function frameStep(count)
+    for _=1,(count or 1) do
+        now+=1/60
+        Run.Heartbeat:fire(1/60)
+        Run.RenderStepped:fire(1/60)
+        for _,step in pairs(Run.steps) do step(1/60) end
+    end
+end
+local function findVisible(text,kind)
+    for _,a in ipairs(gui:GetDescendants()) do
+        if (not kind or a.ClassName==kind) and a.Text==text then
+            local parent=a
+            while parent and parent.Visible and parent.Enabled do parent=parent.Parent end
+            if not parent then return a end
+        end
+    end
+    return nil
+end
+local function button(text)
+    local b=assert(findVisible(text,"TextButton"),"missing button "..text)
+    b.Activated:fire()
+    frameStep(2)
+end
+local function expect(op,key,before)
+    local calls=remote.calls
+    local e=calls[#calls] or {}
+    assert((not before or #calls==before+1) and e[1]==op and (not key or e[2]==key),
+        "expected "..op.."/"..tostring(key)..", got "..tostring(e[1]).."/"..tostring(e[2]).." at #"..#calls)
+    return e
+end
+local function aim(key,height)
+    local t=L.targets[key]
+    local point,seen=cam:WorldToViewportPoint(vec(t.x,t.y+(height or 0),t.z))
+    assert(seen,key.." is outside the initial camera")
+    mouse=vec(point.X,point.Y)
+    frameStep(2)
+end
+local function input(key)
+    if touch and not key then
+        UIS.TouchTapInWorld:fire(mouse,false)
+        frameStep(3)
+        return
+    end
+    local inputObject={
+        UserInputType=key and Enum.UserInputType.Keyboard or Enum.UserInputType.MouseButton1,
+        KeyCode=key or Enum.KeyCode.Unknown,Position=mouse,Delta=vec(),
+    }
+    UIS.InputBegan:fire(inputObject,false)
+    frameStep(1)
+    UIS.InputEnded:fire(inputObject,false)
+    frameStep(2)
+end
+local function receive(packet,msg,fx)
+    remote.OnClientEvent:fire(copy(packet),msg,fx)
+    frameStep(4)
+end
+local function shift(difficulty,room)
+    local s=G.new(difficulty,now,1)
+    assert(G.act(s,"101","enter","",now))
+    return {phase="play",state=s,room=room,diff=difficulty,offset=0,best=0,names={"Chef"},host=true}
+end
+frameStep(2)
+print(portrait and "Touch input 390x844" or touch and "Touch input 844x390" or "PC input 1440x820")
+expect("sync")
+assert(Run.steps.DinerView,"No DinerView render binding")
+local packet=shift(0,1)
+receive(packet)
+frameStep(45)
+assert(gui:FindFirstChild("MorningClub") and findVisible("#1  햄치즈") and findVisible("첫 주문"))
+assert(cam.CameraType==Enum.CameraType.Scriptable and cam.CFrame.Position.Y<15.1)
+assert(workspace:FindFirstChild("Gloves",true) and workspace:FindFirstChild("Bin_Bread",true))
+for key,t in pairs(L.targets) do
+    if t.y>0 then
+        local _,seen=cam:WorldToViewportPoint(vec(t.x,t.y,t.z))
+        assert(seen,"counter out of view: "..key)
+    end
+end
+print("PASS client: sync, tutorial camera, order, models, hand, projected stations")
+
+button(touch and "레시피" or "레시피 [R]")
+assert(findVisible(touch and "레시피 북" or "레시피 북 [R]"))
+local original=#remote.calls
+input()
+assert(#remote.calls==original,"modal click reached kitchen")
+button("닫기")
+button(touch and "설정" or "설정 [K]")
+assert(findVisible(touch and "환경 설정" or "환경 설정 [K]") and findVisible("조작법"))
+for _,kind in ipairs({"music","effects"}) do
+    local track=assert(gui:FindFirstChild("Volume_"..kind,true))
+    track.AbsolutePosition=vec(100,0);track.AbsoluteSize=vec(200,40)
+    local press={Position=vec(100,0),UserInputType=touch and Enum.UserInputType.Touch or Enum.UserInputType.MouseButton1}
+    track.InputBegan:fire(press)
+    assert(findVisible("0%"))
+    press.Position=vec(234,0)
+    UIS.InputChanged:fire(touch and press or {Position=press.Position,UserInputType=Enum.UserInputType.MouseMovement})
+    assert(findVisible("67%"))
+    UIS.InputEnded:fire(press)
+end
+button("닫기")
+assert(findVisible("첫 주문"))
+if not touch then
+    input(Enum.KeyCode.R);assert(findVisible("레시피 북 [R]"))
+    input(Enum.KeyCode.R);assert(findVisible("첫 주문"))
+    input(Enum.KeyCode.K);assert(findVisible("환경 설정 [K]"))
+    input(Enum.KeyCode.K);assert(findVisible("첫 주문"))
+end
+print("PASS client: recipe book, modal input suppression, settings, return")
+
+local function act(op,key,keyboard)
+    if L.targets[key] then aim(key,key:match("^Guest_") and 4 or 0) end
+    local n=#remote.calls
+    if touch and op=="flip" then button("뒤집기")
+    elseif touch and op=="exit" then button("나가기")
+    elseif touch and op=="enter" then button("조리 시작")
+    else input(keyboard) end
+    local e=expect(op,key,n)
+    local s=packet.state
+    assert(e[3]==packet.room and type(e[5])=="number")
+    local hand=s.hands["101"]
+    local ok,note=G.act(s,"101",e[1],e[2],now,e[4])
+    assert(ok,tostring(note))
+    if s.finished and s.difficulty==0 then
+        packet.phase="end";packet.tutorialReturn=now+3.4
+        receive(packet,"첫 주문 성공!",{served=true,user="101"})
+        assert(findVisible("성공!"))
+        local count=#remote.calls;input();assert(#remote.calls==count)
+        now=packet.tutorialReturn+.1
+        root.Position=vec(0,3.25,L.spawnZ);root.CFrame=CFrame.new(root.Position)
+        receive({phase="home",room=0,offset=0,best=0,q={0,1,0}},"첫 주문 성공!")
+        return
+    end
+    if s.finished then packet.phase="end" end
+    receive(packet,note,{op=e[1],key=e[2],user="101",held=hand and hand.kind})
+end
+act("click","Bin_Bread")
+assert(packet.state.hands["101"].kind=="Bread" and findVisible("원위치"))
+act("click","Hot_1")
+assert(not packet.state.hands["101"] and workspace:FindFirstChild("Hot_1",true))
+now+=3.2
+act("flip","Hot_1",Enum.KeyCode.E)
+frameStep(30)
+assert(packet.state.places.Hot_1.side==2)
+now+=3.2
+act("click","Hot_1")
+act("click","Board_1")
+assert(packet.state.places.Board_1.kind=="Bread")
+act("exit",nil,Enum.KeyCode.W)
+assert(not packet.state.cooks["101"] and findVisible("조리 시작"))
+if not touch then
+    input(Enum.KeyCode.V);assert(player.CameraMode==Enum.CameraMode.LockFirstPerson)
+    input(Enum.KeyCode.V);assert(player.CameraMode==Enum.CameraMode.Classic and player.CameraMinZoomDistance>=8)
+    assert((cam.CFrame.Position-cam.Focus.Position).Magnitude>=8-.001)
+end
+act("enter",nil,Enum.KeyCode.E)
+assert(packet.state.cooks["101"])
+print("PASS client: projected pick, placement, flip, take, board, walk out and re-enter")
+
+for _,kind in ipairs({"Bread","Egg","Ham","Cheese","Sauce"}) do
+    act("click","Bin_"..kind)
+    if G.times[kind] then
+        act("click","Hot_2")
+        now+=G.times[kind]+.1
+        act("flip","Hot_2",Enum.KeyCode.E)
+        now+=G.times[kind]+.1
+        frameStep(5)
+        act("click","Hot_2")
+    end
+    act("click",kind=="Bread" and "Board_2" or "Board_1")
+end
+act("click","Board_2")
+act("click","Board_1")
+assert(packet.state.places.Board_1.recipe==1 and not packet.state.places.Board_2)
+act("click","Board_1")
+act("click","Pass_1")
+act("click","Pass_1")
+assert(packet.state.hands["101"].kind=="Parcel")
+button("나가기")
+local e=expect("exit")
+assert(G.act(packet.state,"101",e[1],e[2],now,e[4]))
+receive(packet)
+act("click","Guest_1")
+assert(packet.state.finished and packet.state.served==1 and findVisible("매장 목록"))
+print("PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve")
+assert(cam.CameraType==Enum.CameraType.Custom)
+remote.OnClientEvent:fire({rank=true,studio=true,all={P11={{name="Barista",score=330}},P43={{name="Crew",score=710}},B2={{name="Duel",score=42,streak=3}}}})
+frameStep(3)
+assert(street.BoardSolo.Paper.Season and street.BoardTeam.Paper.Season and street.BoardBattle.Paper.Season)
+button("순위표")
+assert(findVisible("Barista") and findVisible("330점"))
+button("협동");button("4인");button("어려움")
+assert(findVisible("Crew") and findVisible("710점"))
+button("배틀");button("2 vs 2")
+assert(findVisible("Duel") and findVisible("42승  🔥3"))
+button("닫기")
+for i,v in ipairs({{-63,7.68},{63,7.68},{-54,73.32}}) do
+    local target=vec(v[1],9,L.front+v[2])
+    cam.CFrame=CFrame.lookAt(root.Position+vec(0,2,0),target)
+    local p=cam:WorldToViewportPoint(target)
+    mouse=vec(p.X,p.Y);input()
+    assert(findVisible("명예의 전당   /   TOP 10"))
+    button("닫기")
+end
+print("PASS client: 3 world boards, click targets, filters, streak")
+local function noLobbyStrip()
+    assert(not findVisible("토스트 거리"))
+    assert(not findVisible("왼쪽 싱글   ·   오른쪽 협동   ·   뒤쪽 배틀"))
+    for _,a in ipairs(gui:GetDescendants()) do
+        assert(not (a.Text and a.Text:find("입장") and findVisible(a.Text)))
+    end
+end
+noLobbyStrip()
+for i,shop in ipairs(L.shops) do
+    local target=vec(shop.x+(shop.duel and 0 or -.4),10.96,shop.duel and L.back-.3 or L.front+.8)
+    cam.CFrame=CFrame.lookAt(root.Position+vec(0,2,shop.duel and -6 or 8),target)
+    local projected,seen=cam:WorldToViewportPoint(target)
+    assert(seen)
+    mouse=vec(projected.X,projected.Y)
+    frameStep(3)
+    noLobbyStrip()
+    input()
+    expect("visit",tostring(i))
+end
+for i=1,6 do
+    local x=L.shops[i].x
+    for _,tab in ipairs({{0,14.11,2.02},{6.19,7.65,3.91}}) do
+        local target=vec(x+tab[1],tab[2],L.front+tab[3])
+        cam.CFrame=CFrame.lookAt(vec(x-7,5,L.front+17),target)
+        local p=cam:WorldToViewportPoint(target)
+        mouse=vec(p.X,p.Y)
+        frameStep(3)
+        input()
+        expect("visit",tostring(i))
+    end
+end
+print("PASS angled chef relief and pendant selection, six storefronts")
+if not touch then
+    root.Position=vec(L.shops[2].x,3.25,L.front+5)
+    root.CFrame=CFrame.new(root.Position)
+    frameStep(3)
+    noLobbyStrip()
+    input(Enum.KeyCode.E);expect("visit","2")
+    root.Position=vec(0,3.25,L.spawnZ);root.CFrame=CFrame.new(root.Position)
+end
+button("매장 목록")
+assert(findVisible("TOAST RUSH") and findVisible("메뉴 8종"))
+button("닫기")
+assert(findVisible("매장 목록"))
+button("매장 목록")
+button("혼자 시작")
+expect("solo","1")
+root.Position=vec(0,3.25,4.9);root.CFrame=CFrame.new(root.Position)
+packet=shift(1,2)
+packet.introUntil=now+3
+receive(packet)
+assert(findVisible("싱글 영업  /  쉬움"))
+local introCount=#remote.calls;input();assert(#remote.calls==introCount)
+now=packet.introUntil+.1
+frameStep(22)
+assert(findVisible("0 점"))
+act("click","Bin_Bread")
+act("click","Hot_1")
+now+=6.15
+frameStep(5)
+assert(findVisible(touch and "뒤집기 3초" or "E 3초"))
+now+=3.1
+assert(G.tick(packet.state,now))
+receive(packet)
+assert(findVisible("탔어요") and workspace:FindFirstChild("Smoke",true) and workspace:FindFirstChild("Bread3",true))
+act("click","Hot_1")
+act("click","Waste")
+assert(not workspace:FindFirstChild("Smoke",true))
+act("click","Bin_Ham")
+act("click","Hot_2")
+now+=3.05
+act("flip","Hot_2",Enum.KeyCode.E)
+now+=6.2
+frameStep(6)
+assert(findVisible("꺼내기 3초"))
+print("PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades")
+button("영업 종료");button("점수 정산");expect("finish")
+assert(G.finish(packet.state,now))
+packet.phase="end"
+receive(packet)
+assert(findVisible("오늘의 영업 마감") and findVisible("D"))
+button("다시 출근")
+expect("solo","1")
+print("PASS client: home, solo button, score, result and replay")
+receive({phase="home",room=0,offset=0,best=0,q={0,0,0}},nil,{choose=2})
+button("어려움    ·    기본 20초");expect("battle","23")
+packet=shift(3,5)
+packet.rival=88;packet.duel=2;packet.side=1
+packet.state.ends=now+180;packet.state.battle=true
+packet.state.pageCount=2;packet.state.page=1
+packet.state.other={{bins=packet.state.bins,places={},hands={},orders={},cooks={},level=1,dx=26.36}}
+receive(packet)
+assert(findVisible("블루 팀   ·   상대 88 점"))
+button("주문  1/2  ›");expect("page")
+G.tick(packet.state,now+180)
+packet.phase="end"
+receive(packet)
+assert(findVisible("배틀 패배"))
+packet.room=48;packet.winners={{name="Chef",id="101"}}
+receive(packet)
+assert(findVisible("우승   /   Chef") and workspace:FindFirstChild("AwardShow"))
+now+=5.2;frameStep(3)
+assert(not workspace:FindFirstChild("AwardShow") and findVisible("배틀 패배"))
+print("PASS client: opposite street menu, team score, second station, pages and battle result")
+end
+scenario(false)
+scenario(true)
+scenario(true,true)
+print("8 client test groups per input mode passed; API doubles only")

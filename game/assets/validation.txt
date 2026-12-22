@@ -1,0 +1,6 @@
+01-Solo-Sprout 244 parts 43 material groups 76a3e4c3bb54618e32fbf9184afafd31626118ee5d4c4b44518cd6225e0b9b72
+02-Team-Sprout 291 parts 35 material groups 3385f8a441510b91d30a2c6026def25572ad79153e5b19ad7570af8c1b533896
+03-Solo-Spatula 223 parts 34 material groups 83a4792646bcfea1772a9f67f735a9d769344942d14cbdd8f62d1487576b54b3
+04-Team-Spatula 313 parts 29 material groups 53d4de54c1bedf63ebbdad4a6b9f67528a5ca041f16ed53c4acccdb79030ff55
+05-Solo-Flame 272 parts 40 material groups 3374ea9060e7b6453a1d069f1c3624316aab609e8403c80baa8cb5ebd524cb6f
+06-Team-Flame 367 parts 35 material groups 24da49566d8475b5df481a88a8308076f6b9e5e2ee07ae523c3ce8c3599c2104
