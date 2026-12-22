@@ -72,7 +72,7 @@ function UI.new(player,uid,send,touch)
     gui.ScreenInsets=Enum.ScreenInsets.None;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
     gui.Parent=player:WaitForChild("PlayerGui")
     self.gui=gui
-    self.ranks={};self.category=1;self.party=2;self.tier=1;self.duelFilter=1
+    self.ranks={};self.previousRanks={};self.season=1;self.previousSeason=0;self.archive=false;self.category=1;self.party=2;self.tier=1;self.duelFilter=1
     self.root=box(gui,0,0,1280,720)
     self.scale=Instance.new("UIScale");self.scale.Parent=self.root
     self.board=box(self.root,0,0,1280,720)
@@ -81,10 +81,14 @@ function UI.new(player,uid,send,touch)
     self.transitionLayer=box(self.root,0,0,1280,720)
     self.transitionLayer.ZIndex=30;self.transitionLayer.Visible=false
     local h=self.hud
-    self.score=box(h,18,66,240,60,ink,15)
+    self.score=box(h,18,66,240,86,ink,15)
     self.clock=label(self.score,"",12,7,100,46,27,orange)
     self.points=label(self.score,"",115,5,114,26,19,white)
     self.combo=label(self.score,"",111,30,122,22,15,mint)
+    self.stageStrip=box(self.score,10,55,220,24,rgb(48,65,65),8)
+    self.stageFill=box(self.stageStrip,0,0,0,24,teal,8)
+    self.stageText=label(self.stageStrip,"",4,0,212,24,13,white)
+    self.stageText.TextScaled=true
     self.guide=box(h,0,0,544,56,ink,17)
     self.pill=box(self.guide,8,8,96,40,orange,12)
     self.held=label(self.pill,"",0,0,96,40,16,ink)
@@ -167,9 +171,9 @@ function UI:resize(v)
     local compact=w<1120
     self.news.Position=at((w-534)/2,h-149)
     self.score.Position=at(18,math.ceil(60/k))
-    self.back.Position=at(18,math.ceil(60/k)+67)
-    self.pages.Position=at(139,math.ceil(60/k)+67)
-    self.duel.Position=at(18,math.ceil(60/k)+111)
+    self.back.Position=at(18,math.ceil(60/k)+93)
+    self.pages.Position=at(139,math.ceil(60/k)+93)
+    self.duel.Position=at(18,math.ceil(60/k)+137)
     self.recipe.Position=at(18,h-70)
     self.settingsBtn.Position=at(138,h-70)
     self.guide.Position=at((w-544)/2-(compact and 0 or 36),h-(compact and 133 or 74))
@@ -227,6 +231,9 @@ function UI:update(data,notice)
         if old and old.room==data.room and old.state and s.missed>old.state.missed and not notice then
             self:notice("주문 시간 초과  ·  −"..((s.missed-old.state.missed)*G.modes[s.difficulty].miss).."점")
         end
+        if old and old.room==data.room and old.state and (s.stage or 1)>(old.state.stage or 1) then
+            self:notice("STAGE "..s.stage.."   ·   "..G.Operations.stages[s.stage])
+        end
         local cook=s.cooks[self.uid]
         self:exitLayout(cook==true)
         self.undo.Visible=s.hands[self.uid]~=nil
@@ -275,11 +282,11 @@ function UI:startTransition(kind,untilAt,duration,data)
     local color=success and teal or ({teal,orange,red})[data.diff] or teal
     local ribbon=box(pane,28,21,464,34,color,12)
     label(ribbon,success and "FIRST ORDER  /  COMPLETE" or data.duel and "BATTLE STUDIO   /   ON AIR" or "MORNING CLUB  /  OPENING",0,0,464,34,15,color==orange and ink or white)
-    local title=label(pane,success and "성공!" or "출근 준비!",12,70,496,88,66,success and teal or ink)
+    local title=label(pane,success and "성공!" or data.duel and "BLUE  VS  RED" or "출근 준비!",12,70,496,88,66,success and teal or ink)
     local name=({[0]="연습","쉬움","보통","어려움"})[data.diff] or "연습"
     local mode=data.duel and data.duel.." vs "..data.duel.." 배틀" or #data.names>1 and "협동 영업" or "싱글 영업"
     label(pane,success and "첫 햄치즈 토스트를 완성했어요!" or mode.."  /  "..name,20,165,480,39,22,ink)
-    local sub=label(pane,success and "토스트 거리로 이동합니다" or "주문을 준비하고 있어요",20,207,480,32,18,muted)
+    local sub=label(pane,success and "토스트 거리로 이동합니다" or data.duel and ((data.side==1 and "블루" or "레드").." 팀  ·  180초") or "주문을 준비하고 있어요",20,207,480,32,18,muted)
     local progress=box(pane,35,263,450,11,dim,6)
     local fill=box(progress,0,0,450,11,color,6)
     local particles={}
@@ -308,7 +315,7 @@ function UI:transitionStep(now)
     t.shade.BackgroundTransparency=.15+.20*math.clamp((.35-remaining)/.35,0,1)
     t.fill.Size=at(450*progress,11)
     if t.kind=="intro" then
-        if not self.supplySeen then
+        if not self.supplySeen and not self.data.duel then
             t.sub.Text=self.touch and "재료가 부족하면  ·  나가기 → 민트색 냉장고 → 손질대" or "재료 보충  ·  S로 나가기 → 민트색 냉장고 E → 손질대"
         end
         t.title.Text=remaining<=.55 and "START!" or tostring(math.ceil(remaining))
@@ -358,7 +365,7 @@ function UI:paintRanks(force)
         end
         gui:ClearAllChildren()
         local band=box(gui,24,14,1072,76,({teal,red,ink})[j],14)
-        label(band,Ranking.title(key),0,0,1072,76,47,white)
+        label(band,"S"..self.season.."   ·   "..Ranking.title(key),0,0,1072,76,42,white)
         for i=1,10 do
             local y=98+82*(i-1)
             local e=rows[i]
@@ -370,9 +377,20 @@ function UI:paintRanks(force)
     end
 end
 function UI:rankPacket(packet)
+    if packet.season and packet.season~=self.season then
+        self.season=packet.season;self.archive=false
+    end
+    if packet.previousSeason~=nil then self.previousSeason=packet.previousSeason end
+    if packet.temporary~=nil then self.temporary=packet.temporary end
+    if packet.status then self.rankStatus=packet.status end
     if packet.all then self.ranks=packet.all;self.studio=packet.studio end
-    if packet.key then self.ranks[packet.key]=packet.rows end
-    if packet.note then
+    if packet.previous then self.previousRanks=packet.previous end
+    if packet.key then
+        if not packet.boardSeason or packet.boardSeason==self.season then self.ranks[packet.key]=packet.rows
+        elseif packet.boardSeason==self.previousSeason then self.previousRanks[packet.key]=packet.rows end
+    end
+    if packet.note and (not packet.eventId or packet.eventId~=self.lastNews) then
+        self.lastNews=packet.eventId
         self.headline.Text=packet.note
         self.newsUntil=os.clock()+4.5
     end
@@ -399,8 +417,9 @@ function UI:draw()
     local w,h=self.w,self.h
     if self.podium and mode=="end" then
         local band=box(self.overlay,(w-530)/2,h-101,530,74,ink,18)
-        label(band,"우승   /   "..self.podium,8,5,514,35,23,orange)
-        label(band,"승리 세리머니   ·   잠시 후 결과가 표시됩니다",0,40,530,26,16,white)
+        label(band,"우승   /   "..self.podium,8,5,386,35,23,orange)
+        label(band,"CHAMPIONS   ·   승리 세리머니",8,40,386,26,16,white)
+        btn(band,"건너뛰기",398,16,122,42,paper,ink,function() if self.skipAward then self.skipAward() end end,16)
         return
     end
     if mode=="home" then
@@ -421,7 +440,7 @@ function UI:draw()
     local function close() self:open(nil) end
     local function home() self.send("home") end
     if mode=="rankings" then
-        local f=dialog(680,603)
+        local f=dialog(680,660)
         label(f,"명예의 전당   /   TOP 10",25,12,525,52,26,ink,true)
         btn(f,"닫기",567,15,92,42,ink,white,close)
         local cat=self.category
@@ -438,7 +457,7 @@ function UI:draw()
         if cat==3 then filter("duelFilter",{"1 vs 1","2 vs 2"},22,322,0)
         else filter("tier",{"쉬움","보통","어려움"},cat==2 and 320 or 22,cat==2 and 115 or 215,0) end
         local key=cat==3 and "B"..self.duelFilter or "P"..(cat==2 and self.party or 1)..self.tier
-        local rows=self.ranks[key] or {}
+        local rows=(self.archive and self.previousRanks or self.ranks)[key] or {}
         for i=1,10 do
             local e=rows[i]
             local row=box(f,22,177+(i-1)*38,636,35,i==1 and rgb(255,226,157) or white,8)
@@ -448,7 +467,16 @@ function UI:draw()
             local limit=Instance.new("UITextSizeConstraint");limit.MaxTextSize=18;limit.Parent=nm
             label(row,tally(e,key),488,0,146,35,17,teal)
         end
-        label(f,(self.studio and "Studio 임시 기록" or "전체 서버").."    /    "..Ranking.title(key)..(cat==3 and " 누적 승수" or " 최고 점수"),10,558,660,37,16,muted)
+        local season=self.archive and self.previousSeason or self.season
+        local status=(self.temporary or self.studio) and "임시 기록" or self.rankStatus=="stale" and "갱신 지연" or "전체 서버"
+        label(f,"SEASON "..season.."   /   "..status.."   ·   "..Ranking.title(key),12,558,656,32,15,muted)
+        btn(f,"현재 시즌",22,602,194,40,not self.archive and teal or dim,not self.archive and white or ink,function() self.archive=false;self:draw() end,16)
+        if self.previousSeason>0 then
+            btn(f,"이전 시즌",227,602,194,40,self.archive and teal or dim,self.archive and white or ink,function() self.archive=true;self:draw() end,16)
+        end
+        if self.studio and d.phase=="home" then
+            btn(f,"시즌 전환 테스트",432,602,226,40,orange,ink,function() self.send("seasonTest") end,15)
+        end
     elseif mode=="shops" then
         local f=dialog(570,552)
         label(f,"M O R N I N G    C L U B",32,23,490,24,15,red,true)
@@ -492,23 +520,41 @@ function UI:draw()
         elseif d.host then label(f,"시작 대기 · "..#d.names.."/2명",190,280,266,56,18,muted)
         else label(f,"2~4인 협동",190,280,266,56,18,teal) end
     elseif mode=="end" then
-        local s=d.state
-        local f=dialog(500,454)
-        local title=s.forced and "평판 소진 · 영업 종료" or "오늘의 영업 마감"
+        local state=d.state
+        local res=d.result
+        local s=res and res.teams[d.side or 1] or state
+        local f=dialog(576,564)
+        local title=state.forced and "평판 소진 · 영업 종료" or "오늘의 영업 마감"
+        local victory=false
+        local tie=false
         if d.duel then
-            if d.forfeit then title=d.forfeit==d.side and "기권패" or "상대 기권승"
-            else title=s.score==d.rival and "무승부" or s.score>d.rival and "배틀 승리" or "배틀 패배" end
+            local won=res and res.winner==d.side or not res and (d.forfeit and d.forfeit~=d.side or not d.forfeit and state.score>d.rival)
+            tie=res and res.winner==0 or not res and not d.forfeit and state.score==d.rival
+            victory=won==true
+            title=d.forfeit and (d.forfeit==d.side and "기권패" or "상대 기권승") or tie and "무승부" or won and "배틀 승리" or "배틀 패배"
         end
-        label(f,title,20,20,460,55,30)
-        local grade=box(f,186,89,128,113,orange,26)
-        label(grade,s.grade,0,0,128,113,78,ink)
-        label(f,s.score.." 점",14,211,472,60,40,red)
-        label(f,"성공  "..s.served.."개    오배송 "..s.wrong.."    만료 "..s.missed.."    최고 "..s.bestCombo.."연속",12,275,476,39,17,ink)
-        label(f,d.duel and "상대 팀   "..d.rival.." 점" or "내 최고 기록  "..d.best.." 점",20,316,460,34,16,muted)
-        btn(f,"거리로",25,372,193,56,dim,ink,home)
-        btn(f,d.duel and "다시 도전" or #d.names>1 and "함께 다시" or "다시 출근",229,372,246,56,teal,white,function()
+        local ribbon=box(f,18,16,540,48,(victory or not d.duel and not state.forced) and teal or tie and muted or red,12)
+        label(ribbon,title,5,0,530,48,27,white)
+        local grade=box(f,24,81,110,100,orange,22)
+        label(grade,s.grade,0,4,110,92,65,ink)
+        label(f,"최종 점수",150,78,402,28,17,muted,true)
+        local points=label(f,s.score.." 점",150,105,402,58,43,red,true);points.TextScaled=true
+        label(f,d.duel and "상대 팀 "..d.rival.." 점  ·  차이 "..math.abs(s.score-d.rival).." 점" or d.newBest and "개인 영업 신기록!" or "내 최고 기록 "..d.best.." 점",150,160,402,28,16,teal,true)
+        local stats={{"정상 납품",s.served.."개"},{"완료 주문",(s.completed or 0).."건"},{"오배송",s.wrong.."건"},{"만료",s.missed.."건"},
+            {"최고 콤보",s.bestCombo.."연속"},{"도달 단계","STAGE "..(s.stage or 1)},{"영업 시간",seconds(s.elapsed or ((state.closed or state.started)-state.started))},{"최고 점수",(s.peak or s.score).."점"}}
+        for i,pair in ipairs(stats) do
+            local row=box(f,24+((i-1)%2)*266,202+math.floor((i-1)/2)*54,258,48,white,9)
+            label(row,pair[1],8,1,126,46,16,muted,true)
+            local val=label(row,pair[2],130,1,120,46,19,ink);val.TextScaled=true
+        end
+        local status=d.recordStatus=="recorded" and (d.temporary and "임시 순위 반영 완료" or "순위 반영 완료")
+            or d.recordStatus=="failed" and "순위 반영 실패 · 결과는 유지됩니다"
+            or d.recordStatus=="pending" and "순위 반영 중…" or "순위 미반영"
+        label(f,(res and "SEASON "..res.season.."  ·  " or "")..status,20,430,536,42,17,d.recordStatus=="failed" and red or muted)
+        btn(f,"거리로",24,486,210,56,dim,ink,home)
+        btn(f,d.duel and "다시 도전" or (res and res.players or #d.names)>1 and "함께 다시" or "다시 출근",246,486,306,56,teal,white,function()
             if d.duel then self.send("battle",tostring(d.duel)..d.diff);return end
-            self.send(#d.names>1 and "team" or "solo",tostring(math.max(1,d.diff)))
+            self.send((res and res.players or #d.names)>1 and "team" or "solo",tostring(math.max(1,d.diff)))
         end)
     elseif mode=="book" then
         local f=dialog(994,572)
@@ -532,7 +578,7 @@ function UI:draw()
     elseif mode=="settings" then
         local opt=self.settings
         local f=dialog(570,536)
-        label(f,"v0.7.4",340,20,88,47,17,muted)
+        label(f,"v0.7.6",340,20,88,47,17,muted)
         label(f,self.touch and "환경 설정" or "환경 설정 [K]",28,17,360,53,29,ink,true)
         btn(f,"닫기",442,22,100,43,ink,white,close)
         local function volume(key,title,y)
@@ -662,12 +708,17 @@ function UI:step(now,hover,pointer,view)
         self.statusText.Text=(mode=="Fridge" and "냉장고" or "손질대").."    /    "..(practice and "연습 중" or
             deadline and "현재 페이지  ·  "..#s.orders.."건  ·  "..seconds(deadline-now) or "주문 대기")
     end
+    local _,rushStage,progress,nextStage=G.Operations.phase(s,now)
+    self.stageStrip.Visible=not practice
+    self.stageFill.Size=at(220*progress,24)
+    self.stageFill.BackgroundColor3=rushStage>=3 and red or teal
+    self.stageText.Text="STAGE "..rushStage.."  ·  "..(rushStage==4 and "최대 혼잡" or "다음 "..seconds(nextStage))
     self.clock.Text=practice and "연습" or s.ends and seconds(s.ends-now) or "평판 "..s.reputation
     self.clock.TextSize=practice and 27 or s.ends and 25 or 20
     if s.ends and s.ends-now<=30 then
         self.combo.Text="FINAL RUSH"
         self.combo.TextColor3=orange
-    else self.combo.TextColor3=mint end
+    else self.combo.TextColor3=mint;self.combo.Text=practice and "시간 무제한" or s.served.."개  ·  "..s.combo.."연속" end
     self.clock.TextColor3=((s.ends and (s.ends-now)<=30) or s.reputation<=25) and rgb(255,132,98) or orange
     self.msg.Visible=os.clock()<self.messageUntil and not (mode=="Fridge" and self.msgText.Text=="")
     self.held.TextSize=carrying and 14 or item and item.recipe and 13 or 16

@@ -502,11 +502,14 @@ act("click","Guest_1")
 assert(packet.state.finished and packet.state.served==1 and findVisible("매장 목록"))
 print("PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve")
 assert(cam.CameraType==Enum.CameraType.Custom)
-remote.OnClientEvent:fire({rank=true,studio=true,all={P11={{name="Barista",score=330}},P43={{name="Crew",score=710}},B2={{name="Duel",score=42,streak=3}}}})
+remote.OnClientEvent:fire({rank=true,studio=true,temporary=true,season=2,previousSeason=1,previous={P11={{name="Archive Chef",score=301}}},all={P11={{name="Barista",score=330}},P43={{name="Crew",score=710}},B2={{name="Duel",score=42,streak=3}}}})
 frameStep(3)
 assert(street.BoardSolo.Paper.Season and street.BoardTeam.Paper.Season and street.BoardBattle.Paper.Season)
 button("순위표")
 assert(findVisible("Barista") and findVisible("330점"))
+button("이전 시즌");assert(findVisible("Archive Chef") and not findVisible("Barista"))
+button("현재 시즌");assert(findVisible("Barista"))
+button("시즌 전환 테스트");expect("seasonTest")
 button("협동");button("4인");button("어려움")
 assert(findVisible("Crew") and findVisible("710점"))
 button("배틀");button("2 vs 2")
@@ -600,8 +603,15 @@ print("PASS client: warnings on both faces, burnt model, smoke, cleanup; eight c
 button("영업 종료");button("점수 정산");expect("finish")
 assert(G.finish(packet.state,now))
 packet.phase="end"
+packet.result=G.Operations.result({game=packet.state,teams={packet.state},roster={{id="101",name="Chef",side=1}},diff=1},"ui-result",1)
+packet.recordStatus="pending";packet.temporary=true
 receive(packet)
-assert(findVisible("오늘의 영업 마감") and findVisible("D"))
+assert(findVisible("오늘의 영업 마감") and findVisible("D") and findVisible("STAGE 1"))
+assert(findVisible("SEASON 1  ·  순위 반영 중…"))
+packet.recordStatus="recorded";receive(packet)
+assert(findVisible("SEASON 1  ·  임시 순위 반영 완료"))
+packet.recordStatus="failed";receive(packet)
+assert(findVisible("SEASON 1  ·  순위 반영 실패 · 결과는 유지됩니다"))
 button("다시 출근")
 expect("solo","1")
 print("PASS client: home, solo button, score, result and replay")
@@ -622,6 +632,9 @@ assert(findVisible("배틀 패배"))
 packet.room=48;packet.winners={{name="Chef",id="101"}}
 receive(packet)
 assert(findVisible("우승   /   Chef") and workspace:FindFirstChild("AwardShow"))
+button("건너뛰기");assert(not workspace:FindFirstChild("AwardShow"))
+receive(packet);assert(not workspace:FindFirstChild("AwardShow"))
+packet.room=49;receive(packet);assert(workspace:FindFirstChild("AwardShow"))
 now+=5.2;frameStep(3)
 assert(not workspace:FindFirstChild("AwardShow") and findVisible("배틀 패배"))
 print("PASS client: opposite street menu, team score, second station, pages and battle result")
@@ -729,8 +742,17 @@ if not touch then
     expect("exit","",count)
 end
 print("PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep")
+packet=shift(1,701)
+packet.state.started=now-481
+receive(packet);frameStep(4)
+local stageFound=false
+for _,v in ipairs(gui:GetDescendants()) do
+    if v.Text and v.Text:find("STAGE 2  ·",1,true) and findVisible(v.Text) then stageFound=true end
+end
+assert(stageFound)
+print("PASS client: seasonal archive and switch request, result states, award skip and stage display")
 end
 scenario(false)
 scenario(true)
 scenario(true,true)
-print("11 client test groups per input mode passed; API doubles only")
+print("12 client test groups per input mode passed; API doubles only")

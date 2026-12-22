@@ -48,7 +48,7 @@ local RunService={Heartbeat=signal(),IsStudio=function() return true end}
 local remote={OnServerEvent=signal()}
 local packets=0
 function remote:FireClient(p,packet,note,fx)
-    if packet.rank then if packet.key then p.board=copy(packet) end;return end
+    if packet.rank then if packet.key then p.board=copy(packet) end;if packet.all then p.rank=copy(packet) end;return end
     p.last=copy(packet)
     p.note,p.fx=note,fx
     p.count+=1
@@ -484,4 +484,20 @@ do
     assert(clones==0)
     print("PASS team venue: remote refusal, stale parcel, collect at teammate grill, deliver at fixed desk")
 end
-print("11 service test groups passed; "..packets.." API-double packets")
+do
+    local p=connect(9001)
+    event(p,"home");event(p,"solo","1")
+    now=p.last.introUntil+.2;RunService.Heartbeat:fire()
+    cook(p,p);collect(p);serve(p);event(p,"finish")
+    local r=assert(p.last.result)
+    assert(r.eligible and r.teams[1].completed==1 and p.last.recordStatus=="recorded" and p.last.newBest)
+    assert(not p.last.state.metrics and r.teams[1].served==1 and r.teams[1].stage==1)
+    event(p,"finish");assert(p.last.result.id==r.id and p.last.result.teams[1].score==r.teams[1].score)
+    event(p,"home");now+=4;event(p,"seasonTest")
+    event(p,"sync")
+    assert(p.rank.season==r.season+1 and p.rank.previousSeason==r.season)
+    assert(#p.rank.previous.P11>0 and #(p.rank.all.P11 or {})==0)
+    Players.PlayerRemoving:fire(p);assert(clones==0)
+end
+print("PASS service: frozen settlement, duplicate finish, rank record, lobby-only seasonal rollover")
+print("12 service test groups passed; "..packets.." API-double packets")
