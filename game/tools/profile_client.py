@@ -5,7 +5,9 @@ import tempfile
 base=Path(__file__).resolve().parents[1]
 target=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else base
 vm=sys.argv[2] if len(sys.argv)>2 else 'luau'
-data=(base/'tests/client.txt').read_text()
+data=(target/'tests/client.txt').read_text()
+# Exclude synthetic room/grill stress checks from first-frame counters.
+data=data.replace('local function loadDisplay(require)','pivots,rays,updates,created,clones,views,destroys=0,0,0,0,0,0,0\nlocal function loadDisplay(require)')
 data=data[:data.index('frameStep(2)\nprint(portrait')]+'''
 local packet=shift(1,84)
 local s=packet.state
@@ -70,7 +72,8 @@ report("board24s")
 end
 scenario(false)
 '''
-for module,src in [('GRIDDLES','Griddles'),('DISPLAY','Display'),('INTERFACE','Interface'),('MAIN','Main.client')]:
+for module,src in [('SCENERY','Scenery'),('GRIDDLES','Griddles'),('DISPLAY','Display'),('INTERFACE','Interface'),('MAIN','Main.client')]:
+ if '-- INSERT '+module+' HERE' not in data:continue
  data=data.replace('-- INSERT '+module+' HERE',(target/('src/'+src+'.lua')).read_text())
 data=data.replace('local now=1200','local pivots,rays,updates,created,clones,views,destroys=0,0,0,0,0,0,0\nlocal now=1200')
 for code,add in [('function N:PivotTo(cf)','pivots+=1'),('function N:ViewportPointToRay(x,y,depth)','rays+=1'),('function V:update(s,now,uid)','updates+=1'),('function N:Destroy()','destroys+=1'),('function N:Clone()','clones+=1'),('function Instance.new(kind,parent)','created+=1;if kind=="ViewportFrame" then views+=1 end')]:

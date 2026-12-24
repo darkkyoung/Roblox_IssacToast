@@ -12,7 +12,8 @@ local venues=game:GetService("ServerStorage"):WaitForChild("Venues")
 local rooms, links, limits, ready = {}, {}, {}, {}
 local E=G.Economy
 local P=require(RS:WaitForChild("Profiles"))
-local Griddles=require(RS:WaitForChild("Griddles"))
+local Scenery=require(RS:WaitForChild("Scenery"))
+Scenery.publish(shop,venues,RS)
 -- Only an explicit matching universe ID on this server script enables the private QA stores.
 local qaId=script and script:GetAttribute("QAUniverseId")
 local useQA=type(qaId)=="number" and qaId>0 and qaId==game.GameId
@@ -266,19 +267,7 @@ local function settle(room)
         end
     end)
 end
-local function mount(room)
-    for side,s in ipairs(room.teams) do
-        if room.surface[side]~=s.level then
-            local model=room.venue[side]
-            for i=1,s.players do
-                Griddles.mount(model,L,s.players,i,room.offset+(side-1)*160,s.level)
-            end
-            room.surface[side]=s.level
-        end
-    end
-end
 local function announce(room,actor,note,fx)
-    if room.game then mount(room) end
     room.settling=true;settle(room);room.settling=false
     for _,p in ipairs(room.people) do
         local s=team(room,p)
@@ -353,7 +342,7 @@ local function leave(p)
         announce(r)
     end
 end
--- Static solo at origin. Each other team receives just one prebuilt venue.
+-- Static solo at origin. Each other team receives just a compact collision shell.
 local function buildRoom(r,x,n)
     if x==0 then return shop end
     local model=n==1 and shop or venues:FindFirstChild("Team"..n)
@@ -382,7 +371,7 @@ local function start(r)
             if not r.duel or (i-1)%2+1==side then table.insert(profiles,equipmentFor(p)) end
         end
         r.teams[side]=G.new(r.diff,startAt,n,r.duel~=nil,r.id*101,profiles)
-        r.venue[side]=buildRoom(r,r.offset+(side-1)*160,n)
+        buildRoom(r,r.offset+(side-1)*160,n)
     end
     r.roster={}
     r.game=r.teams[1]
@@ -406,7 +395,7 @@ local function join(p,diff,solo,duel)
         while rooms[slot] do slot+=1 end
         serial+=1
         r={slot=slot,id=serial,offset=(slot-1)*L.stride,diff=diff,people={},teams={},side={},page={},
-            models={},venue={},surface={},departed={},duel=duel,limit=duel and duel*2 or (solo and 1 or 4),
+            models={},departed={},duel=duel,limit=duel and duel*2 or (solo and 1 or 4),
             minimum=duel and duel*2 or (solo and 1 or 2)}
         rooms[slot]=r
     end
@@ -673,4 +662,4 @@ if useQA then
         until clock()>=untilAt
     end)
 end
-print("[Toast Rush] Counter open",useQA and "PRIVATE QA" or "TEMPORARY", "v0.8.0")
+print("[Toast Rush] Counter open",useQA and "PRIVATE QA" or "TEMPORARY", "v0.8.0-p2")

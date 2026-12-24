@@ -1,0 +1,3 @@
+1b0c070f0637a466b3cc835e62c38f6ffdf791ef7d94b6c7bfddf8509c834858  ToastRush-v0.8.0-p2.rbxl
+a7ecb503665810e1afb736f7d74914dd70e040b1769bbf7f2b2d047f42ee24bf  ToastRush-v0.8.0-p2.rbxlx
+798add2adbe0807c36cb7c965368e476aeb5281e2d6d5a94c3c3cdb48d28f587  ToastRush-v0.8.0-p2-Play.zip

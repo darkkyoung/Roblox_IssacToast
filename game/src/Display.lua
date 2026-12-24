@@ -24,15 +24,67 @@ local function blank()
     m.WorldPivot=CFrame.identity
     return m
 end
+-- Keep the full top piece. Buried slices retain the same outline and thickness.
+local garnish={
+    Bread={Heel=true,AirPocket=true},
+    Egg={Sweetcorn=true,Glint=true,Scallions=true,Scallion=true,White=true},
+    Ham={Underside=true,Marbling=true,Crosshatch=true},
+    Cheese={Bubble=true,Glint=true},
+    Cabbage={Shreds=true}, Pickle={Seed=true}, Bacon={Streak=true},
+}
 local templates={}
+local function template(name)
+    local source=templates[name]
+    if not source then
+        local kind=name:match("^Stock_(%a+)$")
+        if kind then
+            source=bank:WaitForChild(kind):Clone()
+            source.Name=name
+            for _,p in ipairs(source:GetChildren()) do
+                if garnish[kind][p.Name:match("^%a+")] then p:Destroy() end
+            end
+        else
+            source=bank:WaitForChild(name)
+        end
+        templates[name]=source
+    end
+    return source
+end
+-- Only immutable ingredient leaves are recyclable. Smoke, egg molds, wrappers
+-- and customer attachments belong to the disposable parent, never the pool.
+local pool={}
+local idle=0
 local function asset(name,parent,pos)
-    local template=templates[name]
-    if not template then template=bank:WaitForChild(name);templates[name]=template end
-    local a=template:Clone()
-    a.WorldPivot=CFrame.identity
+    local list=pool[name]
+    local a
+    if list and #list>0 then
+        a=table.remove(list)
+        idle-=1
+    else
+        a=template(name):Clone()
+        a.WorldPivot=CFrame.identity
+    end
     a:PivotTo(pos or CFrame.identity)
     a.Parent=parent
     return a
+end
+local function release(m)
+    if idle<24 then
+        for _,a in ipairs(m:GetChildren()) do
+            if idle>=24 then break end
+            local kind=a.Name:match("^(%a+)%d*$")
+            if kind and (garnish[kind] or kind=="Sauce" or kind=="SauceBottle") and a:IsA("Model") then
+                local list=pool[a.Name]
+                if not list then list={};pool[a.Name]=list end
+                if #list<4 then
+                    a.Parent=nil
+                    table.insert(list,a)
+                    idle+=1
+                end
+            end
+        end
+    end
+    m:Destroy()
 end
 local function slab(parent,size,color,at)
     local b=Instance.new("Part")
@@ -103,7 +155,7 @@ end
 function V:item(key,tag,create)
     local old=self.objects[key]
     if old and old.tag==tag then return old end
-    if old then old.model:Destroy();self.objects[key]=nil end
+    if old then release(old.model);self.objects[key]=nil end
     if not tag then return nil end
     local m=blank();m.Name=key
     local h=create(m) or 0
@@ -180,15 +232,20 @@ function V:update(s,now,uid)
         local slot="Bin_"..k
         local old=self.objects[slot]
         if old and old.tag==count then continue end
+        -- Index 1 is the detailed top. Extra pieces stay at their depth from
+        -- the bottom, so a refill only moves the cap and adds the new layers.
+        local function slice(i)
+            return cf(0,-.067+(i-1)*heights[k],0)*ang(0,i%2==0 and .065 or -.05,0)
+        end
         if old and count>0 and old.pieces then
-            -- Keep the lower layers when the count changes by one.
             for i=old.tag,count+1,-1 do
                 old.pieces[i]:Destroy();old.pieces[i]=nil
             end
+            local base=self:at(slot)
             for i=old.tag+1,count do
-                local at=self:at(slot)*cf(0,-.067+(i-1)*heights[k],0)*ang(0,i%2==0 and .065 or -.05,0)
-                old.pieces[i]=asset(k,old.model,at)
+                old.pieces[i]=asset("Stock_"..k,old.model,base*slice(i-1))
             end
+            old.pieces[1]:PivotTo(base*slice(count))
             old.height=-.067+count*heights[k]
             old.tag=count
             continue
@@ -196,13 +253,9 @@ function V:update(s,now,uid)
         local pieces
         local entry=self:item(slot,count>0 and count or nil,function(m)
             if k=="Sauce" then asset("SauceBottle",m,cf(0,-.067,0));return 1.1 end
-            pieces={}
-            local y=-.067
-            for i=1,count do
-                pieces[i]=asset(k,m,cf(0,y,0)*ang(0,i%2==0 and .065 or -.05,0))
-                y+=heights[k]
-            end
-            return y
+            pieces={asset(k,m,slice(count))}
+            for i=2,count do pieces[i]=asset("Stock_"..k,m,slice(i-1)) end
+            return -.067+count*heights[k]
         end)
         if entry then entry.pieces=pieces end
     end
@@ -268,7 +321,7 @@ function V:update(s,now,uid)
     end
     self.prev=s.served
     for k,e in pairs(self.carry) do
-        if not s.hands[k] or s.hands[k].id~=e.id then e.m:Destroy();self.carry[k]=nil end
+        if not s.hands[k] or s.hands[k].id~=e.id then release(e.m);self.carry[k]=nil end
     end
     for k,item in pairs(s.hands) do
         if not self.carry[k] then

@@ -1,6 +1,6 @@
 # Toast Rush! 개발 로드맵 — v0.7.2 이후
 
-2026-12-24 | 최신 테스트 버전 [v0.8.0-p1](game/PERFORMANCE-v0.8.0-p1.md). Phase 5의 성능·UI 패치다. Phase 4·5 자동 검증 및 빌드 완료. Studio 실기 및 별도 비공개 저장 검수 대기.
+2026-12-24 | 최신 테스트 버전 [v0.8.0-p2](game/MODELS-v0.8.0-p2.md). Phase 5의 3D 모델 구조 최적화 패치다. Phase 4·5 자동 검증 및 빌드 완료. Studio 실기 및 별도 비공개 저장 검수 대기.
 
 ### 현재 진행 상태
 
@@ -11,6 +11,7 @@
 | v0.7.5 | Phase 3 | 구현·빌드 완료, 소유자 실제 멀티 핵심 **6/6 PASS**. [보존 검수표](game/STUDIO_QA-v0.7.5.md) |
 | v0.7.6 | **Phase 4** | [구현 보고](game/PHASE_4_REPORT.md)·[수락 기준](work/PHASE_4_V076.md), 자동 및 빌드 통과; [실기 검수 대기](game/STUDIO_QA-v0.7.6.md), 시즌 임시 저장 모드 |
 | v0.8.0 | **Phase 5** | [코인·프로필·장비 상점 구현](game/PHASE_5_REPORT.md) · [통합 실기 검수](game/STUDIO_QA.md). 기본 임시 모드, 비공개 QA 어댑터 포함 |
+| v0.8.0-p2 | Phase 5 후속 | [공용 모델 및 장면 전환](game/MODELS-v0.8.0-p2.md). 실제 FPS 확인 대기 |
 
 아래 P0~P8 번호는 12월 22일 설계 당시의 번호이며 실제 개발 진행 Phase 1~4와 한 단계 차이 난다. 버전 번호를 기준으로 구분한다.
 

@@ -96,7 +96,7 @@ local function sound(s)
 end
 local function signs(model)
     local function sign(key,msg)
-        local g=model:FindFirstChild(key)
+        local g=model:FindFirstChild(key,true)
         local p=g and g:FindFirstChild(key.."Plate")
         if not p or p:FindFirstChild("Lettering") then return end
         local sg=Instance.new("SurfaceGui")
@@ -110,6 +110,9 @@ local function signs(model)
     sign("FrontSign","TOAST RUSH")
     sign("KitchenSign","MORNING CLUB")
 end
+local Scenery=require(RS:WaitForChild("Scenery"))
+local scene=Scenery.new(Scenery.ready(RS),Layout,require(RS:WaitForChild("Griddles")),
+    workspace:WaitForChild("MorningStreet"),workspace,signs)
 local savedZoom,zoomRelease=nil,0
 local function restoreZoom()
     if not savedZoom then return end
@@ -291,9 +294,12 @@ local function scriptCamera(cam)
         cam.CFrame=CFrame.lookAt(eye,target)*CFrame.Angles(pitch,yaw,0)
         cam.Focus=cf(target)
     else
-        local target=v3(-2,7.2,21)
+        local base=data.state and (data.state.base or data.offset) or 0
+        local center=base+(data.state and Layout.plans[data.state.players].step/2 or 0)
+        local front=data.phase=="queue" and Layout.front or 21
+        local target=v3(center-2,7.2,front)
         cam.FieldOfView=53
-        cam.CFrame=CFrame.lookAt(v3(6+math.sin(os.clock()*.23)*1.5,7.45,40),target)
+        cam.CFrame=CFrame.lookAt(v3(center+6+math.sin(os.clock()*.23)*1.5,7.45,front+19),target)
         cam.Focus=cf(target)
     end
     if blend then
@@ -539,13 +545,9 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
         neighbors={}
         pendingStreet=street()
         if pendingStreet then first=false end
-        if playing() then
-            for i=0,3 do
-                local model=workspace:FindFirstChild("Shop"..data.room.."_"..i)
-                if model then signs(model) end
-            end
-        end
     end
+    scene(data)
+    if street() and change then ui.lastBoard=nil end
     if change or wasCook~=cooking() or oldMode~=mode() then
         blend=nil
         if not change and cooking() and (mode() or oldMode) then
@@ -708,7 +710,6 @@ task.spawn(function()
         StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false)
         StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack,false)
     end)
-    signs(workspace:WaitForChild("Shop"))
 end)
 send("sync")
 task.spawn(function()

@@ -54,9 +54,10 @@ function remote:FireClient(p,packet,note,fx)
     p.count+=1
     packets+=1
 end
-local surfaces={}
-local RS={Profiles=require("../src/Profiles"),Griddles={mount=function(model,_,n,i,base,tier)
-    assert(model and i<=n);surfaces[base.."/"..i]=tier
+local published=false
+local RS={Profiles=require("../src/Profiles"),Scenery={publish=function(origin,templates)
+    assert(not published and origin==shop and templates:FindFirstChild("Team4"))
+    published=true
 end},Ranking=require("../src/Ranking"),Game=G, Records=require("../src/Records"), Layout=Layout, CounterEvent=remote}
 function RS:WaitForChild(k) return assert(self[k]) end
 local Physics={RegisterCollisionGroup=function() end,CollisionGroupSetCollidable=function() end}
@@ -520,7 +521,7 @@ do
     now=p.last.introUntil+.12;RunService.Heartbeat:fire()
     for _,u in ipairs({p,q,z}) do
         local s=u.last.state
-        assert(s.level==3 and s.binCap==16 and s.bundle==16 and surfaces[s.base.."/"..s.seats[tostring(u.UserId)]]==3)
+        assert(s.level==3 and s.binCap==16 and s.bundle==16 and published and s.base~=nil)
     end
     hit(p,"Bin_Ham");hit(p,"Hot_12")
     hit(q,"Bin_Bread");hit(q,"Hot_11")
