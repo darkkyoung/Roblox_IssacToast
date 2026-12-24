@@ -26,7 +26,7 @@ function C.hint(G,s,uid,now)
     if G.Supply.hand(item) then
         if item.kind=="RawBundle" then return "Prep","민트색 도마에서 "..G.names[item.ingredient].." 손질하기" end
         if not s.cooks[uid] then return nil,"불판 앞으로 가서 조리 시작  →  재료통 클릭" end
-        if s.bins[item.ingredient]>=G.binCap then return nil,"통이 가득 찼어요  ·  보관을 누르면 남은 양을 돌려놔요" end
+        if s.bins[item.ingredient]>=(s.binCap or G.binCap) then return nil,"통이 가득 찼어요  ·  보관을 누르면 남은 양을 돌려놔요" end
         return "Bin_"..item.ingredient,"같은 재료통을 클릭해 보충하세요"
     end
     if not s.cooks[uid] then
@@ -49,7 +49,7 @@ function C.hint(G,s,uid,now)
         end
     end
     local free
-    for i=1,8 do local k="Hot_"..i
+    for i=1,12 do local k="Hot_"..i
         if G.active(s,k) and not s.places[k] and not s.locks[k] then free=k;break end
     end
     if item then
@@ -85,7 +85,7 @@ function C.hint(G,s,uid,now)
         end
     end
     local pending,flip,ready,burnt
-    for i=1,8 do
+    for i=1,12 do
         local key="Hot_"..i
         local obj=s.places[key]
         if obj then

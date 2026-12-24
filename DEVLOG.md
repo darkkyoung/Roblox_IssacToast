@@ -1,10 +1,14 @@
 # 개발 이력
 
+## 2026-12-24 — v0.8.0 Phase 5
+
+[프로필·활동 보상과 장비 상점](game/PHASE_5_REPORT.md) 구현 및 [통합 실기 검수표](game/STUDIO_QA.md) 추가. 장비 차이를 허용하며 배틀 주문은 동일하다. 코인 가격과 단계 보너스는 플레이 검수용 제안값. v0.7.6 보존, 실서비스 저장·병합·공개 게시 없음.
+
 ## 2026-12-23 — v0.7.6 Phase 4
-- 기존 v0.7.5에서 별도 feature/toast-v076. 단계별 지수형 영업, 계측, 불변 정산, 승패/시상 스킵, 14분류 시즌/임시 순위 및 이전 기록 보기. [구현/한계](game/PHASE_4_REPORT.md), [실기 검수](game/STUDIO_QA.md). 자동 검사 통과, 신규 실제 Studio 미실행. 이전 버전과 main 및 운영 저장소 보존.
+- 기존 v0.7.5에서 별도 feature/toast-v076. 단계별 지수형 영업, 계측, 불변 정산, 승패/시상 스킵, 14분류 시즌/임시 순위 및 이전 기록 보기. [구현/한계](game/PHASE_4_REPORT.md), [실기 검수](game/STUDIO_QA-v0.7.6.md). 자동 검사 통과, 신규 실제 Studio 미실행. 이전 버전과 main 및 운영 저장소 보존.
 
 ## 2026-12-23 — v0.7.5 실기 멀티 핵심 검수와 v0.7.6 계획
-- [기준 구현](https://github.com/darkkyoung/Roblox_IssacToast/commit/441f04ba0ad55fc9d06be4de930d9d1f1455af06): 소유자 실제 Studio 멀티 핵심 6/6 PASS. [검수 근거 및 미확인 사항](game/STUDIO_QA.md), [버전별 상세 기록](game/DEVLOG.md).
+- [기준 구현](https://github.com/darkkyoung/Roblox_IssacToast/commit/441f04ba0ad55fc9d06be4de930d9d1f1455af06): 소유자 실제 Studio 멀티 핵심 6/6 PASS. [검수 근거 및 미확인 사항](game/STUDIO_QA-v0.7.6.md), [버전별 상세 기록](game/DEVLOG.md).
 - 기존 문서 전용 로드맵/운영·성장·홀 설계(v0.7.2 이후)를 최신 게임 작업 브랜치에 반영. [Phase 4 / v0.7.6](work/PHASE_4_V076.md) 구현 전 계획 추가. 코드/실행 파일/main/공개·Robux 변경 없음.
 
 ## 2026-12-07 — 문서 기준선 v0.1

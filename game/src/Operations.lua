@@ -1,6 +1,6 @@
 -- Pure, shared operating rules. No Roblox service is needed to simulate a shift.
 local O={}
-O.rules="076a"
+O.rules="080a"
 O.doubling={480,300,180}
 O.battleDoubling=60
 O.maxPressure=8

@@ -60,6 +60,10 @@ end
 local function food(m,item,now)
     if G.Supply.hand(item) then
         asset((item.kind=="RawBundle" and "Raw" or "Tub")..item.ingredient,m)
+        if item.units>8 then
+            slab(m,vec(1.45,.065,1.16),{53,117,115},cf(0,-.03,0))
+            for i=1,(item.units>12 and 2 or 1) do slab(m,vec(.09,.04,.85),{244,175,68},cf(-.72,.04*i,0)) end
+        end
         return .82
     end
     if item.kind=="Parcel" then asset("Parcel",m);return .82 end
@@ -160,7 +164,7 @@ function V:update(s,now,uid)
     end
     for _,k in ipairs(G.ingredients) do
         local n=s.bins[k]
-        local count=math.min(k=="Sauce" and 1 or 3,math.ceil(n/4))
+        local count=math.min(k=="Sauce" and 1 or 5,math.ceil(n/4))
         self:item("Bin_"..k,count>0 and tostring(count) or nil,function(m)
             if k=="Sauce" then asset("SauceBottle",m,cf(0,-.067,0));return 1.1 end
             local y=-.067
@@ -175,11 +179,7 @@ function V:update(s,now,uid)
         if t.y>0 and not key:match("^Bin") then
             local item=s.places[key]
             if not G.active(s,key) then
-                self:item(key,"closed",function(m)
-                    slab(m,vec(1.53,.06,1.57),{65,67,69},cf(0,.02,0))
-                    for j=-1,1 do slab(m,vec(.063,.012,.52),{134,134,124},cf(j*.27,.054,0)*ang(0,-.48,0)) end
-                    return .05
-                end)
+                self:item(key,nil)
             elseif key=="Prep" and item then
                 local step="Raw"
                 if item.kind=="PreparedBundle" then step="Tub"

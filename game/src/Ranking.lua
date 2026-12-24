@@ -1,4 +1,4 @@
--- Season boards. The shipped build uses memory only; the injected store path is for QA.
+-- Isolated season boards. The private QA adapter and memory mode have separate stores.
 local O=if script then require(script.Parent:WaitForChild("Operations")) else require("./Operations")
 local R={keys={},period=28*86400,epoch=1797811200,retention=86400,maxEvents=1024}
 for n=1,4 do for d=1,3 do table.insert(R.keys,"P"..n..d) end end
@@ -62,7 +62,7 @@ end
 function R.open(game,run,task,emit,options)
     options=options or {}
     local clock=options.clock or os.time
-    local studio=run:IsStudio()
+    local studio=run:IsStudio() and not options.store
     local db,bus=options.store,options.bus -- no production DataStore or MessagingService access by default
     local memory,cache,versions,dirty,seen,seenOrder,busy,published={},{},{},{},{},{},{},{}
     local offset=0
@@ -141,7 +141,7 @@ function R.open(game,run,task,emit,options)
         local m=meta();m.eventId=id;emit(nil,nil,msg,m)
     end
     if bus then
-        pcall(function() bus:SubscribeAsync("TR076_Season",function(m)
+        pcall(function() bus:SubscribeAsync("TR080_QA_Season",function(m)
             local p=m.Data
             if type(p)~="table" or p.job==game.JobId or type(p.season)~="number" or not table.find(R.keys,p.key) then return end
             if p.season~=api.season and p.season~=api.previousSeason then return end
@@ -204,7 +204,7 @@ function R.open(game,run,task,emit,options)
         accept(season,key,v)
         if v.eventId==eventId then
             note(eventId,v.note,season,key,v.version,result.closed)
-            if bus and not published[eventId] then published[eventId]=true;table.insert(pubOrder,eventId);if #pubOrder>512 then published[table.remove(pubOrder,1)]=nil end;pcall(function() bus:PublishAsync("TR076_Season",{job=game.JobId,season=season,key=key,eventId=eventId,note=v.note,version=v.version,at=result.closed}) end) end
+            if bus and not published[eventId] then published[eventId]=true;table.insert(pubOrder,eventId);if #pubOrder>512 then published[table.remove(pubOrder,1)]=nil end;pcall(function() bus:PublishAsync("TR080_QA_Season",{job=game.JobId,season=season,key=key,eventId=eventId,note=v.note,version=v.version,at=result.closed}) end) end
         end
         return true
     end

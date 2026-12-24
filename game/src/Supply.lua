@@ -59,10 +59,11 @@ local function withdraw(s,uid,k,t,touch)
     if not P.process[k] or s.mode[uid]~="Fridge" or s.hands[uid] then return false,"냉장고에서 한 묶음씩 꺼내세요" end
     local p=s.supply
     if p.shelves[k] then return false,"선반을 채우는 중이에요" end
-    local stored=math.min(s.reserve[k] or 0,P.units)
+    local units=s.bundle or P.units
+    local stored=math.min(s.reserve[k] or 0,units)
     if stored>0 then s.reserve[k]-=stored end
     local ready=stored>0 or P.process[k][1]==0
-    local item={kind=ready and "PreparedBundle" or "RawBundle",ingredient=k,units=stored>0 and stored or P.units}
+    local item={kind=ready and "PreparedBundle" or "RawBundle",ingredient=k,units=stored>0 and stored or units}
     putHand(s,uid,item,touch)
     p.shelves[k]=t+P.cooldown
     p.versions[k]=item.id
