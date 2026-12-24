@@ -1,0 +1,193 @@
+PASS Luau 0.743 VM bytecode compile/load 14
+tests/economy.luau first test line 1605
+PASS economy: schema migration, unknown version, price, balance, duplicate and stale purchase
+PASS economy: two adapters, retry after unknown commit, read/write failure, reconnect, old receipt expiry
+PASS economy: forced close, support cook, idle and leaver exclusion, 432 exact pool splits
+PASS economy: per-stage first real delivery only and no passive/tutorial payouts
+PASS equipment: cook plate	1	6	5.02	3.5
+PASS equipment: cook plate	2	8	6.659999999999999	3.5
+PASS equipment: cook plate	3	12	6.659999999999999	5.19
+PASS equipment: mixed team maxima, carry, partial refill, active food preserved through expansion and exit
+tests/game.luau first test line 1605
+PASS	8 recipes, real two-sided parallel cooking, both board lanes, correct guest, combo and expansion
+PASS	tutorial remains unlimited, closes only on actual delivery
+PASS	invalid keys and wrong mode cannot manipulate a shared counter
+PASS	same-slot collision, stale flip and move requests, paused heat on a free move
+PASS	leaving restores a reserved hot cell with the same food and frozen heat
+PASS	two separate boards, preserve cooked bread, top the other stack and deliver
+PASS	free composition, raw, burnt, duplicate and two stacks; penalize once at delivery
+PASS	exact ingredient set still fails if a layer is raw, flipped only, or burnt
+PASS	layer cap is atomic, parcel cannot be embedded, tutorial retries for free
+PASS	stock reservation, switching and partial refill respecting reserved units
+PASS	empty basket stays empty until cheese is prepared and transferred
+PASS	two parcel capacity, wrong customer, departure, handoff, duplicate and stale guest
+PASS	four chefs can split the same ticket without an extra item or duplicate payment
+PASS	partial stacks can be moved, cancelled or handed to a second chef
+PASS	expiry at equality, team capacity, late tick catch-up, session and difficulty isolation
+PASS	delivery at the exact deadline does not count; carrying food at close restores it
+PASS	new cook can follow actual Coach hints through one complete tutorial
+PASS	4000 mixed four-player inputs retain unique identities, bin bounds and restorable locks
+PASS	burn boundary on each face and menu ingredient, irreversible under transfer
+PASS	relocation pauses heat but leaving the grill in the middle of a shift does not
+PASS	equal battle streams even when the blue team serves faster, all tiers and team sizes
+PASS	multi-portion delivery: consume one portion once, timeout remaining ticket once, never overfill
+PASS	real per-face grace and penalty at every difficulty; later ticket may expire first
+PASS	four independent stations, reserved stock, second lane cooking, shared settlement
+PASS	exponential cap, reputation closure, battle and tutorial isolation
+PASS	wrong delivery closing from lane 2 restores reservations to their physical lane
+26 rule test groups passed
+tests/operations.luau first test line 1605
+SIMULATION demand envelope: one synthetic parcel/sec, no cooking or supply; not human throughput
+PASS demand d=1 n=1 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=2
+SIM 12s/chef proxy d=1 n=1 stage=4 elapsed=1561 food/min=5.04 misses=0 full%=83.1 p90bin=40
+PASS demand d=1 n=2 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=3
+SIM 12s/chef proxy d=1 n=2 stage=4 elapsed=1561 food/min=10.03 misses=0 full%=63.3 p90bin=25
+PASS demand d=1 n=3 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=4
+SIM 12s/chef proxy d=1 n=3 stage=4 elapsed=1561 food/min=15.03 misses=0 full%=69.6 p90bin=25
+PASS demand d=1 n=4 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=5
+SIM 12s/chef proxy d=1 n=4 stage=4 elapsed=1561 food/min=20.03 misses=0 full%=60.7 p90bin=25
+PASS demand d=2 n=1 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=3
+SIM 12s/chef proxy d=2 n=1 stage=4 elapsed=1021 food/min=5.05 misses=38 full%=93.7 p90bin=40
+PASS demand d=2 n=2 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=4
+SIM 12s/chef proxy d=2 n=2 stage=4 elapsed=1021 food/min=10.05 misses=17 full%=94.0 p90bin=40
+PASS demand d=2 n=3 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=5
+SIM 12s/chef proxy d=2 n=3 stage=4 elapsed=1021 food/min=15.04 misses=7 full%=92.0 p90bin=35
+PASS demand d=2 n=4 stage=4 issued=784 delivered=1021 completed=783 missed=0 maxQueue=2 cap=7
+SIM 12s/chef proxy d=2 n=4 stage=4 elapsed=1021 food/min=20.04 misses=15 full%=90.0 p90bin=35
+PASS demand d=3 n=1 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=4 cap=4
+SIM 12s/chef proxy d=3 n=1 stage=2 elapsed=205 food/min=5.28 misses=26 full%=77.3 p90bin=20
+PASS demand d=3 n=2 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=6
+SIM 12s/chef proxy d=3 n=2 stage=1 elapsed=176 food/min=10.23 misses=31 full%=77.7 p90bin=35
+PASS demand d=3 n=3 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=8
+SIM 12s/chef proxy d=3 n=3 stage=1 elapsed=172 food/min=15.00 misses=34 full%=64.0 p90bin=35
+PASS demand d=3 n=4 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=10
+SIM 12s/chef proxy d=3 n=4 stage=1 elapsed=177 food/min=20.34 misses=39 full%=53.9 p90bin=35
+PASS operations:	18	demand/battle combinations; immutable result, closure reason and stage cap
+tests/ranking.luau first test line 1605
+PASS ranking: 14 categories, Top10, monotone best, ordered streak, >32 duplicate IDs, expired replay
+PASS ranking: isolated seasons, archive, started-season late settlement, team roster and idempotent combat
+PASS ranking: two injected servers, duplicate callback and message, lost invalidation recovery, no lower write, partial failure and replay	5	64	4
+tests/records.luau first test line 1605
+PASS records: Studio isolation, no regression, player partition, read failure
+tests/supply.luau first test line 1605
+PASS supply	all eight shelves, intermediate jobs, partial fills and exact reservation returns
+PASS supply	team job survives exit, reset and change of chef; only one collection
+PASS supply	raw auto-restock uses fresh version, no regeneration in bins or completed jobs
+PASS supply	free resource cannot bypass preprocessing, duplicate starts or reach rules
+PASS supply	empty bread basket to direct refill, cooker consumes exactly two units
+5 supply test groups passed
+tests/venues.luau first test line 1605
+PASS plan	1	26.4	27	stations	1	prep	1	fridge	1
+PASS plan	2	46	30	stations	2	prep	1	fridge	1
+PASS plan	3	50	42	stations	3	prep	2	fridge	1
+PASS plan	4	54	46	stations	4	prep	2	fridge	2
+PASS team category maximum, immutable starts and separate matches
+PASS unchanged worktops keep their visual version through another cook's actions and char event
+tests/transport.txt first test line 1605
+[Toast Rush] Counter open	TEMPORARY	v0.8.0
+PASS service: private onboarding, full order through remotes, automatic street return
+PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
+[Toast Rush QA] studio_1000000_6 S1 mode=0 diff=1 chefs=2 side=1 duration=11.5s stage=1 score=136 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.20 issued/min=10.41 missed/min=0.00 mean=11.4s p90<=15s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=2
+PASS service: two chefs, respawn and handoff, team score, clock and session high
+PASS service: four-chef countdown, host change, disconnect recovery and cleanup
+[Toast Rush QA] studio_1000000_11 S1 mode=0 diff=1 chefs=3 side=1 duration=21.9s stage=1 score=134 served=1 orders=1 issued=3 wrong=0 missed=0 food/min=2.74 issued/min=8.22 missed/min=0.00 mean=21.8s p90<=25s queueMax=3 queueFull=0.0% prep=0 refills=0 packPick=2
+PASS service: three chefs, stale hand/seat, contested pick, one ticket, leave with parcel
+PASS service: eight door triggers, lobby bounds, difficulty, mode and return
+[Toast Rush QA] studio_1000000_27 S1 mode=1 diff=1 chefs=1 side=1 duration=180.0s stage=4 score=-253 served=1 orders=1 issued=20 wrong=0 missed=13 food/min=0.33 issued/min=6.67 missed/min=4.33 mean=10.3s p90<=15s queueMax=9 queueFull=0.0% prep=0 refills=0 packPick=1
+[Toast Rush QA] studio_1000000_27 S1 mode=1 diff=1 chefs=1 side=2 duration=180.0s stage=4 score=-420 served=0 orders=0 issued=20 wrong=0 missed=14 food/min=0.00 issued/min=6.67 missed/min=4.67 mean=0.0s p90<=0s queueMax=9 queueFull=0.0% prep=0 refills=0 packPick=0
+[Toast Rush QA] studio_1000000_30 S1 mode=2 diff=1 chefs=2 side=1 duration=10.5s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.72 issued/min=11.44 missed/min=0.00 mean=10.3s p90<=15s queueMax=2 queueFull=0.0% prep=0 refills=0 packPick=1
+[Toast Rush QA] studio_1000000_30 S1 mode=2 diff=1 chefs=2 side=2 duration=10.5s stage=1 score=0 served=0 orders=0 issued=2 wrong=0 missed=0 food/min=0.00 issued/min=11.44 missed/min=0.00 mean=0.0s p90<=0s queueMax=2 queueFull=0.0% prep=0 refills=0 packPick=0
+PASS service: 1v1 and 2v2, rival isolation, countdown, forfeit, timer and cleanup
+PASS service: fridge distance, race, door, quit mid-prep, partner retrieval, stale fill and storage
+[Toast Rush QA] studio_1000000_38 S1 mode=0 diff=1 chefs=1 side=1 duration=14.8s stage=1 score=136 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=4.06 issued/min=8.12 missed/min=0.00 mean=14.7s p90<=15s queueMax=1 queueFull=0.0% prep=1 refills=1 packPick=1
+PASS service: solo depleted ham -> restocked from fridge and board -> cooked, packaged and scored
+PASS team venue: no ghost facilities, rear fridge, handoff, refill another row
+PASS team venue: remote refusal, stale parcel, collect at teammate grill, deliver at fixed desk
+[Toast Rush QA] studio_1000000_45 S1 mode=0 diff=1 chefs=1 side=1 duration=10.4s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.76 issued/min=11.52 missed/min=0.00 mean=10.3s p90<=15s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=1
+PASS service: frozen settlement, duplicate finish, rank record, lobby-only seasonal rollover
+[Toast Rush QA] studio_1000000_49 S2 mode=0 diff=1 chefs=3 side=1 duration=10.7s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.60 issued/min=11.20 missed/min=0.00 mean=10.6s p90<=15s queueMax=2 queueFull=0.0% prep=0 refills=0 packPick=1
+PASS service: shop gates, shared upgrades, idle exclusion, no double credit, season and reconnect
+[Toast Rush QA] studio_1000000_51 S3 mode=1 diff=1 chefs=1 side=1 duration=0.0s stage=1 score=0 served=0 orders=0 issued=1 wrong=0 missed=0 food/min=0.00 issued/min=0.00 missed/min=0.00 mean=0.0s p90<=0s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=0
+[Toast Rush QA] studio_1000000_51 S3 mode=1 diff=1 chefs=1 side=2 duration=0.0s stage=1 score=0 served=0 orders=0 issued=1 wrong=0 missed=0 food/min=0.00 issued/min=0.00 missed/min=0.00 mean=0.0s p90<=0s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=0
+PASS service: asymmetric battle equipment stays on its own side
+PASS service: delayed profile first sync, trained reconnect and zero tutorial earnings
+15 service test groups passed; 1220 API-double packets
+tests/client.txt first test line 1605
+PASS 40 griddle model replacements, 1-4 seats, correct origins and no duplicate surfaces
+PC input 1440x820
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: reusable book, flat recipe art, shadows, bin layers and rank labels
+PASS client: last griddle row, payout amount and shop confirm/cancel
+PASS client: seasonal archive and switch request, result states, award skip and stage display
+Touch input 844x390
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: reusable book, flat recipe art, shadows, bin layers and rank labels
+PASS client: last griddle row, payout amount and shop confirm/cancel
+PASS client: seasonal archive and switch request, result states, award skip and stage display
+Touch input 390x844
+PASS client: sync, tutorial camera, order, models, hand, projected stations
+PASS client: recipe book, modal input suppression, settings, return
+PASS client: projected pick, placement, flip, take, board, walk out and re-enter
+PASS client: mode exits, focus and shortcut guards, camera and cursor recovery
+PASS client: full tutorial by screen targets, two-board transfer, wrap, carry and serve
+PASS client: 3 world boards, click targets, filters, streak
+PASS angled chef relief and pendant selection, six storefronts
+PASS client: warnings on both faces, burnt model, smoke, cleanup; eight clickable facades
+PASS client: home, solo button, score, result and replay
+PASS client: opposite street menu, team score, second station, pages and battle result
+PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
+PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: reusable book, flat recipe art, shadows, bin layers and rank labels
+PASS client: last griddle row, payout amount and shop confirm/cancel
+PASS client: seasonal archive and switch request, result states, award skip and stage display
+14 client test groups per input mode passed; API doubles only
+PASS changed only ['Display', 'Interface', 'Main']
+PASS geometry 2 players, 9 reachable points; old / new venue parts 3489 1760
+PASS geometry 3 players, 15 reachable points; old / new venue parts 4969 2512
+PASS geometry 4 players, 18 reachable points; old / new venue parts 6449 3025
+PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
+PASS RBXL + RBXLX 15158 instances, 14 script paths + full source matched; 14945 CFrame/size matches; untouched binary scene chunks byte-identical
+
+VM doubles, 1/60 sec steps, counts only. v0.8.0
+PASS 40 griddle model replacements, 1-4 seats, correct origins and no duplicate surfaces
+COUNT	setup	PivotTo	534	ray	66	update	7	new	3532	clone	52	ViewportFrame	3	destroys	3174
+COUNT	static10s	PivotTo	4248	ray	600	update	60	new	72	clone	24	ViewportFrame	0	destroys	48
+COUNT	fourBooks	PivotTo	304	ray	16	update	2	new	500	clone	196	ViewportFrame	32	destroys	500
+COUNT	newShift	PivotTo	48	ray	4	update	1	new	45	clone	20	ViewportFrame	0	destroys	88
+COUNT	24clicks	PivotTo	1305	ray	233	update	24	new	54	clone	27	ViewportFrame	0	destroys	32
+COUNT	12flips	PivotTo	2425	ray	418	update	42	new	70	clone	35	ViewportFrame	0	destroys	70
+COUNT	street	PivotTo	0	ray	0	update	0	new	110	clone	0	ViewportFrame	0	destroys	62
+COUNT	board24s	PivotTo	0	ray	0	update	0	new	198	clone	0	ViewportFrame	0	destroys	198
+
+v0.8.0-p1
+PASS 40 griddle model replacements, 1-4 seats, correct origins and no duplicate surfaces
+COUNT	setup	PivotTo	255	ray	2	update	1	new	3713	clone	32	ViewportFrame	0	destroys	3174
+COUNT	static10s	PivotTo	93	ray	2	update	2	new	72	clone	24	ViewportFrame	0	destroys	48
+COUNT	fourBooks	PivotTo	8	ray	0	update	0	new	387	clone	0	ViewportFrame	0	destroys	0
+COUNT	newShift	PivotTo	36	ray	1	update	1	new	45	clone	20	ViewportFrame	0	destroys	88
+COUNT	24clicks	PivotTo	887	ray	67	update	26	new	52	clone	26	ViewportFrame	0	destroys	30
+COUNT	12flips	PivotTo	884	ray	52	update	34	new	44	clone	22	ViewportFrame	0	destroys	44
+COUNT	street	PivotTo	0	ray	0	update	0	new	114	clone	0	ViewportFrame	0	destroys	62
+COUNT	board24s	PivotTo	0	ray	0	update	0	new	0	clone	0	ViewportFrame	0	destroys	0

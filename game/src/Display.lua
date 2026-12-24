@@ -24,8 +24,11 @@ local function blank()
     m.WorldPivot=CFrame.identity
     return m
 end
+local templates={}
 local function asset(name,parent,pos)
-    local a=bank:WaitForChild(name):Clone()
+    local template=templates[name]
+    if not template then template=bank:WaitForChild(name);templates[name]=template end
+    local a=template:Clone()
     a.WorldPivot=CFrame.identity
     a:PivotTo(pos or CFrame.identity)
     a.Parent=parent
@@ -72,18 +75,6 @@ local function food(m,item,now)
     asset(k..stage(item,now),m)
     return heights[k] or 1.16
 end
-function V.icon(parent,recipe)
-    local frame=Instance.new("ViewportFrame")
-    frame.BackgroundTransparency=1;frame.Ambient=Color3.new(.86,.79,.7)
-    frame.LightColor=Color3.new(1,1,.94);frame.LightDirection=vec(1,-1,-.4)
-    frame.Size=UDim2.fromScale(1,1);frame.Parent=parent
-    local cam=Instance.new("Camera")
-    cam.FieldOfView=33;cam.Parent=frame;frame.CurrentCamera=cam
-    local m=blank();m.Parent=frame
-    local h=stack(m,G.recipes[recipe].layers)
-    cam.CFrame=CFrame.lookAt(vec(1.85,1.85,2.46),vec(0,h*.46,0))
-    return frame
-end
 function V.new()
     local self=setmetatable({objects={},guests={},carry={},anim={},origin=0,stamp=0},V)
     self.folder=Instance.new("Folder");self.folder.Name="DinerVisuals";self.folder.Parent=workspace
@@ -96,12 +87,18 @@ function V:reset(dx,dz)
     self.folder:ClearAllChildren();self.origin=dx;self.z=dz or 0
     self.objects={};self.guests={};self.carry={};self.anim={}
     self.arm=nil;self.pointer=nil;self.swing=nil;self.stamp=0
+    self.resting=false;self.lastLift=nil;self.refreshAt=math.huge
+    self.page=nil;self.nextGuest=0;self.poses={}
 end
 function V:at(key)
+    local saved=self.poses[key]
+    if saved then return saved end
     local p=L.targets[key] or L.shelves[key]
     local guest=tonumber(key:match("^Guest_(%d)$") or "")
     if guest then return cf(self.base+L.guestX(self.players,guest),p.y,p.z) end
-    return cf(p.x+self.origin,p.y,p.z+self.z)
+    local pose=cf(p.x+self.origin,p.y,p.z+self.z)
+    self.poses[key]=pose
+    return pose
 end
 function V:item(key,tag,create)
     local old=self.objects[key]
@@ -148,9 +145,24 @@ function V:pantry(s,now,dt)
 end
 function V:update(s,now,uid)
     self.stamp=now
-    self.dynamic=false
+    -- Model changes are discrete. Schedule the next heat or preparation boundary
+    -- instead of rescanning every bin, slot, customer and hand at a fixed rate.
+    self.refreshAt=math.huge
     for _,item in pairs(s.places) do
-        if item.kind=="PrepJob" or (item.since and not item.charred) then self.dynamic=true;break end
+        if item.kind=="PrepJob" then
+            local span=item.readyAt-item.started
+            for _,ratio in ipairs({.31,.78}) do
+                local at=item.started+ratio*span
+                if at>now then self.refreshAt=math.min(self.refreshAt,at+.001) end
+            end
+        elseif item.since and not item.charred and G.times[item.kind] then
+            local status,heat=G.status(item,now)
+            if status~="burnt" then
+                local boundary=G.times[item.kind]
+                if heat>=boundary then boundary+=item.burn or G.burn end
+                self.refreshAt=math.min(self.refreshAt,now+math.max(0,boundary-heat)+.001)
+            end
+        end
     end
     self.players,self.base=s.players or 1,s.base or self.origin
     self:pantry(s,now,0)
@@ -165,15 +177,34 @@ function V:update(s,now,uid)
     for _,k in ipairs(G.ingredients) do
         local n=s.bins[k]
         local count=math.min(k=="Sauce" and 1 or 5,math.ceil(n/4))
-        self:item("Bin_"..k,count>0 and tostring(count) or nil,function(m)
+        local slot="Bin_"..k
+        local old=self.objects[slot]
+        if old and old.tag==count then continue end
+        if old and count>0 and old.pieces then
+            -- Keep the lower layers when the count changes by one.
+            for i=old.tag,count+1,-1 do
+                old.pieces[i]:Destroy();old.pieces[i]=nil
+            end
+            for i=old.tag+1,count do
+                local at=self:at(slot)*cf(0,-.067+(i-1)*heights[k],0)*ang(0,i%2==0 and .065 or -.05,0)
+                old.pieces[i]=asset(k,old.model,at)
+            end
+            old.height=-.067+count*heights[k]
+            old.tag=count
+            continue
+        end
+        local pieces
+        local entry=self:item(slot,count>0 and count or nil,function(m)
             if k=="Sauce" then asset("SauceBottle",m,cf(0,-.067,0));return 1.1 end
+            pieces={}
             local y=-.067
             for i=1,count do
-                asset(k,m,cf(0,y,0)*ang(0,i%2==0 and .065 or -.05,0))
+                pieces[i]=asset(k,m,cf(0,y,0)*ang(0,i%2==0 and .065 or -.05,0))
                 y+=heights[k]
             end
             return y
         end)
+        if entry then entry.pieces=pieces end
     end
     for key,t in pairs(L.targets) do
         if t.y>0 and not key:match("^Bin") then
@@ -190,15 +221,18 @@ function V:update(s,now,uid)
                 local name=step..item.ingredient
                 self:item(key,name,function(m) asset(name,m);return .65 end)
             elseif item then
-                self:item(key,tostring(item.id)..":"..stage(item,now),function(m)
+                local appearance=stage(item,now)
+                local tag=tostring((item.since and item.uid) or item.id)..":"..appearance
+                if self.objects[key] and self.objects[key].tag==tag then continue end
+                self:item(key,tag,function(m)
                     local h=food(m,item,now)
-                    if item.kind=="Egg" and stage(item,now)=="" then
+                    if item.kind=="Egg" and appearance=="" then
                         for _,sign in ipairs({1,-1}) do
                             slab(m,vec(1.38,.21,.036),{174,170,151},cf(0,.115,sign*.685))
                             slab(m,vec(.036,.21,1.39),{210,208,191},cf(sign*.685,.115,0))
                         end
                     end
-                    if stage(item,now)=="3" then
+                    if appearance=="3" then
                         local b=slab(m,vec(.1,.08,.1),{50,43,33},cf(0,h,0));b.Transparency=1
                         local smoke=Instance.new("Smoke")
                         smoke.Size=1.15;smoke.Opacity=.57;smoke.RiseVelocity=1.82
@@ -223,6 +257,7 @@ function V:update(s,now,uid)
             entry={m=asset("Guest"..order.guest,self.folder),born=now,key=key,cf=self:at(key)*cf(0,0,4)}
             self.guests[order.id]=entry
         end
+        if entry.key~=key then entry.born=now end
         entry.key=key;active[order.id]=true
     end
     for k,e in pairs(self.guests) do
@@ -243,7 +278,7 @@ function V:update(s,now,uid)
     end
     if (not s.cooks[uid] or s.mode[uid]) and self.arm then
         if not self.tool.Parent then self.tool:Destroy() end
-        self.arm:Destroy();self.arm=nil;self.tool=nil;self.swing=nil;self.pointer=nil
+        self.arm:Destroy();self.arm=nil;self.resting=false;self.tool=nil;self.swing=nil;self.pointer=nil
     end
 end
 function V:effect(fx,uid,now)
@@ -267,11 +302,16 @@ function V:arms(cam,now,dt,aim,hand)
         self.ls=slab(m,vec(.45,.45,2),{38,95,90},cf())
         self.rs=slab(m,vec(.45,.45,2),{38,95,90},cf())
     end
+    -- Reset the sleeves when the viewport moves, otherwise keep a resting pose.
+    if self.resting and not self.swing and self.lastCam==cam.CFrame and
+        self.lastHand==hand and (not hand or (self.lastTarget-aim).Magnitude<.0003) then return end
+    self.lastHand=hand;self.lastTarget=aim;self.lastCam=cam.CFrame
     local idle=vec(self.origin+3.15,4.04,2.24+self.z)
     local pos=hand and aim+vec(.28,.43,.52) or idle
     local arc=0
     local showTool=not hand
-    if self.swing and not self.swing.serving then
+    if self.swing and self.swing.serving then self.swing=nil end
+    if self.swing then
         local k=self.swing.key
         local t=math.clamp((now-self.swing.time)/.44,0,1)
         arc=math.sin(math.pi*t)
@@ -286,7 +326,9 @@ function V:arms(cam,now,dt,aim,hand)
     end
     self.pointer=(self.pointer or pos):Lerp(pos,1-math.exp(-dt*32))
     local toolPos=cf(self.pointer)*ang(-.06-arc*.22,.38,0)
-    self.tool.Parent=showTool and self.arm or nil
+    self.resting=not self.swing and (self.pointer-pos).Magnitude<.001
+    local parent=showTool and self.arm or nil
+    if self.tool.Parent~=parent then self.tool.Parent=parent end
     local r=if showTool then toolPos*cf(0,.37,1.72)*ang(-.22,0,.18) else cf(self.pointer)*ang(.1,.21,.05)
     if showTool then self.tool:PivotTo(toolPos) end
     self.right:PivotTo(r)
@@ -296,6 +338,9 @@ function V:arms(cam,now,dt,aim,hand)
     sleeve(self.rs,(r*cf(0,.17,.32)).Position,(cam.CFrame*cf(3.2,-4.6,-3.2)).Position)
 end
 function V:aimMarker(key,s,uid)
+    local lift=key and self:height(key) or 0
+    if self.outline and self.lastAim==key and self.lastLift==lift then return end
+    self.lastLift=lift
     if not self.outline then
         local m=blank()
         for sx=-1,1,2 do
@@ -317,7 +362,7 @@ function V:render(s,uid,cam,dt,now,aim,keyUnderMouse)
     local mode=s.mode[uid]
     self:aimMarker(not mode and keyUnderMouse or nil,s,uid)
     self:pantry(s,now,dt)
-    if self.dynamic and now-self.stamp>.16 then self:update(s,now,uid) end
+    if now>=self.refreshAt then self:update(s,now,uid) end
     for key,action in pairs(self.anim) do
         local t=math.min(1,(now-action.time)/.42)
         local obj=self.objects[key]
@@ -329,18 +374,23 @@ function V:render(s,uid,cam,dt,now,aim,keyUnderMouse)
             obj.model:PivotTo(self:at(key)*cf(0,h+lift,0)*ang(0,0,action.flip and math.pi*(1-t) or 0)*cf(0,-h,0))
         end
     end
+    local guestStep=now>=self.nextGuest
+    if guestStep then self.nextGuest=now+1/12 end
     for id,entry in pairs(self.guests) do
         local t=entry.left and now-entry.left or 0
         if t>1.25 then entry.m:Destroy();self.guests[id]=nil
-        else
+        elseif entry.left or now-entry.born<1.35 or (guestStep and not s.cooks[uid]) then
             local goal=self:at(entry.key)*cf(t*2.6,0,t*5)*ang(0,math.min(1,t*4)*-2.85,0)
-            entry.cf=entry.cf:Lerp(goal,1-math.exp(-dt*4.5))
+            entry.cf=if not entry.left and now-entry.born>1.22 then goal else entry.cf:Lerp(goal,1-math.exp(-dt*4.5))
             local bob=(entry.left or now-entry.born<.8) and .12*math.abs(math.sin(now*11)) or .036*math.sin(now*3+id)
             entry.m:PivotTo(entry.cf*cf(0,bob,0))
         end
     end
     if s.cooks[uid] and not mode then self:arms(cam,now,dt,aim,s.hands[uid]) end
     for k,e in pairs(self.carry) do
+        local pinned=k==uid and s.cooks[uid]
+        if pinned and e.aim and e.mode==mode and (mode=="Prep" or (e.aim-aim).Magnitude<.0003) then continue end
+        e.aim=pinned and aim or nil;e.mode=mode
         if k==uid and mode=="Prep" then
             e.m:PivotTo(self:at("Prep")*cf(1.14,.29,.65)*ang(0,-.3,0))
         elseif k==uid and s.cooks[uid] then

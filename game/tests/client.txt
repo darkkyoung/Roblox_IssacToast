@@ -367,6 +367,21 @@ frameStep(2)
 print(portrait and "Touch input 390x844" or touch and "Touch input 844x390" or "PC input 1440x820")
 expect("sync")
 assert(Run.steps.DinerView,"No DinerView render binding")
+do
+    local view=RS.Display.new()
+    view:reset(0,0)
+    local s=shift(1,930).state
+    view:update(s,now,"101")
+    local bin=view.objects.Bin_Bread
+    local first=bin.pieces[1]
+    for _,n in ipairs({24,8,4,12}) do
+        s.bins.Bread=n;view:update(s,now,"101")
+        assert(view.objects.Bin_Bread==bin and bin.pieces[1]==first)
+        assert(#bin.pieces==math.min(5,math.ceil(n/4)))
+    end
+    s.bins.Bread=0;view:update(s,now,"101");assert(not view.objects.Bin_Bread)
+    view:reset(0,0);view.folder:Destroy()
+end
 local packet=shift(0,1)
 receive(packet)
 frameStep(45)
@@ -383,11 +398,22 @@ print("PASS client: sync, tutorial camera, order, models, hand, projected statio
 
 button(touch and "레시피" or "레시피 [R]")
 assert(findVisible(touch and "레시피 북" or "레시피 북 [R]"))
+local sheet=assert(findVisible(touch and "레시피 북" or "레시피 북 [R]"))
+assert(not gui:FindFirstChildOfClass("ViewportFrame") and gui:FindFirstChild("ToastArt",true))
+for _,node in ipairs(gui:GetDescendants()) do assert(node.ClassName~="ViewportFrame") end
 local original=#remote.calls
 input()
 assert(#remote.calls==original,"modal click reached kitchen")
 button("닫기")
+button(touch and "레시피" or "레시피 [R]")
+assert(sheet==findVisible(touch and "레시피 북" or "레시피 북 [R]"))
+button("닫기")
 button(touch and "설정" or "설정 [K]")
+assert(game.Lighting.GlobalShadows==false)
+for _,v in ipairs({true,false}) do
+    assert(gui:FindFirstChild("Option_shadows",true)).Activated:fire()
+    assert(game.Lighting.GlobalShadows==v)
+end
 assert(findVisible(touch and "환경 설정" or "환경 설정 [K]") and findVisible("조작법"))
 for _,kind in ipairs({"music","effects"}) do
     local track=assert(gui:FindFirstChild("Volume_"..kind,true))
@@ -536,6 +562,9 @@ assert(cam.CameraType==Enum.CameraType.Custom)
 remote.OnClientEvent:fire({rank=true,studio=true,temporary=true,season=2,previousSeason=1,previous={P11={{name="Archive Chef",score=301}}},all={P11={{name="Barista",score=330}},P43={{name="Crew",score=710}},B2={{name="Duel",score=42,streak=3}}}})
 frameStep(3)
 assert(street.BoardSolo.Paper.Season and street.BoardTeam.Paper.Season and street.BoardBattle.Paper.Season)
+local oldName=street.BoardSolo.Paper.Season:FindFirstChildOfClass("TextLabel")
+now+=13;frameStep(6)
+assert(oldName and oldName==street.BoardSolo.Paper.Season:FindFirstChildOfClass("TextLabel"))
 button("순위표")
 assert(findVisible("Barista") and findVisible("330점"))
 button("이전 시즌");assert(findVisible("Archive Chef") and not findVisible("Barista"))
@@ -791,10 +820,11 @@ act("click","Bin_Bread");act("click","Hot_12")
 local profile={coins=550,equipment={grill=1,basket=1,carry=1},shifts=0,bestStage=0,wins=0,earned=0,spent=0,status="ready",practice=true,temporary=true,revision=0}
 receive({phase="home",room=0,offset=0,best=0,q={0,0,0},profile=profile})
 button("장비 상점   ·   550 C");button("60 C  강화");button("취소");button("60 C  강화");button("구매 확정");expect("purchase","grill:2")
+print("PASS client: reusable book, flat recipe art, shadows, bin layers and rank labels")
 print("PASS client: last griddle row, payout amount and shop confirm/cancel")
 print("PASS client: seasonal archive and switch request, result states, award skip and stage display")
 end
 scenario(false)
 scenario(true)
 scenario(true,true)
-print("13 client test groups per input mode passed; API doubles only")
+print("14 client test groups per input mode passed; API doubles only")

@@ -148,16 +148,25 @@ local function showAll()
     table.clear(focused)
 end
 local scanAt=0
+local localParts={}
 local function hideActors(t)
     -- Reapply after Roblox's camera controller, but discover new avatar parts at 4 Hz.
-    if t>=scanAt or not next(focused) then
+    if t<scanAt and next(focused) then
+        for _,part in ipairs(localParts) do
+            if part.Parent and part.LocalTransparencyModifier~=1 then part.LocalTransparencyModifier=1 end
+        end
+        return
+    end
+    table.clear(localParts)
+    do
         scanAt=t+.25
         for _,pl in ipairs(Players:GetPlayers()) do
             local c=pl.Character
             if c then
                 for _,part in ipairs(c:GetDescendants()) do
-                    if part:IsA("BasePart") and focused[part]==nil then
-                        focused[part]=part.LocalTransparencyModifier
+                    if part:IsA("BasePart") then
+                        if focused[part]==nil then focused[part]=part.LocalTransparencyModifier end
+                        if pl==localPlayer then table.insert(localParts,part) end
                     end
                 end
             end
@@ -251,12 +260,18 @@ local function shopAt(pos)
     return nil
 end
 local blend,blendAt,blendFov
+local previousCamera={}
 local function scriptCamera(cam)
     local v=cam.ViewportSize
     local ax=v.X/math.max(1,v.Y)
     local offset=data.offset
     local dz=data.z or 0
     if cam.CameraType~=Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Scriptable end
+    local prev=previousCamera
+    if cooking() and not blend and prev.state==data.state and prev.cam==cam and prev.w==v.X and prev.h==v.Y
+        and prev.pitch==pitch and prev.yaw==yaw and prev.zoom==zoom and prev.look==looking
+        and prev.frame==cam.CFrame and prev.fov==cam.FieldOfView and UIS.MouseIconEnabled
+        and UIS.MouseBehavior==(looking and Enum.MouseBehavior.LockCurrentPosition or Enum.MouseBehavior.Default) then return end
     if mode()=="Fridge" then
         local target=v3(offset+11,4.1,dz-.6)
         cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(5.1,3.55/ax)/9.8)),48,108)
@@ -288,6 +303,9 @@ local function scriptCamera(cam)
         cam.FieldOfView=blendFov+(cam.FieldOfView-blendFov)*t
         if t>=1 then blend=nil end
     end
+    prev.cam=cam;prev.state=data.state;prev.w=v.X;prev.h=v.Y
+    prev.pitch=pitch;prev.yaw=yaw;prev.zoom=zoom;prev.look=looking
+    prev.frame=cam.CFrame;prev.fov=cam.FieldOfView
     UIS.MouseIconEnabled=true
     UIS.MouseBehavior=looking and Enum.MouseBehavior.LockCurrentPosition or Enum.MouseBehavior.Default
 end
@@ -350,8 +368,10 @@ local function hit(pos)
             if t.y>0 and (isCook or pass or k=="Prep") then
                 local ht=nearView:height(k)
                 local targetY=t.y+ht*.52
-                local p=o+d*((targetY-o.Y)/d.Y)
-                local rx,rz=math.abs(p.X-dx-t.x)/(t.w*.51),math.abs(p.Z-dz-t.z)/(t.d*.51+ht*.37)
+                local distance=(targetY-o.Y)/d.Y
+                local rx=math.abs(o.X+d.X*distance-dx-t.x)/(t.w*.51)
+                if rx>1 then continue end
+                local rz=math.abs(o.Z+d.Z*distance-dz-t.z)/(t.d*.51+ht*.37)
                 local cost=rx*rx+rz*rz
                 if rx<=1 and rz<=1 and cost<dist and targetY<o.Y then key,dist=k,cost end
             end
@@ -513,6 +533,7 @@ remote.OnClientEvent:Connect(function(packet,note,fx)
     data=packet
     local change=not old or old.room~=data.room or old.phase~=data.phase or old.offset~=data.offset or old.z~=data.z
     if change then
+        table.clear(previousCamera)
         view:reset(data.offset,data.z)
         for _,other in pairs(neighbors) do other:reset(0);other.folder:Destroy() end
         neighbors={}
@@ -581,6 +602,19 @@ localPlayer.CharacterAdded:Connect(function(character)
 end)
 local lastBeat
 local stepAt=0
+-- This cache only handles visual hover. Clicks, taps and flips still hit-test on the input event.
+local lastPick={}
+local function hoverAt(cam,pos)
+    local c=lastPick
+    local size=cam.ViewportSize
+    if c.state~=data.state or c.cam~=cam or c.frame~=cam.CFrame or c.fov~=cam.FieldOfView
+        or c.width~=size.X or c.height~=size.Y or c.x~=pos.X or c.y~=pos.Y or c.stamp~=view.stamp then
+        c.state=data.state;c.cam=cam;c.frame=cam.CFrame;c.fov=cam.FieldOfView
+        c.width=size.X;c.height=size.Y;c.x=pos.X;c.y=pos.Y;c.stamp=view.stamp
+        c.key,c.aim=hit(pos)
+    end
+    return c.key,c.aim
+end
 local streakAt=0
 local function badges(t)
     if t<streakAt then return end
@@ -636,7 +670,8 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
     end
     local key,aim
     if playing() then
-        if cooking() or t>=stepAt then key,aim=hit(point()) end
+        if cooking() then key,aim=hoverAt(cam,point())
+        elseif t>=stepAt then key,aim=hit(point()) end
         local job=data.state.places.Prep
         if mode()=="Prep" and job and job.kind=="PrepJob" then
             local beat=job.id*10+math.floor(5*math.clamp((t-job.started)/(job.readyAt-job.started),0,1))
@@ -645,23 +680,27 @@ Run:BindToRenderStep("DinerView",Enum.RenderPriority.Camera.Value+2,function(dt)
         view:render(data.state,uid,cam,dt,t,aim,not ui.modal and not ui:isTransition() and key or nil)
     end
     if t>=stepAt then
-        stepAt=t+.033
+        stepAt=t+(playing() and .049 or .08)
         music(t)
         if playing() then
-            ui.near=nearest()
             if not cooking() then
+                ui.near=nearest()
                 local pins=ui.pinLanes or {}
                 pins.Fridge,pins.Prep,pins.Enter=walkTarget("Fridge"),walkTarget("Prep"),walkTarget("")
                 ui.pinLanes=pins
             else ui.pinLanes=nil end
             for i,other in ipairs(data.state.other or {}) do
-                neighbors[i]:pantry(other,t,.034)
-                if neighbors[i].dynamic and t-neighbors[i].stamp>.24 then neighbors[i]:update(other,t,uid) end
+                local n=neighbors[i]
+                if other.places.Prep or n.blade or other.opened or n.angle>0 then
+                    n:pantry(other,t,math.min(.2,t-(n.lastPantry or t-.05)))
+                end
+                n.lastPantry=t
+                if t>=n.refreshAt then n:update(other,t,uid) end
             end
         end
         ui:resize(cam.ViewportSize)
         if not street() then ui:step(t,key,point(),view) end
-        Lighting.ExposureCompensation=ui.settings.light
+        if Lighting.ExposureCompensation~=ui.settings.light then Lighting.ExposureCompensation=ui.settings.light end
     end
 end)
 task.spawn(function()
