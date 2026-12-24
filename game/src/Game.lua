@@ -2,7 +2,8 @@
 -- Positions and recipe IDs are public. Inventory, cooking and payouts live here.
 local Supply=if script then require(script.Parent:WaitForChild("Supply")) else require("./Supply")
 local Operations=if script then require(script.Parent:WaitForChild("Operations")) else require("./Operations")
-local G = {Supply=Supply,Operations=Operations}
+local Economy=if script then require(script.Parent:WaitForChild("Economy")) else require("./Economy")
+local G = {Supply=Supply,Operations=Operations,Economy=Economy}
 
 G.ingredients = {"Bread", "Egg", "Ham", "Cheese", "Sauce", "Bacon", "Cabbage", "Pickle"}
 G.names = {
@@ -117,7 +118,7 @@ local function counter()
 end
 -- Server profiles plug in at shift start. No purchases or permanent unlocks here.
 function G.equipment(roster)
-    local result={grill=1,basket=1,fridge=1}
+    local result={grill=1,basket=1,fridge=1,carry=1}
     for _,profile in ipairs(roster) do
         for key in pairs(result) do
             local value=profile[key]
@@ -144,8 +145,11 @@ function G.new(difficulty, now, playerCount, battle, seed, roster)
     s.stage=1
     s.grade=""
     s.score,s.peak,s.served,s.missed,s.wrong,s.combo,s.bestCombo=0,0,0,0,0,0,0
-    s.equipment=G.equipment(roster or {})
-    s.level=(s.battle or s.equipment.grill>=2) and 2 or 1
+    s.equipment=G.equipment(difficulty==0 and {} or roster or {})
+    s.economy=Economy.new()
+    s.binCap=Economy.size("basket",s.equipment.basket)
+    s.bundle=Economy.size("carry",s.equipment.carry)
+    s.level=math.clamp(s.equipment.grill,s.battle and 2 or 1,3)
     s.orders,s.hands,s.cooks,s.sources={},{},{},{}
     s.issued,s.serial,s.revision=0,0,0
     s.lanes,s.seats,s.mode,s.reserve={},{},{},{}
@@ -218,7 +222,7 @@ end
 
 local stations = {Prep="prep", Waste="waste"}
 for _, kind in ipairs(G.ingredients) do stations["Bin_"..kind] = "bin" end
-for i=1,8 do stations["Hot_"..i] = "hot" end
+for i=1,12 do stations["Hot_"..i] = "hot" end
 for i=1,2 do
     stations["Board_"..i] = "board"
     stations["Pass_"..i] = "pass"
@@ -227,7 +231,10 @@ for i=1,10 do stations["Guest_"..i] = "guest" end
 
 function G.active(s, key)
     if stations[key] == nil then return false end
-    return s.level >= 2 or (key ~= "Hot_4" and key ~= "Hot_8")
+    local slot=tonumber(key:match("^Hot_(%d+)$"))
+    if not slot then return true end
+    if slot>8 then return s.level>=3 end
+    return s.level>=2 or slot%4~=0
 end
 
 -- Reserve the origin of an item until the move commits. A disconnect,
@@ -448,9 +455,10 @@ local function serve(s, uid, order, index, now)
         return true, "첫 주문 완료!"
     end
     if not s.battle and #s.orders<s.capacity and (#s.orders==0 or s.arrival<=now) then issue(s,now) end
-    if s.level == 1 then
-        s.level = 2
-        return true, "+"..points.."점  ·  불판 8칸으로 확장!"
+    local expanded=math.min(3,s.equipment.grill+1)
+    if s.served==1 and s.level<expanded then
+        s.level=expanded
+        return true, "+"..points.."점  ·  불판 "..Economy.size("grill",s.level).."칸으로 확장!"
     end
     return true, "+"..points.."점  ·  "..s.combo.."연속 성공!"
 end
@@ -528,7 +536,7 @@ local function dispatch(s, uid, op, key, now, expected)
         return true, op == "cancel" and "제자리에 놓았어요" or "폐기했어요"
     elseif op == "click" or op == "flip" or op == "clear" then
         if s.mode[uid] or key=="Prep" or key:match("^Cold_") or Supply.hand(s.hands[uid]) then
-            return Supply.action(s,uid,op,key,now,expected,touch,G.binCap)
+            return Supply.action(s,uid,op,key,now,expected,touch,s.binCap)
         end
         return stationAction(s, uid, op, key, now, expected)
     end
@@ -545,8 +553,11 @@ function G.act(s, uid, op, key, now, expected)
     local kind=key:match("^Bin_(.+)$")
     local oldBin=kind and lane.bins[kind]
     local oldHand=s.hands[uid]
+    local source,served=s.sources[uid],s.served
+    local wasReady=op=="flip" and lane.places[key] and G.status(lane.places[key],now)=="flip"
     local ok, msg = dispatch(work(s,uid), uid, op, key, now, expected)
     if ok then
+        Economy.work(s,uid,op,key,oldHand,source,oldPrepKind,oldBin,served,lane,wasReady)
         if op=="click" or op=="flip" then s.metrics.actions+=1 end
         local prep=lane.places.Prep
         if prep and prep.kind=="PrepJob" and oldPrepKind~="PrepJob" then s.metrics.prepStarts+=1 end

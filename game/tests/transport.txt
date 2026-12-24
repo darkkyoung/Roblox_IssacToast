@@ -54,7 +54,10 @@ function remote:FireClient(p,packet,note,fx)
     p.count+=1
     packets+=1
 end
-local RS={Ranking=require("../src/Ranking"),Game=G, Records=require("../src/Records"), Layout=Layout, CounterEvent=remote}
+local surfaces={}
+local RS={Profiles=require("../src/Profiles"),Griddles={mount=function(model,_,n,i,base,tier)
+    assert(model and i<=n);surfaces[base.."/"..i]=tier
+end},Ranking=require("../src/Ranking"),Game=G, Records=require("../src/Records"), Layout=Layout, CounterEvent=remote}
 function RS:WaitForChild(k) return assert(self[k]) end
 local Physics={RegisterCollisionGroup=function() end,CollisionGroupSetCollidable=function() end}
 local venues={}
@@ -226,6 +229,7 @@ assert(b.last.phase=="play")
 event(a,"finish")
 assert(a.last.phase=="end" and b.last.phase=="end" and a.last.best==best)
 assert(a.board.key=="P21" and a.board.rows[1].score==best)
+assert(a.last.profile.coins==5 and b.last.profile.coins==5 and a.last.payoutStatus=="paid")
 assert(a.Character.HumanoidRootPart.Anchored and b.Character.HumanoidRootPart.Anchored)
 print("PASS service: two chefs, respawn and handoff, team score, clock and session high")
 
@@ -356,6 +360,8 @@ for size=1,2 do
         now+=183;RunService.Heartbeat:fire()
         assert(x.last.phase=="end" and x.last.state.score>y.last.state.score)
     end
+    assert(x.last.payout.amount==(size==1 and 40 or 10) and y.last.payout.amount==0)
+    if size==2 then assert(players[3].last.payout.amount==0) end
     assert(x.board.key=="B"..size and #x.board.rows==size and x.board.rows[1].score==1)
     assert(#x.last.winners==size and x.last.winners[1].id==tostring(x.UserId))
     for _,p in ipairs(players) do Players.PlayerRemoving:fire(p) end
@@ -500,4 +506,65 @@ do
     Players.PlayerRemoving:fire(p);assert(clones==0)
 end
 print("PASS service: frozen settlement, duplicate finish, rank record, lobby-only seasonal rollover")
-print("12 service test groups passed; "..packets.." API-double packets")
+do
+    local p,q,z=connect(8101),connect(8102),connect(8103)
+    for _,u in ipairs({p,q,z}) do event(u,"home") end
+    event(p,"purchase","grill:2");assert(p.last.profile.coins==0)
+    event(p,"practice");event(p,"practice");event(p,"purchase","grill:3");assert(p.last.profile.coins==550)
+    event(p,"purchase","grill:2");event(p,"purchase","grill:2");event(p,"purchase","grill:3")
+    assert(p.last.profile.coins==310 and p.last.profile.equipment.grill==3)
+    event(q,"practice");event(q,"purchase","carry:2");event(q,"purchase","carry:3");event(q,"purchase","basket:2")
+    for _,u in ipairs({p,q,z}) do event(u,"team","1") end
+    event(p,"start")
+    now+=5;RunService.Heartbeat:fire()
+    now=p.last.introUntil+.12;RunService.Heartbeat:fire()
+    for _,u in ipairs({p,q,z}) do
+        local s=u.last.state
+        assert(s.level==3 and s.binCap==16 and s.bundle==16 and surfaces[s.base.."/"..s.seats[tostring(u.UserId)]]==3)
+    end
+    hit(p,"Bin_Ham");hit(p,"Hot_12")
+    hit(q,"Bin_Bread");hit(q,"Hot_11")
+    event(p,"purchase","basket:2")
+    cook(p,p);collect(p);serve(p);event(p,"finish")
+    assert(p.last.profile.coins==315 and q.last.profile.coins==365 and z.last.profile.coins==0)
+    assert(p.last.profile.equipment.basket==1 and q.last.profile.equipment.grill==1)
+    event(p,"finish");assert(p.last.profile.coins==315)
+    for _,u in ipairs({p,q,z}) do event(u,"home") end
+    now+=5;event(p,"seasonTest");event(p,"sync");assert(p.last.profile.coins==315)
+    Players.PlayerRemoving:fire(p);p=connect(8101);event(p,"home")
+    assert(p.last.profile.coins==315 and p.last.profile.equipment.grill==3 and not p.last.profile.practice)
+    print("PASS service: shop gates, shared upgrades, idle exclusion, no double credit, season and reconnect")
+    for _,u in ipairs({p,q}) do event(u,"battle","11") end
+    now+=5;RunService.Heartbeat:fire()
+    assert(p.last.state.level==3 and q.last.state.level==2 and p.last.state.binCap==12 and q.last.state.binCap==16)
+    for _,u in ipairs({p,q,z}) do Players.PlayerRemoving:fire(u) end
+    assert(clones==0)
+    print("PASS service: asymmetric battle equipment stays on its own side")
+end
+do
+    local p={UserId=9900,DisplayName="Load",CharacterAdded=signal(),seq=0,count=0}
+    local spawn=task.spawn
+    local saved
+    task.spawn=function(fn) saved=fn end
+    Players.PlayerAdded:fire(p)
+    task.spawn=spawn
+    p.Character=newAvatar()
+    p.CharacterAdded:fire(p.Character)
+    event(p,"sync");event(p,"sync")
+    assert(not p.last)
+    saved()
+    assert(p.last.phase=="play" and p.last.state.difficulty==0)
+    cook(p,p);collect(p);serve(p)
+    Players.PlayerRemoving:fire(p)
+    local q={UserId=9900,DisplayName="Load",CharacterAdded=signal(),seq=0,count=0}
+    task.spawn=function(fn) saved=fn end
+    Players.PlayerAdded:fire(q)
+    task.spawn=spawn
+    q.Character=newAvatar()
+    q.CharacterAdded:fire(q.Character)
+    event(q,"sync");saved()
+    assert(q.last.phase=="home" and q.last.profile.coins==0)
+    Players.PlayerRemoving:fire(q)
+    print("PASS service: delayed profile first sync, trained reconnect and zero tutorial earnings")
+end
+print("15 service test groups passed; "..packets.." API-double packets")

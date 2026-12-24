@@ -8,7 +8,7 @@ function L.setup(G)
     for i,k in ipairs(G.ingredients) do
         L.shelves["Cold_"..k]={x=11+(i%2==0 and .735 or -.735),y=6.38-math.floor((i-1)/2)*1.76,z=-.646}
     end
-    for i=1,8 do add("Hot_"..i,-3.36+((i-1)%4)*1.64,3.41,i>4 and 1.13 or -.56,1.64,1.69) end
+    for i=1,12 do add("Hot_"..i,-3.36+((i-1)%4)*1.64,3.41,-.56+math.floor((i-1)/4)*1.69,1.64,1.69) end
     for i=1,2 do
         local z=i==1 and -.56 or 1.13
         add("Board_"..i,-5.8,3.41,z,2.98,1.69)

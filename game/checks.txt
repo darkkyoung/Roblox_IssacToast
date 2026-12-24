@@ -1,8 +1,14 @@
-PASS geometry 2 players, 9 reachable points; old / new venue parts 3489 1760
-PASS geometry 3 players, 15 reachable points; old / new venue parts 4969 2512
-PASS geometry 4 players, 18 reachable points; old / new venue parts 6449 3025
-PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
-Luau compiled, analysed 11 scripts
+PASS Luau 0.743 VM bytecode compile/load 14
+tests/economy.luau first test line 1605
+PASS economy: schema migration, unknown version, price, balance, duplicate and stale purchase
+PASS economy: two adapters, retry after unknown commit, read/write failure, reconnect, old receipt expiry
+PASS economy: forced close, support cook, idle and leaver exclusion, 432 exact pool splits
+PASS economy: per-stage first real delivery only and no passive/tutorial payouts
+PASS equipment: cook plate	1	6	5.02	3.5
+PASS equipment: cook plate	2	8	6.659999999999999	3.5
+PASS equipment: cook plate	3	12	6.659999999999999	5.19
+PASS equipment: mixed team maxima, carry, partial refill, active food preserved through expansion and exit
+tests/game.luau first test line 1605
 PASS	8 recipes, real two-sided parallel cooking, both board lanes, correct guest, combo and expansion
 PASS	tutorial remains unlimited, closes only on actual delivery
 PASS	invalid keys and wrong mode cannot manipulate a shared counter
@@ -30,6 +36,7 @@ PASS	four independent stations, reserved stock, second lane cooking, shared sett
 PASS	exponential cap, reputation closure, battle and tutorial isolation
 PASS	wrong delivery closing from lane 2 restores reservations to their physical lane
 26 rule test groups passed
+tests/operations.luau first test line 1605
 SIMULATION demand envelope: one synthetic parcel/sec, no cooking or supply; not human throughput
 PASS demand d=1 n=1 stage=4 issued=1389 delivered=1561 completed=1388 missed=0 maxQueue=2 cap=2
 SIM 12s/chef proxy d=1 n=1 stage=4 elapsed=1561 food/min=5.04 misses=0 full%=83.1 p90bin=40
@@ -56,27 +63,28 @@ SIM 12s/chef proxy d=3 n=3 stage=1 elapsed=172 food/min=15.00 misses=34 full%=64
 PASS demand d=3 n=4 stage=4 issued=359 delivered=661 completed=357 missed=0 maxQueue=6 cap=10
 SIM 12s/chef proxy d=3 n=4 stage=1 elapsed=177 food/min=20.34 misses=39 full%=53.9 p90bin=35
 PASS operations:	18	demand/battle combinations; immutable result, closure reason and stage cap
+tests/ranking.luau first test line 1605
 PASS ranking: 14 categories, Top10, monotone best, ordered streak, >32 duplicate IDs, expired replay
 PASS ranking: isolated seasons, archive, started-season late settlement, team roster and idempotent combat
 PASS ranking: two injected servers, duplicate callback and message, lost invalidation recovery, no lower write, partial failure and replay	5	64	4
+tests/records.luau first test line 1605
 PASS records: Studio isolation, no regression, player partition, read failure
+tests/supply.luau first test line 1605
 PASS supply	all eight shelves, intermediate jobs, partial fills and exact reservation returns
 PASS supply	team job survives exit, reset and change of chef; only one collection
 PASS supply	raw auto-restock uses fresh version, no regeneration in bins or completed jobs
 PASS supply	free resource cannot bypass preprocessing, duplicate starts or reach rules
 PASS supply	empty bread basket to direct refill, cooker consumes exactly two units
 5 supply test groups passed
+tests/venues.luau first test line 1605
 PASS plan	1	26.4	27	stations	1	prep	1	fridge	1
 PASS plan	2	46	30	stations	2	prep	1	fridge	1
 PASS plan	3	50	42	stations	3	prep	2	fridge	1
 PASS plan	4	54	46	stations	4	prep	2	fridge	2
 PASS team category maximum, immutable starts and separate matches
 PASS unchanged worktops keep their visual version through another cook's actions and char event
-Building project 'Toast Rush - Morning Club'
-Built project to ToastRush-v0.7.6.rbxl
-Building project 'Toast Rush - Morning Club'
-Built project to ToastRush-v0.7.6.rbxlx
-[Toast Rush] Counter open
+tests/transport.txt first test line 1605
+[Toast Rush] Counter open	TEMPORARY	v0.8.0
 PASS service: private onboarding, full order through remotes, automatic street return
 PASS service: same-difficulty room isolation, host authority, stale packet, malformed version and distance
 [Toast Rush QA] studio_1000000_6 S1 mode=0 diff=1 chefs=2 side=1 duration=11.5s stage=1 score=136 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.20 issued/min=10.41 missed/min=0.00 mean=11.4s p90<=15s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=2
@@ -97,7 +105,15 @@ PASS team venue: no ghost facilities, rear fridge, handoff, refill another row
 PASS team venue: remote refusal, stale parcel, collect at teammate grill, deliver at fixed desk
 [Toast Rush QA] studio_1000000_45 S1 mode=0 diff=1 chefs=1 side=1 duration=10.4s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.76 issued/min=11.52 missed/min=0.00 mean=10.3s p90<=15s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=1
 PASS service: frozen settlement, duplicate finish, rank record, lobby-only seasonal rollover
-12 service test groups passed; 1021 API-double packets
+[Toast Rush QA] studio_1000000_49 S2 mode=0 diff=1 chefs=3 side=1 duration=10.7s stage=1 score=137 served=1 orders=1 issued=2 wrong=0 missed=0 food/min=5.60 issued/min=11.20 missed/min=0.00 mean=10.6s p90<=15s queueMax=2 queueFull=0.0% prep=0 refills=0 packPick=1
+PASS service: shop gates, shared upgrades, idle exclusion, no double credit, season and reconnect
+[Toast Rush QA] studio_1000000_51 S3 mode=1 diff=1 chefs=1 side=1 duration=0.0s stage=1 score=0 served=0 orders=0 issued=1 wrong=0 missed=0 food/min=0.00 issued/min=0.00 missed/min=0.00 mean=0.0s p90<=0s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=0
+[Toast Rush QA] studio_1000000_51 S3 mode=1 diff=1 chefs=1 side=2 duration=0.0s stage=1 score=0 served=0 orders=0 issued=1 wrong=0 missed=0 food/min=0.00 issued/min=0.00 missed/min=0.00 mean=0.0s p90<=0s queueMax=1 queueFull=0.0% prep=0 refills=0 packPick=0
+PASS service: asymmetric battle equipment stays on its own side
+PASS service: delayed profile first sync, trained reconnect and zero tutorial earnings
+15 service test groups passed; 1220 API-double packets
+tests/client.txt first test line 1605
+PASS 40 griddle model replacements, 1-4 seats, correct origins and no duplicate surfaces
 PC input 1440x820
 PASS client: sync, tutorial camera, order, models, hand, projected stations
 PASS client: recipe book, modal input suppression, settings, return
@@ -111,6 +127,7 @@ PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
 PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: last griddle row, payout amount and shop confirm/cancel
 PASS client: seasonal archive and switch request, result states, award skip and stage display
 Touch input 844x390
 PASS client: sync, tutorial camera, order, models, hand, projected stations
@@ -125,6 +142,7 @@ PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
 PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: last griddle row, payout amount and shop confirm/cancel
 PASS client: seasonal archive and switch request, result states, award skip and stage display
 Touch input 390x844
 PASS client: sync, tutorial camera, order, models, hand, projected stations
@@ -139,16 +157,11 @@ PASS client: home, solo button, score, result and replay
 PASS client: opposite street menu, team score, second station, pages and battle result
 PASS client: projected hits on all 8 fridge packages, prep, tools, refill, store and return
 PASS client: one exit control, rear camera and picks, no phantom prep, rear fridge and prep
+PASS client: last griddle row, payout amount and shop confirm/cancel
 PASS client: seasonal archive and switch request, result states, award skip and stage display
-12 client test groups per input mode passed; API doubles only
-Model import PASS	14944
-Model import PASS	1710
-PASS source vs RBXL vs RBXLX: 1710 store colors, materials, shapes and collisions
-Source vs independent binary decode vs XML: PASS 14945 positions/rotations/sizes and 11 script contents
-Standalone model kit: PASS 14944 parts and zero scripts
-0db496eeb426c0a9d2b277c74c3e8d9e3b137f1e0d800663287256043cf73da6 build/ToastRush-v0.7.6.rbxl
-f9977464420018433e1c4f6029e9f8719e02ceabd58de77235c14592549faa9b build/ToastRush-v0.7.6.rbxlx
-e8980988241757822ee2d64b5e6d5579cc8ed944921e4231fb8f665254dd1f1a build/ToastRush-v0.7.6-Models.rbxmx
-5dbd9dbd534f21fbd118ffb81d241125e8fd7cfc2a4073f65c3006b12a0cbd40 build/ToastRush-v0.7.6-Storefronts.rbxmx
-
-PASS v0.7.5 vs v0.7.6 model nodes: 15134 paths and properties identical (Ref IDs excluded).
+13 client test groups per input mode passed; API doubles only
+PASS geometry 2 players, 9 reachable points; old / new venue parts 3489 1760
+PASS geometry 3 players, 15 reachable points; old / new venue parts 4969 2512
+PASS geometry 4 players, 18 reachable points; old / new venue parts 6449 3025
+PASS six facades: 1710 placed parts match source, no lettering, 15-stud lots, clear approaches
+PASS RBXL + RBXLX 15158 instances, 14 script paths + full source matched; 14945 CFrame/size matches; untouched binary scene chunks byte-identical

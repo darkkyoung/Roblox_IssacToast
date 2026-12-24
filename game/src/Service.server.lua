@@ -10,13 +10,36 @@ local remote = RS:WaitForChild("CounterEvent")
 local shop = workspace:WaitForChild("Shop")
 local venues=game:GetService("ServerStorage"):WaitForChild("Venues")
 local rooms, links, limits, ready = {}, {}, {}, {}
-local records=require(RS:WaitForChild("Records")).open(RunService,function() return game:GetService("DataStoreService") end)
+local E=G.Economy
+local P=require(RS:WaitForChild("Profiles"))
+local Griddles=require(RS:WaitForChild("Griddles"))
+-- Only an explicit matching universe ID on this server script enables the private QA stores.
+local qaId=script and script:GetAttribute("QAUniverseId")
+local useQA=type(qaId)=="number" and qaId>0 and qaId==game.GameId
+local db,rankDB,bus
+if useQA then
+    local ok=pcall(function()
+        local ds=game:GetService("DataStoreService")
+        db=ds:GetDataStore("ToastRush_Profile_080_QA")
+        rankDB=ds:GetDataStore("ToastRush_Top_080_QA")
+        bus=game:GetService("MessagingService")
+    end)
+    if not ok then
+        local function unavailable() error("private QA storage unavailable") end
+        db={GetAsync=unavailable,UpdateAsync=unavailable};rankDB=db;bus=nil
+    end
+end
+local records=useQA and {available=false} or require(RS:WaitForChild("Records")).open(RunService,function() return game:GetService("DataStoreService") end)
 local function clock() return workspace:GetServerTimeNow() end
 local rank=require(RS:WaitForChild("Ranking")).open(game,RunService,task,function(k,rows,note,meta)
     local packet=table.clone(meta or {})
     packet.rank=true;packet.key=k;packet.rows=rows;packet.note=note
     for p in pairs(ready) do remote:FireClient(p,packet) end
-end,{clock=clock})
+end,{clock=clock,store=rankDB,bus=bus})
+local profiles=P.open(db,clock,task,RunService:IsStudio() and not useQA)
+local accounts={}
+local pending={}
+local closing=false
 local loaded,trained={},{}
 local serial, highs = 0, {}
 -- Studio has no JobId; use an instance-scoped prefix for result IDs.
@@ -55,7 +78,7 @@ local function snapshot(r,p,s)
         return false
     end
     state.opened=opened(s.seats[id(p)] or 1)
-    state.lanes,state.seed,state.metrics=nil,nil,nil
+    state.lanes,state.seed,state.metrics,state.economy=nil,nil,nil,nil
     state.base=base(r,p)
     local current=L.station(s.players,s.seats[id(p)] or 1)
     state.fridge,state.prep=current.fridge,current.prep
@@ -72,7 +95,7 @@ local function snapshot(r,p,s)
             local t=G.counter(s,i)
             local a=L.station(s.players,i)
             table.insert(state.other,{i=i,visualVersion=t.visualVersion,dx=state.base+a.x,dz=a.z,bins=t.bins,places=t.places,
-                prep=a.prep,fridge=a.fridge,level=s.level,
+                prep=a.prep,fridge=a.fridge,level=s.level,binCap=s.binCap,
                 supply=a.fridge and t.supply or nil,opened=a.fridge and opened(i) or false})
         end
     end
@@ -82,6 +105,12 @@ local function send(p,note,fx)
     if not ready[p] then return end
     local r=links[p]
     local packet={phase="home",room=0,offset=0,best=highs[p] or 0}
+    local account=accounts[p]
+    if account and (not r or r.result) then
+        packet.profile=P.view(account.profile,account.status,profiles)
+        packet.shopMessage=account.message
+        packet.purchasePending=account.buying
+    end
     if r then
         local s=team(r,p)
         packet.phase=not s and "queue" or s.finished and "end" or "play"
@@ -94,6 +123,8 @@ local function send(p,note,fx)
             packet.state=snapshot(r,p,s)
             if r.result then
                 packet.result=r.result
+                packet.payout=r.payouts and r.payouts[id(p)]
+                packet.payoutStatus=r.payment and r.payment[id(p)]
                 packet.recordStatus=r.recordStatus or "pending"
                 packet.temporary=rank.temporary
                 packet.newBest=r.newBest and r.newBest[id(p)] or false
@@ -117,6 +148,93 @@ local function send(p,note,fx)
     end
     remote:FireClient(p,packet,note,fx)
 end
+local function remember(a,value)
+    if value and (not a.profile or a.profile.revision<=value.revision) then
+        a.profile=value;a.status="ready"
+    end
+end
+local firstSync
+local function loadAccount(p)
+    local a=accounts[p]
+    if not a or a.loading then return end
+    a.loading=true;a.status="loading"
+    task.spawn(function()
+        local value,status=profiles.load(id(p))
+        if accounts[p]~=a then return end
+        a.loading=false
+        if value then
+            remember(a,value)
+            highs[p]=math.max(highs[p] or 0,value.best)
+            if value.trained then trained[p]=true end
+        elseif not a.profile then a.status=status end
+        if a.wantSync then a.wantSync=nil;firstSync(p) else send(p) end
+    end)
+end
+local function processPayment(job)
+    if job.running then return end
+    job.running=true
+    task.spawn(function()
+        local value,status=profiles.commit(job.uid,job.tx)
+        local paid=status=="committed" or status=="repeat"
+        job.running=false
+        job.attempts+=1
+        if paid or status~="failed" or job.attempts>=6 then
+            pending[job.tx.id]=nil
+        else
+            job.retryAt=clock()+math.min(60,2^job.attempts)
+        end
+        local r=job.room
+        r.payment[job.uid]=paid and "paid" or pending[job.tx.id] and "retry" or "failed"
+        for p,a in pairs(accounts) do
+            if id(p)==job.uid then
+                remember(a,value)
+                if not r.settling or links[p]~=r then send(p) end
+            end
+        end
+    end)
+end
+local function pay(room,result)
+    room.payment={}
+    room.payouts=E.plan(result,room.teams,room.departed or {})
+    for _,chef in ipairs(result.roster) do
+        local uid=chef.id
+        local reward=room.payouts[uid]
+        if result.difficulty==0 or reward and reward.active and reward.amount>0 then
+            local tx={id=result.id.."/"..uid,at=result.closed,kind=result.difficulty==0 and "tutorial" or "reward",reward=reward}
+            local job={room=room,tx=tx,uid=uid,attempts=0,retryAt=clock()}
+            room.payment[uid]="pending";pending[tx.id]=job
+            processPayment(job)
+        else room.payment[uid]="none" end
+    end
+end
+local function buy(p,key,sequence,practice)
+    local a=accounts[p]
+    if not a or not a.profile or a.status~="ready" or a.buying or closing then return end
+    local product,number=key:match("^(%a+):([23])$")
+    local tier=tonumber(number)
+    if practice then
+        if not profiles.practice or a.profile.practice then return end
+    elseif not product or not E.catalog[product] or a.profile.equipment[product]+1~=tier then return
+    elseif a.profile.coins<E.catalog[product].prices[tier-1] then
+        a.message="코인이 부족해요";send(p);return
+    end
+    a.buying=true;a.message="처리 중…";send(p)
+    local tx={id=sessionId.."/buy/"..id(p).."/"..a.serial.."/"..sequence,at=clock(),
+        kind=practice and "practice" or "buy",key=product,level=tier}
+    task.spawn(function()
+        local value,status=profiles.commit(id(p),tx)
+        if accounts[p]~=a then return end
+        a.buying=false;remember(a,value)
+        if status=="committed" or status=="repeat" then
+            a.message=practice and "연습 코인을 받았어요" or E.catalog[product].name.." Lv."..tier.." 장착 완료"
+        elseif status=="failed" or status=="schema" then
+            a.status="failed";a.message="저장 확인 실패 · 다시 불러오세요"
+        else
+            a.message=status=="poor" and "코인이 부족해요" or "변경된 잔액과 장비를 확인하세요"
+        end
+        send(p)
+    end)
+end
 local function settle(room)
     if room.result or not room.game or not room.game.finished then return end
     local result=G.Operations.result(room,sessionId.."_"..room.id,room.season)
@@ -129,6 +247,7 @@ local function settle(room)
         end
     end
     room.recordStatus="pending"
+    pay(room,result)
     if RunService:IsStudio() and result.difficulty>0 then
         for side,r in ipairs(result.teams) do
             print(string.format("[Toast Rush QA] %s S%d mode=%d diff=%d chefs=%d side=%d duration=%.1fs stage=%d score=%d served=%d orders=%d issued=%d wrong=%d missed=%d food/min=%.2f issued/min=%.2f missed/min=%.2f mean=%.1fs p90%s%ds queueMax=%d queueFull=%.1f%% prep=%d refills=%d packPick=%d",
@@ -147,7 +266,19 @@ local function settle(room)
         end
     end)
 end
+local function mount(room)
+    for side,s in ipairs(room.teams) do
+        if room.surface[side]~=s.level then
+            local model=room.venue[side]
+            for i=1,s.players do
+                Griddles.mount(model,L,s.players,i,room.offset+(side-1)*160,s.level)
+            end
+            room.surface[side]=s.level
+        end
+    end
+end
 local function announce(room,actor,note,fx)
+    if room.game then mount(room) end
     room.settling=true;settle(room);room.settling=false
     for _,p in ipairs(room.people) do
         local s=team(room,p)
@@ -202,7 +333,7 @@ local function leave(p)
         local s=team(r,p)
         local now=clock()
         tickRoom(r,now)
-        if not s.finished then r.shortTeam=true end
+        if not s.finished then r.shortTeam=true;r.departed[id(p)]=true end
         G.leave(s,id(p),now)
         s.seats[id(p)]=nil
         if r.duel and not r.game.finished then
@@ -224,16 +355,18 @@ local function leave(p)
 end
 -- Static solo at origin. Each other team receives just one prebuilt venue.
 local function buildRoom(r,x,n)
-    if x==0 then return end
+    if x==0 then return shop end
     local model=n==1 and shop or venues:FindFirstChild("Team"..n)
     local clone=assert(model):Clone()
     clone.Name="Shop"..r.id.."_"..#r.models
     clone:PivotTo(CFrame.new(x,0,0)*clone:GetPivot())
     clone.Parent=workspace
     table.insert(r.models,clone)
+    return clone
 end
-local function equipmentFor(_player)
-    return {} -- Only server-owned upgrades belong here once profiles are enabled.
+local function equipmentFor(player)
+    local a=accounts[player]
+    return a and a.profile and a.profile.equipment or {}
 end
 local function start(r)
     if r.game or #r.people<r.minimum or (r.duel and #r.people~=r.limit) then return end
@@ -249,7 +382,7 @@ local function start(r)
             if not r.duel or (i-1)%2+1==side then table.insert(profiles,equipmentFor(p)) end
         end
         r.teams[side]=G.new(r.diff,startAt,n,r.duel~=nil,r.id*101,profiles)
-        buildRoom(r,r.offset+(side-1)*160,n)
+        r.venue[side]=buildRoom(r,r.offset+(side-1)*160,n)
     end
     r.roster={}
     r.game=r.teams[1]
@@ -273,7 +406,7 @@ local function join(p,diff,solo,duel)
         while rooms[slot] do slot+=1 end
         serial+=1
         r={slot=slot,id=serial,offset=(slot-1)*L.stride,diff=diff,people={},teams={},side={},page={},
-            models={},duel=duel,limit=duel and duel*2 or (solo and 1 or 4),
+            models={},venue={},surface={},departed={},duel=duel,limit=duel and duel*2 or (solo and 1 or 4),
             minimum=duel and duel*2 or (solo and 1 or 2)}
         rooms[slot]=r
     end
@@ -296,6 +429,13 @@ local function visit(p,i)
         else join(p,dest.diff,not dest.team) end
     end
 end
+firstSync=function(p)
+    if not ready[p] then
+        ready[p]=true
+        local packet=rank.snapshot();packet.rank=true;remote:FireClient(p,packet)
+        if trained[p] then relocate(p);send(p) else join(p,0,true) end
+    else local packet=rank.snapshot();packet.rank=true;remote:FireClient(p,packet);send(p) end
+end
 local lastSeasonTest=-math.huge
 local allowed={click=true,flip=true,enter=true,exit=true,discard=true,cancel=true}
 remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,seatId,context,requested)
@@ -308,11 +448,9 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
     if b.n<1 then return end
     b.n-=1
     if op=="sync" then
-        if not ready[p] then
-            ready[p]=true
-            local packet=rank.snapshot();packet.rank=true;remote:FireClient(p,packet)
-            if trained[p] then relocate(p);send(p) else join(p,0,true) end
-        else local packet=rank.snapshot();packet.rank=true;remote:FireClient(p,packet);send(p) end
+        local a=accounts[p]
+        if a and a.loading and not ready[p] then a.wantSync=true;return end
+        if a then firstSync(p) end
         return
     end
     local r=links[p]
@@ -320,7 +458,17 @@ remote.OnServerEvent:Connect(function(p,op,key,roomId,expected,sequence,handId,s
     if type(sequence)~="number" or sequence~=math.floor(sequence) or sequence<=b.seq or sequence>1e10 then return end
     b.seq=sequence
     if r and r.tutorialReturn then return end
-    if op=="seasonTest" and not r and RunService:IsStudio() and now-lastSeasonTest>=3 then
+    if op=="purchase" or op=="practice" or op=="reloadProfile" then
+        if r or not accounts[p] then return end
+        if op=="reloadProfile" then
+            if accounts[p].status~="ready" and now-(b.lastLoad or -10)>4 then
+                b.lastLoad=now;accounts[p].message=nil;loadAccount(p)
+            end
+        else buy(p,key,sequence,op=="practice") end
+        return
+    end
+    if accounts[p] and (accounts[p].buying or accounts[p].loading) and not r then return end
+    if op=="seasonTest" and not r and RunService:IsStudio() and not useQA and now-lastSeasonTest>=3 then
         for _,room in pairs(rooms) do
             if room.game and not room.game.finished then send(p,"다른 플레이어가 영업 중이에요");return end
         end
@@ -430,8 +578,17 @@ local function char(p,c)
     end)
     send(p)
 end
+local joinSerial=0
 local function added(p)
-    if p.SetAttribute then p:SetAttribute("RushStreak",rank.getStreak(id(p))) end
+    joinSerial+=1
+    accounts[p]={serial=joinSerial}
+    loadAccount(p)
+    if p.SetAttribute then
+        task.spawn(function()
+            local streak=rank.getStreak(id(p))
+            if accounts[p] then p:SetAttribute("RushStreak",streak) end
+        end)
+    end
     if records.available then
         local token={}
         loaded[p]=token
@@ -458,7 +615,7 @@ end)
 Players.PlayerAdded:Connect(added)
 for _,p in ipairs(Players:GetPlayers()) do added(p) end
 Players.PlayerRemoving:Connect(function(p)
-    ready[p]=nil;loaded[p]=nil;trained[p]=nil;leave(p);limits[p]=nil;highs[p]=nil;lobbyUpdate()
+    ready[p]=nil;loaded[p]=nil;trained[p]=nil;accounts[p]=nil;leave(p);limits[p]=nil;highs[p]=nil;lobbyUpdate()
 end)
 local nextTick=0
 RunService.Heartbeat:Connect(function()
@@ -466,8 +623,11 @@ RunService.Heartbeat:Connect(function()
     if now<nextTick then return end
     nextTick=now+.12
     rank.poll(now)
+    for _,job in pairs(pending) do
+        if not job.running and now>=job.retryAt then processPayment(job) end
+    end
     for p in pairs(ready) do
-        if not links[p] then
+        if not links[p] and accounts[p] and not accounts[p].buying and not accounts[p].loading then
             local part=root(p)
             if part then
                 local pos=part.Position
@@ -498,4 +658,19 @@ RunService.Heartbeat:Connect(function()
         end
     end
 end)
-print("[Toast Rush] Counter open")
+if useQA then
+    game:BindToClose(function()
+        closing=true
+        local untilAt=clock()+22
+        repeat
+            local running=false
+            for _,a in pairs(accounts) do if a.buying then running=true end end
+            for _,job in pairs(pending) do
+                if not job.running then processPayment(job) end
+            end
+            if not next(pending) and not running then break end
+            task.wait(.35)
+        until clock()>=untilAt
+    end)
+end
+print("[Toast Rush] Counter open",useQA and "PRIVATE QA" or "TEMPORARY", "v0.8.0")

@@ -268,9 +268,10 @@ local function scriptCamera(cam)
         cam.CFrame=CFrame.lookAt(target+v3(0,3.75,2.53),target)
         cam.Focus=cf(target)
     elseif cooking() then
-        local target=v3(offset,3.4,dz-.48)
+        local wide=data.state.level==3
+        local target=v3(offset,3.4,dz+(wide and .33 or -.48))
         local away=math.clamp(.97/math.max(.35,ax),1,1.43)
-        local eye=target+v3(0,7.37,7.16)*away
+        local eye=target+v3(0,7.37,7.16)*away*(wide and 1.13 or 1)
         cam.FieldOfView=math.clamp(math.deg(2*math.atan(.93/math.max(.5,ax*away)))*zoom,math.min(45,47*zoom),112)
         cam.CFrame=CFrame.lookAt(eye,target)*CFrame.Angles(pitch,yaw,0)
         cam.Focus=cf(target)
@@ -341,8 +342,9 @@ local function hit(pos)
     end
     if d.Y<-.01 then
         local flat=o+d*((3.41-o.Y)/d.Y)
-        aim=v3(math.clamp(flat.X-dx,-7.39,7.39)+dx,3.41,math.clamp(flat.Z-dz,-3.14,2.1)+dz)
+        aim=v3(math.clamp(flat.X-dx,-7.39,7.39)+dx,3.41,math.clamp(flat.Z-dz,-3.14,s.level==3 and 3.63 or 2.1)+dz)
         for k,t in pairs(Layout.targets) do
+            if k:match("^Hot_") and not G.active(s,k) then continue end
             local pass=k:match("^Pass")
             if k=="Prep" and not Layout.station(s.players,selectedLane or s.seats[uid] or 1).prep then continue end
             if t.y>0 and (isCook or pass or k=="Prep") then

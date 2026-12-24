@@ -258,6 +258,37 @@ local game={
 function game:GetService(k) return assert(self[k],"unmocked service "..k) end
 local task={spawn=function(fn,...) coroutine.wrap(fn)(...) end,defer=function(fn,...) fn(...) end,delay=function() end,wait=coroutine.yield}
 local function identity(value) return value end
+if not touch then
+    local function surfaceFactory()
+-- INSERT GRIDDLES HERE
+    end
+    local mount=surfaceFactory().mount
+    for n=1,4 do
+        local venue=Instance.new("Model")
+        for i=1,n do
+            local root=Instance.new("Model",venue)
+            root.Name=n==1 and "Griddle" or "Grill"..i
+            Instance.new("Part",root).Name="Corner_64"
+            Instance.new("Part",root).Name="HotPlate"
+            Instance.new("Part",root).Name="Worktop"
+            for _,tier in ipairs({1,2,3,1}) do
+                mount(venue,L,n,i,480,tier)
+                local model=assert(root:FindFirstChild("CookSurface"))
+                assert(#root:GetChildren()==2 and root:FindFirstChild("Worktop"))
+                local plate=model:FindFirstChild("HotPlate")
+                local station=L.station(n,i)
+                assert(plate.Anchored and not plate.CanQuery and not plate.CanCollide)
+                local x=480+station.x-3.36+(tier==1 and 2 or 3)*.82
+                assert(math.abs(plate.CFrame.Position.X-x)<.001)
+                local z=station.z-.56+(tier==3 and 2 or 1)*.845
+                assert(math.abs(plate.CFrame.Position.Z-z)<.001)
+                assert((model:FindFirstChild("Mark12")~=nil)==(tier==3))
+            end
+        end
+        venue:Destroy()
+    end
+    print("PASS 40 griddle model replacements, 1-4 seats, correct origins and no duplicate surfaces")
+end
 local function loadDisplay(require)
 -- INSERT DISPLAY HERE
 end
@@ -610,7 +641,10 @@ assert(findVisible("오늘의 영업 마감") and findVisible("D") and findVisib
 assert(findVisible("SEASON 1  ·  순위 반영 중…"))
 packet.recordStatus="recorded";receive(packet)
 assert(findVisible("SEASON 1  ·  임시 순위 반영 완료"))
+packet.payout={sales=10,stage=0,bonus=0,count=1,active=true,amount=10}
+packet.payoutStatus="paid";packet.profile={coins=10}
 packet.recordStatus="failed";receive(packet)
+assert(findVisible("+10 C   ·   보유 10 C"))
 assert(findVisible("SEASON 1  ·  순위 반영 실패 · 결과는 유지됩니다"))
 button("다시 출근")
 expect("solo","1")
@@ -750,9 +784,17 @@ for _,v in ipairs(gui:GetDescendants()) do
     if v.Text and v.Text:find("STAGE 2  ·",1,true) and findVisible(v.Text) then stageFound=true end
 end
 assert(stageFound)
+packet=shift(1,780)
+packet.state.level=3;packet.state.equipment={grill=3,basket=2,carry=3};packet.state.binCap=16;packet.state.bundle=16
+receive(packet);frameStep(25)
+act("click","Bin_Bread");act("click","Hot_12")
+local profile={coins=550,equipment={grill=1,basket=1,carry=1},shifts=0,bestStage=0,wins=0,earned=0,spent=0,status="ready",practice=true,temporary=true,revision=0}
+receive({phase="home",room=0,offset=0,best=0,q={0,0,0},profile=profile})
+button("장비 상점   ·   550 C");button("60 C  강화");button("취소");button("60 C  강화");button("구매 확정");expect("purchase","grill:2")
+print("PASS client: last griddle row, payout amount and shop confirm/cancel")
 print("PASS client: seasonal archive and switch request, result states, award skip and stage display")
 end
 scenario(false)
 scenario(true)
 scenario(true,true)
-print("12 client test groups per input mode passed; API doubles only")
+print("13 client test groups per input mode passed; API doubles only")

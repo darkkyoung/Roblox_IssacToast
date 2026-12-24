@@ -6,6 +6,7 @@ local Coach=require(RS:WaitForChild("Coach"))
 local Display=require(RS:WaitForChild("Display"))
 local UIS=game:GetService("UserInputService")
 local Ranking=require(RS:WaitForChild("Ranking"))
+local E=G.Economy
 local UI={}
 UI.__index=UI
 local at=UDim2.fromOffset
@@ -191,6 +192,7 @@ function UI:resize(v)
 end
 function UI:open(mode)
     if self:isTransition() then return end
+    if mode~="equipment" then self.confirm=nil end
     self.modal=mode;self:draw()
 end
 function UI:toggle(mode)
@@ -203,6 +205,8 @@ end
 function UI:update(data,notice)
     local old=self.data
     self.data=data
+    if self.confirm and data.profile and old and old.profile and
+        (data.profile.revision~=old.profile.revision or data.purchasePending) then self.confirm=nil end
     if not old or old.phase~=data.phase or old.room~=data.room then
         self.modal=nil;self.messageUntil=0;self.selected=(data.state and data.state.orders[1] and data.state.orders[1].recipe) or 1
     end
@@ -287,7 +291,11 @@ function UI:startTransition(kind,untilAt,duration,data)
     local mode=data.duel and data.duel.." vs "..data.duel.." 배틀" or #data.names>1 and "협동 영업" or "싱글 영업"
     label(pane,success and "첫 햄치즈 토스트를 완성했어요!" or mode.."  /  "..name,20,165,480,39,22,ink)
     local sub=label(pane,success and "토스트 거리로 이동합니다" or data.duel and ((data.side==1 and "블루" or "레드").." 팀  ·  180초") or "주문을 준비하고 있어요",20,207,480,32,18,muted)
-    local progress=box(pane,35,263,450,11,dim,6)
+    if not success and data.state and data.state.equipment then
+        local s=data.state
+        label(pane,"불판 "..E.size("grill",s.level).."칸   ·   재료통 "..s.binCap.."개   ·   운반 "..s.bundle.."개",18,234,484,24,15,teal)
+    end
+    local progress=box(pane,35,266,450,11,dim,6)
     local fill=box(progress,0,0,450,11,color,6)
     local particles={}
     for i=1,28 do
@@ -405,6 +413,25 @@ function UI:chooseBattle(size)
     self.duelSize=size
     self:open("battle")
 end
+local function symbol(parent,key,color)
+    local tile=box(parent,12,12,82,82,color,15)
+    if key=="grill" then
+        box(tile,10,19,62,45,ink,7)
+        for i=0,5 do box(tile,16+(i%3)*18,24+math.floor(i/3)*17,14,13,orange,3) end
+        for i=0,2 do box(tile,19+i*18,62,8,8,white,4) end
+    elseif key=="basket" then
+        box(tile,12,27,58,36,ink,6)
+        for i=0,2 do
+            box(tile,17+i*17,25,14,24,({orange,mint,red})[i+1],4)
+        end
+        box(tile,8,47,66,6,paper,2)
+    else
+        box(tile,18,24,46,37,white,6)
+        box(tile,34,24,14,37,orange,2)
+        box(tile,10,57,62,9,ink,4)
+        box(tile,26,17,30,8,ink,4)
+    end
+end
 function UI:draw()
     self.drag=nil
     local d=self.data
@@ -427,6 +454,13 @@ function UI:draw()
         btn(self.overlay,self.touch and "설정" or "설정 [K]",w-270,22,102,49,paper,ink,function() self:toggle("settings") end,16)
         btn(self.overlay,self.touch and "레시피" or "레시피 [R]",w-398,22,118,49,paper,ink,function() self:toggle("book") end,16)
         btn(self.overlay,"순위표",w-513,22,105,49,orange,ink,function() self:openRank(self.category) end)
+        if d.profile then
+            local p=d.profile
+            local where=w<1020 and 82 or 22
+            local x=w<1020 and w-212 or w-717
+            local text=p.status=="ready" and p.coins.." C" or p.status=="loading" and "불러오는 중" or "저장 확인"
+            btn(self.overlay,"장비 상점   ·   "..text,x,where,194,49,teal,white,function() self:open("equipment") end,16)
+        end
         return
     end
     local shade=box(self.overlay,0,0,w,h,ink)
@@ -439,7 +473,64 @@ function UI:draw()
     end
     local function close() self:open(nil) end
     local function home() self.send("home") end
-    if mode=="rankings" then
+    if mode=="equipment" and d.profile then
+        local p=d.profile
+        local f=dialog(678,594)
+        label(f,"장비 상점",24,12,235,53,29,ink,true)
+        local wallet=box(f,305,17,234,43,ink,12)
+        label(wallet,p.coins.." C",4,0,226,43,22,orange)
+        btn(f,"닫기",553,17,102,43,dim,ink,close)
+        local storage=p.temporary and "임시 기록 · 서버가 종료되면 초기화" or "비공개 QA 저장"
+        label(f,storage,25,62,626,28,15,muted,true)
+        for i,key in ipairs(E.order) do
+            local spec=E.catalog[key]
+            local level=p.equipment[key]
+            local price=spec.prices[level]
+            local r=box(f,20,98+(i-1)*115,638,106,white,15)
+            symbol(r,key,({mint,rgb(248,219,153),rgb(164,204,230)})[i])
+            label(r,spec.name.."  Lv."..level,112,7,284,32,20,ink,true)
+            local n=spec.sizes[level]
+            label(r,n..spec.unit..(price and "   →   "..spec.sizes[level+1]..spec.unit or "   ·   최고 단계"),112,36,310,32,19,teal,true)
+            label(r,spec.hint,112,68,337,27,14,muted,true)
+            local can=price and p.coins>=price and p.status=="ready" and not d.purchasePending
+            if can then
+                btn(r,price.." C  강화",456,25,166,56,teal,white,function()
+                    self.confirm=key;self:draw()
+                end,18)
+            else
+                local cap=price and (d.purchasePending and "처리 중…" or price.." C 필요") or "MAX"
+                label(box(r,456,25,166,56,dim,12),cap,3,0,160,56,17,muted)
+            end
+        end
+        local status=p.status~="ready" and (p.status=="loading" and "프로필 불러오는 중…" or "저장 확인 실패 · 구매 잠김") or d.shopMessage or "구매한 장비는 다음 영업부터 자동 장착돼요"
+        label(f,status,24,444,630,33,17,p.status=="ready" and teal or red,true)
+        label(f,"정산 "..p.shifts.."회    ·    최고 단계 "..p.bestStage.."    ·    배틀 "..p.wins.."승",24,482,412,34,16,ink,true)
+        label(f,"누적 수입 "..p.earned.." C    /    지출 "..p.spent.." C",24,516,422,33,15,muted,true)
+        if p.status~="ready" and p.status~="loading" then
+            btn(f,"다시 불러오기",455,490,197,47,orange,ink,function() self.send("reloadProfile") end,16)
+        elseif p.practice and not d.purchasePending and p.status=="ready" then
+            btn(f,"연습 코인 +"..E.testCoins,455,490,197,47,orange,ink,function() self.send("practice") end,16)
+        end
+        label(f,"협동에서는 항목별 최고 장비를 팀 전체가 사용해요",20,550,638,30,15,muted)
+        if self.confirm then
+            local key=self.confirm
+            local tier=p.equipment[key]+1
+            local spec=E.catalog[key]
+            local price=spec.prices[tier-1]
+            if not price then self.confirm=nil;return end
+            local cover=box(f,0,0,678,594,ink,18);cover.BackgroundTransparency=.25;cover.Active=true
+            local a=box(cover,104,158,470,278,paper,18)
+            label(a,spec.name.." Lv."..tier.." 강화",20,19,430,49,26,ink)
+            label(a,spec.sizes[tier-1]..spec.unit.."  →  "..spec.sizes[tier]..spec.unit,20,67,430,44,24,teal)
+            label(a,price.." C 사용  ·  구매 후 "..(p.coins-price).." C",20,118,430,37,18,ink)
+            label(a,"다음 영업부터 적용",20,151,430,32,15,muted)
+            btn(a,"취소",20,201,184,55,dim,ink,function() self.confirm=nil;self:draw() end)
+            btn(a,"구매 확정",216,201,234,55,teal,white,function()
+                if self.confirm~=key then return end
+                self.confirm=nil;self:draw();self.send("purchase",key..":"..tier)
+            end)
+        end
+    elseif mode=="rankings" then
         local f=dialog(680,660)
         label(f,"명예의 전당   /   TOP 10",25,12,525,52,26,ink,true)
         btn(f,"닫기",567,15,92,42,ink,white,close)
@@ -523,7 +614,7 @@ function UI:draw()
         local state=d.state
         local res=d.result
         local s=res and res.teams[d.side or 1] or state
-        local f=dialog(576,564)
+        local f=dialog(576,d.payout and 644 or 564)
         local title=state.forced and "평판 소진 · 영업 종료" or "오늘의 영업 마감"
         local victory=false
         local tie=false
@@ -551,8 +642,21 @@ function UI:draw()
             or d.recordStatus=="failed" and "순위 반영 실패 · 결과는 유지됩니다"
             or d.recordStatus=="pending" and "순위 반영 중…" or "순위 미반영"
         label(f,(res and "SEASON "..res.season.."  ·  " or "")..status,20,430,536,42,17,d.recordStatus=="failed" and red or muted)
-        btn(f,"거리로",24,486,210,56,dim,ink,home)
-        btn(f,d.duel and "다시 도전" or (res and res.players or #d.names)>1 and "함께 다시" or "다시 출근",246,486,306,56,teal,white,function()
+        local buttonY=486
+        if d.payout then
+            local r=d.payout
+            local detail="판매 "..r.sales.."  +  단계 "..r.stage.."  +  배틀 "..r.bonus.."   /   "..r.count.."명"
+            local paid=d.payoutStatus=="paid"
+            local title=paid and "+"..r.amount.." C   ·   보유 "..(d.profile and d.profile.coins or 0).." C"
+                or d.payoutStatus=="failed" and "지급 실패" or d.payoutStatus=="retry" and "저장 재시도 중…"
+                or d.payoutStatus=="pending" and "정산 중…" or not r.active and "활동 기록 없음 · 0 C" or "정상 납품 없음 · 0 C"
+            local band2=box(f,22,476,532,74,ink,12)
+            label(band2,title,8,3,516,36,21,orange)
+            label(band2,detail,8,39,516,28,16,white)
+            buttonY=566
+        end
+        btn(f,"거리로",24,buttonY,210,56,dim,ink,home)
+        btn(f,d.duel and "다시 도전" or (res and res.players or #d.names)>1 and "함께 다시" or "다시 출근",246,buttonY,306,56,teal,white,function()
             if d.duel then self.send("battle",tostring(d.duel)..d.diff);return end
             self.send((res and res.players or #d.names)>1 and "team" or "solo",tostring(math.max(1,d.diff)))
         end)
@@ -578,7 +682,7 @@ function UI:draw()
     elseif mode=="settings" then
         local opt=self.settings
         local f=dialog(570,536)
-        label(f,"v0.7.6",340,20,88,47,17,muted)
+        label(f,"v0.8.0",340,20,88,47,17,muted)
         label(f,self.touch and "환경 설정" or "환경 설정 [K]",28,17,360,53,29,ink,true)
         btn(f,"닫기",442,22,100,43,ink,white,close)
         local function volume(key,title,y)
@@ -749,11 +853,11 @@ function UI:step(now,hover,pointer,view)
             local n=s.bins[k]
             local restock=s.supply.shelves[k]
             local saved=s.reserve[k] or 0
-            local caption=G.names[k].."  "..n.."/"..G.binCap
+            local caption=G.names[k].."  "..n.."/"..(s.binCap or G.binCap)
             if restock then caption=G.names[k].."  충전 중"
             elseif saved>0 then caption=G.names[k].."  보관 "..saved end
             local color=restock and muted or hover==key and orange or saved>0 and teal or n<=2 and red or ink
-            self:pin(key,slot+Vector3.new(0,.56,0),caption,color,color==orange and ink or white,n/G.binCap,145)
+            self:pin(key,slot+Vector3.new(0,.56,0),caption,color,color==orange and ink or white,n/(s.binCap or G.binCap),145)
             local f=self.marks[key].f
             local x=math.min(self.w*.5-82,self.h*.17+83)
             local y=self.h*(.244+.161*math.floor((i-1)/2))
@@ -776,7 +880,7 @@ function UI:step(now,hover,pointer,view)
         local focus=s.places[hover]
         local function above(k,adj) return view:at(k).Position+Vector3.new(0,view:height(k)+adj,0) end
         local canFlip
-        for i=1,8 do
+        for i=1,12 do
             local key="Hot_"..i;local v=s.places[key]
             if v then
                 local stage,a=G.status(v,now)
@@ -819,14 +923,14 @@ function UI:step(now,hover,pointer,view)
             local target=carrying and item.kind=="PreparedBundle" and item.ingredient==k
             if target or n<=2 then
                 local key="Bin_"..k
-                local tag=target and G.names[k].." "..n.."/"..G.binCap or G.names[k].." "..n
-                self:pin(key,above(key,.29),tag,target and teal or red,white,n/G.binCap,92)
+                local tag=target and G.names[k].." "..n.."/"..(s.binCap or G.binCap) or G.names[k].." "..n
+                self:pin(key,above(key,.29),tag,target and teal or red,white,n/(s.binCap or G.binCap),92)
             end
         end
         if hover and not self.touch and hover~="Enter" then
             local k=hover:match("^Bin_(%w+)")
             local txt
-            if k then txt=G.names[k].."   "..s.bins[k].." / "..G.binCap
+            if k then txt=G.names[k].."   "..s.bins[k].." / "..(s.binCap or G.binCap)
             elseif not G.active(s,hover) then txt="첫 주문 후 열려요"
             elseif hover=="Prep" then txt="재료 손질대"
             elseif hover=="Waste" then txt="폐기함"
