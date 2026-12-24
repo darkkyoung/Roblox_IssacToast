@@ -1,6 +1,12 @@
-# Toast Rush · v0.8.0-p1 · Bakery Row
+# Toast Rush · v0.8.0-p2 · Bakery Row
 
 영상에서 참고한 비스듬한 조리 시점과 빠른 재료 이동을 바탕으로 만든 한국식 토스트 가게입니다. 캐릭터, 주방, 음식, UI는 이 버전용으로 새로 설계했습니다.
+
+## v0.8.0-p2 · 공용 3D 모델과 매장 표시
+
+[모델 비교와 검증](MODELS-v0.8.0-p2.md) · [기준 p1](build/ToastRush-v0.8.0-p1.rbxl)
+
+협동 매장은 ServerStorage의 인원별 구조에 1인점 공용 소품을 결합한다. 편집 화면에서 Team2~4만 떼어 보면 조리대 장식이 생략된다. Play 중 각 클라이언트의 Workspace → LocalCafe에서 완성된 배치를 확인한다. 고정 장식은 서버 시작 시 ReplicatedStorage → VenueArt로 분리한다. 도면과 공용 소품을 편집할 때는 tools/venues.py, world.py, shared_art.py 및 src/Scenery.lua의 조립 관계를 유지한다.
 
 ## v0.8.0-p1 · 성능과 UI
 
@@ -10,7 +16,7 @@
 
 ## Phase 5 · 코인과 장비 상점
 
-[v0.8.0-p1 실행 파일](build/ToastRush-v0.8.0-p1.rbxl) · [실행 ZIP](build/ToastRush-v0.8.0-p1-Play.zip) · [실기 검수표](STUDIO_QA.md) · [구현 보고](PHASE_5_REPORT.md) · [해시](SHA256SUMS-v0.8.0-p1.txt)
+[v0.8.0-p2 실행 파일](build/ToastRush-v0.8.0-p2.rbxl) · [실행 ZIP](build/ToastRush-v0.8.0-p2-Play.zip) · [실기 검수표](STUDIO_QA.md) · [구현 보고](PHASE_5_REPORT.md) · [해시](SHA256SUMS-v0.8.0-p2.txt)
 
 쉬움에서 토스트 1개를 정상 납품하고 **영업 종료 → 점수 정산 → 거리로 → 장비 상점**을 선택하세요. 판매당 10/14/20 C에 단계별 첫 납품 보상이 더해집니다. 활동한 팀원끼리 나눕니다. 협동 장비는 항목별 최고 단계를 공유합니다. 다음 매치에 적용되고 소유권은 개인에게 남습니다.
 
@@ -26,7 +32,7 @@
 
 ## Phase 3 · 인원에 맞춰 문을 여는 협동 매장
 
-[실행 파일](build/ToastRush-v0.8.0-p1.rbxl) · [실행용 ZIP](build/ToastRush-v0.8.0-p1-Play.zip) · [배치와 조작 버튼](preview/ToastRush-v0.7.5-Venues.png)
+[실행 파일](build/ToastRush-v0.8.0-p2.rbxl) · [실행용 ZIP](build/ToastRush-v0.8.0-p2-Play.zip) · [배치와 조작 버튼](preview/ToastRush-v0.7.5-Venues.png)
 
 Studio의 Server & Clients에서 2~4명을 선택하고 각 창에서 ‘거리로’ → 매장 목록 → 같은 난이도의 협동을 선택하세요. 2~3명이면 방장이 시작하고 4명이면 4초 뒤에 출발합니다. F5는 싱글과 튜토리얼에 사용하세요.
 
@@ -43,7 +49,7 @@ Studio의 Server & Clients에서 2~4명을 선택하고 각 창에서 ‘거리�
 
 ## 냉장고와 손질대
 
-[실행용 ZIP](build/ToastRush-v0.8.0-p1-Play.zip)을 풀고 버전 숫자가 붙은 RBXL을 F5로 실행하세요. 첫 주문에서 ‘거리로’를 누르고 싱글 쉬움에 입장하면 보충을 바로 시험할 수 있습니다.
+[실행용 ZIP](build/ToastRush-v0.8.0-p2-Play.zip)을 풀고 버전 숫자가 붙은 RBXL을 F5로 실행하세요. 첫 주문에서 ‘거리로’를 누르고 싱글 쉬움에 입장하면 보충을 바로 시험할 수 있습니다.
 
 1. 불판에서 나와 오른쪽 끝 민트색 냉장고로 이동합니다. E 또는 냉장고 버튼을 누르고 선반 위 3D 재료나 이름을 선택합니다.
 2. 손질할 묶음을 들고 민트색 도마 정면까지 걸어가 E를 누릅니다. 도마에 놓은 뒤 재료를 한 번 누르면 손질됩니다. 다른 일을 하고 와도 되고 동료가 마저 집어도 됩니다.
@@ -71,7 +77,7 @@ Studio의 Server & Clients에서 2~4명을 선택하고 각 창에서 ‘거리�
 
 ## 실행
 
-[빠른 시작](PLAY.txt) · [실행용 ZIP](build/ToastRush-v0.8.0-p1-Play.zip) · [자동 검사 로그](checks.txt)
+[빠른 시작](PLAY.txt) · [실행용 ZIP](build/ToastRush-v0.8.0-p2-Play.zip) · [자동 검사 로그](checks-v0.8.0-p2.txt)
 
 Studio에서 Place 하나를 열고 Play(F5)를 누르세요. 카메라, 주문판, 재료, 손님은 플레이어의 로컬 스크립트가 서버 상태에 맞춰 표시합니다. Studio 편집 화면에는 매장과 거리가 보입니다. 외부 모델 다운로드와 수동 플러그인 설정은 필요 없습니다. 모델만 가져오려면 빈 곳에서 모델 파일을 삽입하세요. 기존 Place에 다시 삽입하면 건물이 겹칩니다.
 
@@ -183,7 +189,7 @@ python3 tools/build.py
 
 **v0.7.5 · 2026-12-23 사용자 실제 Studio 멀티 핵심 검수 6/6 PASS.** 2인 입장/재료 인계/리필/팀 점수, 4인 뒷줄 조리·이동·리필, 2vs2 팀 점수 격리를 확인했습니다. [당시 검수](STUDIO_QA-v0.7.5.md) · [v0.7.6 Phase 4 작업 계획](../work/PHASE_4_V076.md).
 
-[자동 검사 결과](checks.txt) · [SHA-256](SHA256SUMS-v0.8.0-p1.txt). 모델 좌표와 내장 소스를 대조했으며, Luau 모의 환경에서 PC와 가로·세로 터치 입력으로 주문을 완주했습니다. 실제 그래픽·카메라·터치 전체 검수, 지연·동시 경쟁·연결 실패, 실제 DataStore 및 저사양 기기 성능은 아직 정량 확인하지 못했습니다. 핵심 멀티플레이의 동작 검수와 구분합니다. Roblox에 공개 게시하지 않았습니다.
+[자동 검사 결과](checks-v0.8.0-p2.txt) · [SHA-256](SHA256SUMS-v0.8.0-p2.txt). 모델 좌표와 내장 소스를 대조했으며, Luau 모의 환경에서 PC와 가로·세로 터치 입력으로 주문을 완주했습니다. 실제 그래픽·카메라·터치 전체 검수, 지연·동시 경쟁·연결 실패, 실제 DataStore 및 저사양 기기 성능은 아직 정량 확인하지 못했습니다. 핵심 멀티플레이의 동작 검수와 구분합니다. Roblox에 공개 게시하지 않았습니다.
 
 ### Studio 검수 순서
 

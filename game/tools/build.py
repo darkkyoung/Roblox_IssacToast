@@ -51,6 +51,8 @@ def make():
             if p['name']=='StripLight':
                 group[p['name']]['Softbox']={'$className':'SurfaceLight','$properties':{'Face':'Bottom','Range':17,'Angle':125,'Brightness':.7,'Color':[1,.93,.8],'Shadows':False}}
         templates['Team'+str(n)]=model
+    from shared_art import compact
+    compact(part,templates)
     lane={'$className':'Model'}
     W['MorningStreet']=lane
     layout=street()
@@ -73,7 +75,7 @@ def make():
         for p in ps:fill(m,p)
         arts[name]=m
     rs={'$className':'ReplicatedStorage','Art':arts,'CounterEvent':{'$className':'RemoteEvent'}}
-    for name in ['Game','Supply','Layout','Display','Interface','Coach','Records','Ranking','Operations','Economy','Profiles','Griddles']:
+    for name in ['Game','Supply','Layout','Display','Interface','Coach','Records','Ranking','Operations','Economy','Profiles','Griddles','Scenery']:
         rs[name]={'$path':'src/'+name+'.lua'}
     project={'name':'Toast Rush - Morning Club',
         'tree':{'$className':'DataModel','ServerStorage':{'$className':'ServerStorage','Venues':templates},'Workspace':W,'ReplicatedStorage':rs,
@@ -111,14 +113,14 @@ def main():
     print('Luau compiled, analysed',len(scripts),'scripts',flush=True)
     for test in sorted(Path('tests').glob('*.luau')):run('luau',test)
     out=Path('build');out.mkdir(exist_ok=True)
-    binp=out/'ToastRush-v0.8.0-p1.rbxl';xml=binp.with_suffix('.rbxlx')
+    binp=out/'ToastRush-v0.8.0-p2.rbxl';xml=binp.with_suffix('.rbxlx')
     for f in (binp,xml):run('rojo','build','default.project.json','-o',f)
     with tempfile.TemporaryDirectory(dir=R) as tmp:
         t=Path(tmp)/'server.luau'
         t.write_text(Path('tests/transport.txt').read_text().replace('-- INSERT SERVICE HERE',Path('src/Service.server.lua').read_text()))
         run('luau',t)
         client=Path('tests/client.txt').read_text()
-        for module,src in [('GRIDDLES','Griddles'),('DISPLAY','Display'),('INTERFACE','Interface'),('MAIN','Main.client')]:
+        for module,src in [('SCENERY','Scenery'),('GRIDDLES','Griddles'),('DISPLAY','Display'),('INTERFACE','Interface'),('MAIN','Main.client')]:
             mark='-- INSERT '+module+' HERE'
             assert client.count(mark)==1
             client=client.replace(mark,Path('src/'+src+'.lua').read_text())
@@ -157,7 +159,7 @@ def main():
         root=tree.find("Item[@class='%s']"%parent)
         child=next(i for i in root.findall("Item") if i.find('Properties/*[@name="Name"]').text==name)
         kit.append(child)
-    kitfile=out/"ToastRush-v0.8.0-p1-Models.rbxmx"
+    kitfile=out/"ToastRush-v0.8.0-p2-Models.rbxmx"
     ET.ElementTree(kit).write(kitfile,encoding='utf-8')
     kp,ks=parse(kitfile)
     assert not ks and len(kp)==len(xp)-1
@@ -168,7 +170,7 @@ def main():
     for store in streetnode.findall("Item"):
         if store.find('Properties/*[@name="Name"]').text in {'Store'+str(i) for i in range(1,7)}:
             stores.append(store)
-    storefile=out/"ToastRush-v0.8.0-p1-Storefronts.rbxmx"
+    storefile=out/"ToastRush-v0.8.0-p2-Storefronts.rbxmx"
     ET.ElementTree(stores).write(storefile,encoding='utf-8')
     sp,ss=parse(storefile)
     assert not ss and len(stores)==6

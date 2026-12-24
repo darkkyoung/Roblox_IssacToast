@@ -163,6 +163,7 @@ end
 function N:Clone()
     local m=Instance.new(self.ClassName)
     m.Name=self.Name
+    for _,p in ipairs(self:GetChildren()) do p:Clone().Parent=m end
     return m
 end
 function N:PivotTo(cf)
@@ -258,11 +259,55 @@ local game={
 function game:GetService(k) return assert(self[k],"unmocked service "..k) end
 local task={spawn=function(fn,...) coroutine.wrap(fn)(...) end,defer=function(fn,...) fn(...) end,delay=function() end,wait=coroutine.yield}
 local function identity(value) return value end
-if not touch then
-    local function surfaceFactory()
+local function sceneFactory()
+-- INSERT SCENERY HERE
+end
+local function surfaceFactory()
 -- INSERT GRIDDLES HERE
+end
+RS.Scenery=sceneFactory()
+RS.Griddles=surfaceFactory()
+do
+    local storage=Instance.new("Folder")
+    local venues=Instance.new("Folder")
+    function N:SetAttribute(name,val) self[name]=val end
+    function N:GetAttribute(name) return self[name] end
+    for _,name in ipairs({"Cookline","AssemblyBoard","Packing","IngredientRail","Waste","PrepBoard",
+        "Pantry","GuestCounter","Register","Storefront","Griddle"}) do
+        add(add(shop,"Model",name),"Part","Decor")
     end
-    local mount=surfaceFactory().mount
+    add(shop.Cookline,"Part","Cabinet").CanCollide=true
+    add(add(shop,"Model","Backsplash"),"Part","Jar")
+    for n=2,4 do
+        local shell=add(venues,"Model","Team"..n)
+        for i=1,n do add(add(shell,"Model","Grill"..i),"Part","Mat") end
+    end
+    RS.Scenery.publish(shop,venues,storage)
+    RS.VenueArt=storage.VenueArt
+    assert(shop.Cookline.Cabinet and not shop.Cookline.Decor)
+    local render=RS.Scenery.new(RS.Scenery.ready(RS),L,RS.Griddles,street,workspace,function() end)
+    for n=1,4 do
+        local data={phase="play",state={base=480,players=n,level=1}}
+        render(data)
+        local scene=workspace.LocalCafe
+        assert(scene and not street.Parent and not scene:FindFirstChild("Cabinet",true))
+        local num=0
+        for _,part in ipairs(scene:GetDescendants()) do if part.Name=="CookSurface" then num+=1 end end
+        assert(num==n)
+        data.state.level=3
+        render(data)
+        assert(scene==workspace.LocalCafe and scene:FindFirstChild("Mark12",true))
+        render({phase="home"})
+        assert(street.Parent==workspace and not scene.Parent)
+        data.state.base=960
+        render(data)
+        assert(scene==workspace.LocalCafe and scene:GetPivot().Position.X==960)
+    end
+    render({phase="home"})
+    print("PASS local scene 1-4, only collider on server, grill mount/upgrade, lobby restore, reuse at another base")
+end
+if not touch then
+    local mount=RS.Griddles.mount
     for n=1,4 do
         local venue=Instance.new("Model")
         for i=1,n do
