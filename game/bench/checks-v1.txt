@@ -1,0 +1,13 @@
+Synthetic inputs only. No Studio FPS measurements.
+PASS p1 15158 instance paths, compiled Main, one binary chunk changed, XML & binary sources match, recorder a06eb57c86d9aafed558c8f63ebf7c68a96eb464427f728a284986e8c0385dbf
+e16ede4faedcaeb9fb4419b05c451d1a2a1a5920b9877b5bf9a4da37d45fcb9a ToastRush-v0.8.0-p1-Bench-v1.rbxl
+PASS p2 9688 instance paths, compiled Main, one binary chunk changed, XML & binary sources match, recorder a06eb57c86d9aafed558c8f63ebf7c68a96eb464427f728a284986e8c0385dbf
+34a069f593a5242337b5eb4da33d375a76a91f258521ca73c2131bc5dc60ddf1 ToastRush-v0.8.0-p2-Bench-v1.rbxl
+Synthetic input ['TRBENCH1', 'p1', '01234abc-11bb-42cc-aabb-ff0000001234', '1798111718', '6', 'solo_d1_cook_6', '3.100', '48.71', '30.00', '10.00', '597.33', '768.00', '768.00', '3', '1', '1440x820_off', 'END']
+PASS startup, time-weighted FPS, worst frame, low window, focus, pause, failed memory read, transition
+PASS p1 full client regression PC and two touch sizes, P toggle, scenes ['all', 'change', 'coop4_d1_Fridge', 'coop4_d1_Prep', 'home', 'menu', 'solo_d1_Fridge', 'solo_d1_Prep', 'solo_d1_cook_6', 'solo_d1_walk', 'tutorial_d0_cook_6', 'tutorial_d0_walk']
+Synthetic input ['TRBENCH1', 'p2', '01234abc-11bb-42cc-aabb-ff0000001234', '1798111720', '6', 'solo_d1_cook_6', '3.100', '48.71', '30.00', '10.00', '597.33', '768.00', '768.00', '3', '1', '1440x820_off', 'END']
+PASS startup, time-weighted FPS, worst frame, low window, focus, pause, failed memory read, transition
+PASS p2 full client regression PC and two touch sizes, P toggle, scenes ['all', 'change', 'coop4_d1_Fridge', 'coop4_d1_Prep', 'home', 'menu', 'solo_d1_Fridge', 'solo_d1_Prep', 'solo_d1_cook_6', 'solo_d1_walk', 'tutorial_d0_cook_6', 'tutorial_d0_walk']
+PASS HTML script under Node + DOM double, File streams, duplicate/out-of-order sessions, selector, paste, 6 scenes, clean CSV
+PASS mock Luau client print -> actual HTML parser 60.0 → 60.0
