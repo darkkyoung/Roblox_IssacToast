@@ -1,5 +1,5 @@
-"""Script-only update of the hash-pinned v0.7.6 Place pair. Python 3.10+, liblz4.
-Run: python tools/repack.py /path/to/unpacked/ToastRush-v0.7.6.rbxl
+"""Script-only update of the hash-pinned v0.8.0 Place pair. Python 3.10+, liblz4.
+Run: python tools/repack.py /path/to/unpacked/ToastRush-v0.8.0.rbxl
 No geometry or non-script property editing. Fails on unexpected inputs.
 """
 import ctypes as ct
@@ -32,19 +32,6 @@ def chunks(f):
 def u(b,i=0):return struct.unpack_from('<I',b,i)[0]
 def pack(n):return struct.pack('<I',n)
 def label(b):return b[8:8+u(b,4)].decode()
-def refs(b,n):
-    found=[]
-    x=0
-    for i in range(n):
-        v=int.from_bytes(b[i:4*n:n],'big')
-        x+=(v>>1)^-(v&1)
-        found.append(x)
-    return found
-
-def encode(seq):
-    raw=b''.join(struct.pack('>I',(d<<1)^(d>>31)) for d in [x-y for x,y in zip(seq,[0]+seq)])
-    return b''.join(raw[i::4] for i in range(4))
-
 def strings(b):
     o=9+u(b,4)
     assert b[o-1]==1
@@ -64,56 +51,34 @@ def chunk(t,b):
     return struct.pack('<4sIII',t,c,len(b),0)+dest.raw[:c]
 
 classes=('ModuleScript','Script','LocalScript')
-new=['Economy','Griddles','Profiles']
 def patch(f,out,src):
     data=list(chunks(f))
     ids={u(b):label(b) for t,b,_ in data if t==b'INST'}
     names={u(b):strings(b) for t,b,_ in data if t==b'PROP' and ids[u(b)] in classes and label(b)=='Name'}
-    h=f.read_bytes()[:32]
-    count=u(h,20)
-    extra=list(range(count,count+len(new)))
-    buf=bytearray(h[:20]+pack(count+len(new))+h[24:])
+    buf=bytearray(f.read_bytes()[:32])
     for t,b,raw in data:
-        if t==b'INST' and label(b)=='ReplicatedStorage':
-            rs=refs(b[13+u(b,4):],1)[0]
-        if t==b'INST' and label(b)=='ModuleScript':
-            o=9+u(b,4)
-            base=refs(b[o+4:],u(b,o))
-            assert len(base)==len(names[u(b)])
-            names[u(b)].extend(new)
-            b=b[:o]+pack(len(base)+len(extra))+encode(base+extra)
-        elif t==b'PROP' and ids[u(b)] in classes and label(b) in ('Source','Name'):
-            names_or_src=(key if label(b)=='Name' else src[key] for key in names[u(b)])
-            b=b[:9+u(b,4)]+b''.join(pack(len(v))+v for v in (s.encode() for s in names_or_src))
-        elif t==b'PRNT':
-            assert b[0]==0 and u(b,1)==count
-            children=refs(b[5:],count)
-            parents=refs(b[5+4*count:],count)
-            assert sorted(children)==list(range(count))
-            i=children.index(rs)
-            children[i:i]=extra
-            parents[i:i]=[rs]*len(extra)
-            b=b[:1]+pack(len(children))+encode(children)+encode(parents)
-        else:
-            buf.extend(raw)
-            continue
-        buf.extend(chunk(t,b))
+        if t==b'PROP' and ids[u(b)] in classes and label(b)=='Source':
+            values=[src[name] for name in names[u(b)]]
+            if values!=strings(b):
+                assert ids[u(b)]!='Script'
+                b=b[:9+u(b,4)]+b''.join(pack(len(v))+v for v in (s.encode() for s in values))
+                raw=chunk(t,b)
+        buf.extend(raw)
     out.write_bytes(buf)
 
 def xml(f,out,src):
     tree=ET.parse(f)
-    mx=max(int(a.get('referent')) for a in tree.iter('Item'))
+    changes=set()
     for a in tree.iter('Item'):
         if a.get('class') in classes:
             props={p.get('name'):p for p in a.find('Properties')}
-            props['Source'].text=src[props['Name'].text]
-    root=tree.find('Item[@class="ReplicatedStorage"]')
-    for i,k in enumerate(new,1):
-        item=ET.SubElement(root,'Item',{'class':'ModuleScript','referent':str(mx+i)})
-        props=ET.SubElement(item,'Properties')
-        for name,value in [('Name',k),('Source',src[k])]:
-            ET.SubElement(props,'string',name=name).text=value
+            name=props['Name'].text
+            if props['Source'].text!=src[name]:
+                changes.add(name)
+                props['Source'].text=src[name]
+    assert changes=={'Interface','Display','Main'},changes
     tree.write(out,encoding='utf-8')
+    print('PASS changed only',sorted(changes))
 
 def verify(before,out,src):
     # Separate reference reader for verification.
@@ -138,13 +103,14 @@ def verify(before,out,src):
             o=9+len(key)
             by_class[u(b)]=key
             instances[key]=read(b[o+4:o+4+4*u(b,o)],u(b,o))
-            if key=='ModuleScript':continue
+            assert raw==raw0
         if t==b'PROP' and by_class[u(b)] in classes and label(b) in ('Name','Source'):
+            if label(b)=='Name' or by_class[u(b)]=='Script':assert raw==raw0
             dest=keys if label(b)=='Name' else code
             dest.update(zip(instances[by_class[u(b)]],strings(b),strict=True))
             continue
         if t==b'PRNT':
-            assert u(b,1)==count
+            assert raw==raw0 and u(b,1)==count
             parent=dict(zip(read(b[5:5+4*count],count),read(b[5+4*count:],count)))
             continue
         assert raw==raw0
@@ -178,11 +144,11 @@ if __name__=='__main__':
     if not __debug__:raise RuntimeError('Do not disable assertions')
     f=Path(sys.argv[1]).resolve()
     root=Path(__file__).resolve().parents[1]
-    for line in (root/'SHA256SUMS-v0.7.6.txt').read_text().splitlines()[:2]:
+    for line in (root/'SHA256SUMS-v0.8.0.txt').read_text().splitlines()[:2]:
         sha,name=line.split()
         assert hashlib.sha256(f.with_suffix(Path(name).suffix).read_bytes()).hexdigest()==sha
     src={p.stem.split('.')[0]:p.read_text() for p in (root/'src').glob('*.lua')}
-    out=root/'build/ToastRush-v0.8.0.rbxl'
+    out=root/'build/ToastRush-v0.8.0-p1.rbxl'
     out.parent.mkdir(exist_ok=True)
     patch(f,out,src)
     xml(f.with_suffix('.rbxlx'),out.with_suffix('.rbxlx'),src)

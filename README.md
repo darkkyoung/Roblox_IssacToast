@@ -1,15 +1,17 @@
 # FILAMENT — Toast Rush! (가칭)
 
 > Roblox 1~4인 협동 토스트 조리 게임. 기획 기준 v0.2 · 2026-12-07 (KST).
-> 현재 개발 기준: **v0.8.0 (Phase 5) · 구현/자동검사/빌드 완료, 새 버전 실제 Studio 검수 대기.** v0.7.5 실제 멀티 핵심 6/6 PASS 보존. 기존 main/이전 브랜치 유지, 공개 배포 전.
+> 현재 개발 기준: **v0.8.0-p1 (Phase 5) · 구현/자동검사/빌드 완료, 새 버전 실제 Studio 검수 대기.** v0.7.5 실제 멀티 핵심 6/6 PASS 보존. 기존 main/이전 브랜치 유지, 공개 배포 전.
 
 실제 한국식 토스트 메뉴 구성에서 영감을 얻어 주문을 받고, 철판에서 재료를 굽고, 조립·포장하여 손님에게 제공한다. 공용 로비에서 쉬움/보통/어려움 방을 선택하고 최대 4명이 같은 주방에서 협력한다. 혼자서도 시작할 수 있다.
 
 ## 현재 실행·검수 및 다음 작업
 
-- [현재 게임 README / 실행 파일](game/README.md) · [RBXL 다운로드](game/build/ToastRush-v0.8.0.rbxl) · [Play ZIP](game/build/ToastRush-v0.8.0-Play.zip)
+[성능 패치와 비교 결과](game/PERFORMANCE-v0.8.0-p1.md) · [UI 미리보기](game/preview/ToastRush-v0.8.0-p1-UI.png)
+
+- [현재 게임 README / 실행 파일](game/README.md) · [RBXL 다운로드](game/build/ToastRush-v0.8.0-p1.rbxl) · [Play ZIP](game/build/ToastRush-v0.8.0-p1-Play.zip)
 - [Phase 4·5 통합 실기 검수](game/STUDIO_QA.md) · [v0.7.5 사용자 검수 결과](game/STUDIO_QA-v0.7.5.md) · [현재 변경·자동검사 기록](game/DEVLOG.md)
-- [Phase 5 코인·장비 보고](game/PHASE_5_REPORT.md) · [빌드 해시](game/SHA256SUMS-v0.8.0.txt) · [v0.7.6 보존본](game/build/ToastRush-v0.7.6.rbxl)
+- [Phase 5 코인·장비 보고](game/PHASE_5_REPORT.md) · [빌드 해시](game/SHA256SUMS-v0.8.0-p1.txt) · [v0.7.6 보존본](game/build/ToastRush-v0.7.6.rbxl)
 - [Phase 4 구현 결과](game/PHASE_4_REPORT.md) · [상세 계획](work/PHASE_4_V076.md) · [최신 전체 로드맵](ROADMAP.md)
 
 아래 초기 기획서는 역사적 기준이며 실제 구현과 다를 수 있다. 최신 개발 상태·수치는 game/README.md와 ROADMAP.md 및 최신 work 문서를 우선한다.

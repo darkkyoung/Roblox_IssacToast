@@ -1,12 +1,15 @@
-TOAST RUSH    /    v0.8.0    /    BAKERY ROW
+TOAST RUSH    /    v0.8.0-p1    /    BAKERY ROW
 한국식 토스트 거리  ·  1~4인
 
 ■ Studio에서 실행
-압축을 풀고 Roblox Studio의 파일 열기에서 ToastRush-v0.8.0.rbxl을 선택하세요.
-같은 내용의 XML 버전은 ToastRush-v0.8.0.rbxlx입니다. 둘 중 하나만 열면 됩니다.
-소스를 직접 빌드한 build 폴더에서는 ToastRush-v0.8.0.rbxl 또는 ToastRush-v0.8.0.rbxlx를 엽니다.
+압축을 풀고 Roblox Studio의 파일 열기에서 ToastRush-v0.8.0-p1.rbxl을 선택하세요.
+같은 내용의 XML 버전은 ToastRush-v0.8.0-p1.rbxlx입니다. 둘 중 하나만 열면 됩니다.
+소스를 직접 빌드한 build 폴더에서는 ToastRush-v0.8.0-p1.rbxl 또는 ToastRush-v0.8.0-p1.rbxlx를 엽니다.
 Play(F5)로 시작하세요. Run(F8)은 플레이어가 없어 조리 화면이 열리지 않습니다.
 재료와 손님은 플레이할 때 표시됩니다. 별도 에셋 설치나 명령 파일은 필요 없습니다.
+
+■ 성능 패치
+K → 실시간 그림자 기본값은 꺼짐입니다. 주문 전표와 레시피는 2D입니다. 카메라·클릭·뒤집기는 입력마다 판정합니다.
 
 ■ Phase 5 장비 상점
 쉬움 싱글에서 토스트 한 개를 정확하게 전달하고 영업 종료 → 점수 정산을 선택하면 +10 C입니다.

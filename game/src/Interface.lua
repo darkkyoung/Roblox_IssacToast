@@ -3,7 +3,7 @@ local RS=game:GetService("ReplicatedStorage")
 local G=require(RS:WaitForChild("Game"))
 local Layout=require(RS:WaitForChild("Layout"))
 local Coach=require(RS:WaitForChild("Coach"))
-local Display=require(RS:WaitForChild("Display"))
+local Lighting=game:GetService("Lighting")
 local UIS=game:GetService("UserInputService")
 local Ranking=require(RS:WaitForChild("Ranking"))
 local E=G.Economy
@@ -11,15 +11,15 @@ local UI={}
 UI.__index=UI
 local at=UDim2.fromOffset
 local rgb=Color3.fromRGB
-local ink=rgb(31,42,47)
-local muted=rgb(86,90,84)
-local paper=rgb(255,249,231)
+local ink=rgb(38,36,47)
+local muted=rgb(99,75,61)
+local paper=rgb(255,246,222)
 local white=rgb(255,255,249)
-local orange=rgb(252,182,55)
-local red=rgb(196,55,39)
-local teal=rgb(11,105,91)
-local mint=rgb(132,242,193)
-local dim=rgb(230,225,205)
+local orange=rgb(255,182,59)
+local red=rgb(196,53,35)
+local teal=rgb(9,107,92)
+local mint=rgb(132,237,199)
+local dim=rgb(243,222,187)
 local function box(parent,x,y,w,h,color,rad,kind)
     local f=Instance.new(kind or "Frame")
     f.BorderSizePixel=0;f.Size=at(w,h);f.Position=at(x,y)
@@ -37,26 +37,84 @@ local function label(parent,text,x,y,w,h,size,color,left)
     t.TextWrapped=true;t.RichText=false
     return t
 end
+local crust=rgb(94,46,29)
+local caramel=rgb(237,134,47)
+local tomato=rgb(226,73,43)
+local function edge(f,color,thickness)
+    local line=Instance.new("UIStroke")
+    line.Color=color;line.Thickness=thickness or 2
+    line.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;line.Parent=f
+end
 local function btn(parent,text,x,y,w,h,color,tc,fn,size)
     local b=box(parent,x,y,w,h,color,math.min(12,h/3),"TextButton")
     b.Font=Enum.Font.GothamBold;b.Text=text;b.TextColor3=tc;b.TextSize=size or 18
+    if color and h>=38 then
+        edge(b,color==ink and rgb(74,60,61) or color==teal and rgb(6,79,71) or color==paper and crust or color==orange and caramel or color,1.6)
+    end
     b.Activated:Connect(fn)
     return b
 end
+-- A flat recipe illustration with actual filling colors. No offscreen 3D camera.
+local colors={Egg=rgb(255,206,61),Ham=rgb(247,119,114),Bacon=rgb(185,61,44),
+    Pickle=rgb(47,136,78),Cabbage=rgb(135,185,60),Cheese=rgb(255,159,30),Sauce=tomato}
 local function icon(parent,r,x,y,w)
-    return Display.icon(box(parent,x,y,w,w),r)
+    local root=box(parent,x,y,w,w)
+    root.Name="ToastArt"
+    local function part(a,b,c,d,color,radius,angle)
+        local m=box(root,a*w/64,b*w/64,c*w/64,d*w/64,color,radius and radius*w/64)
+        if angle then m.Rotation=angle end
+        return m
+    end
+    local layers=G.recipes[r].layers
+    local n=#layers-2
+    local top=35-n*3.6
+    part(6,49,52,7,rgb(213,156,97),4).BackgroundTransparency=.43
+    part(6,top,52,53-top,crust,8)
+    part(9,40,46,10,caramel,6)
+    part(11,41,42,5,rgb(255,208,114),3)
+    for i=2,#layers-1 do
+        local k=layers[i]
+        local dy=43-(i-1)*3.6
+        part(i%2==0 and 4 or 7,dy,52,4.5,colors[k],2,i%2==0 and -3 or 2)
+        if k=="Cheese" then part(37,dy+.4,7,7,colors[k],1,45) end
+    end
+    part(5,top-10,54,19,crust,8)
+    part(7,top-11,50,17,caramel,7)
+    part(8,top-12,48,15,rgb(255,204,104),7)
+    part(12,top-10,40,4,rgb(255,231,157),2)
+    for i=0,2 do part(18+10*i,top-9,4,10,rgb(170,74,32),2,32) end
+    return root
+end
+local function checks(root,x,y,n,size,c)
+    for i=0,n-1 do box(root,x+i*size,y+i%2*size,size,size,c) end
+end
+local function egg(root,x,y)
+    local e=box(root,x,y,39,31,white,15)
+    e.Rotation=-12
+    edge(e,crust,1.5)
+    box(e,3,-3,21,20,white,10)
+    box(e,11,6,19,19,caramel,10)
+    box(e,11,5,18,17,orange,9)
+    box(e,15,8,6,4,white,2)
 end
 local function card(parent,x,y,w,h)
     local sh=box(parent,x,y+5,w,h,ink,19)
     sh.BackgroundTransparency=.54
-    return box(parent,x,y,w,h,paper,19)
+    local body=box(parent,x,y,w,h,paper,19)
+    edge(body,crust,2.5)
+    local count=math.floor((w-50)/24)
+    local dx=(w-count*24)*.5
+    for i=0,count-1 do
+        box(body,dx+24*i,-3,24,12,i%2==0 and tomato or rgb(255,205,130),5)
+    end
+    return body
 end
 local function seconds(t)
     local n=math.max(0,math.ceil(t))
     return string.format("%d:%02d",math.floor(n/60),n%60)
 end
 function UI.new(player,uid,send,touch)
-    local self=setmetatable({uid=uid,send=send,touch=touch,settings={music=.27,effects=.8,sensitivity=1,light=0,help=true},
+    local self=setmetatable({uid=uid,send=send,touch=touch,settings={music=.27,effects=.8,sensitivity=1,light=0,help=true,shadows=false},
         cards={},marks={},messageUntil=0,selected=1},UI)
     UIS.InputChanged:Connect(function(input)
         local drag=self.drag
@@ -73,6 +131,8 @@ function UI.new(player,uid,send,touch)
     gui.ScreenInsets=Enum.ScreenInsets.None;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
     gui.Parent=player:WaitForChild("PlayerGui")
     self.gui=gui
+    Lighting.GlobalShadows=false
+    self.emptyRows={};self.rankSheets={};self.pinEpoch=0
     self.ranks={};self.previousRanks={};self.season=1;self.previousSeason=0;self.archive=false;self.category=1;self.party=2;self.tier=1;self.duelFilter=1
     self.root=box(gui,0,0,1280,720)
     self.scale=Instance.new("UIScale");self.scale.Parent=self.root
@@ -83,14 +143,27 @@ function UI.new(player,uid,send,touch)
     self.transitionLayer.ZIndex=30;self.transitionLayer.Visible=false
     local h=self.hud
     self.score=box(h,18,66,240,86,ink,15)
-    self.clock=label(self.score,"",12,7,100,46,27,orange)
-    self.points=label(self.score,"",115,5,114,26,19,white)
-    self.combo=label(self.score,"",111,30,122,22,15,mint)
-    self.stageStrip=box(self.score,10,55,220,24,rgb(48,65,65),8)
+    edge(self.score,crust)
+    egg(self.score,10,14)
+    self.clock=label(self.score,"",51,4,90,46,23,orange)
+    box(self.score,141,10,2,33,rgb(93,80,85),1)
+    self.points=label(self.score,"",146,3,92,26,18,white)
+    self.combo=label(self.score,"",139,29,101,20,14,mint)
+    for _,line in ipairs({self.points,self.combo}) do
+        local cap=Instance.new("UITextSizeConstraint")
+        cap.MinTextSize=10;cap.MaxTextSize=line.TextSize;cap.Parent=line
+        line.TextWrapped=false;line.TextScaled=true
+    end
+    self.stageStrip=box(self.score,10,54,220,24,rgb(62,57,72),8)
     self.stageFill=box(self.stageStrip,0,0,0,24,teal,8)
     self.stageText=label(self.stageStrip,"",4,0,212,24,13,white)
     self.stageText.TextScaled=true
+    self.apron=box(self.score,12,55,216,20)
+    checks(self.apron,0,5,8,5,orange)
+    checks(self.apron,176,5,8,5,orange)
+    label(self.apron,"TOAST  RUSH",41,0,134,20,15,paper)
     self.guide=box(h,0,0,544,56,ink,17)
+    edge(self.guide,crust)
     self.pill=box(self.guide,8,8,96,40,orange,12)
     self.held=label(self.pill,"",0,0,96,40,16,ink)
     self.tip=label(self.guide,"",112,4,421,48,18,white)
@@ -125,14 +198,21 @@ function UI.new(player,uid,send,touch)
     self.flip=btn(h,"뒤집기",0,0,120,56,orange,ink,function() self:doFlip() end,20)
     for i=1,3 do
         local f=box(h,0,0,242,100,paper,13)
-        local band=box(f,0,0,11,100,teal,10)
+        f.Name="OrderTicket"..i;edge(f,crust,2)
+        local band=box(f,10,8,6,23,teal,3)
         local t={f=f,band=band}
-        t.title=label(f,"",23,5,158,30,19,ink,true)
-        t.time=label(f,"",177,5,61,30,16,teal)
-        t.thumb=box(f,16,31,60,60)
-        t.info=label(f,"",75,31,162,54,15,muted,true)
-        t.bar=box(f,21,88,208,6,dim,3)
-        t.fill=box(t.bar,0,0,208,6,teal,3)
+        t.title=label(f,"",22,4,145,30,17,ink,true)
+        t.title.TextWrapped=false;t.title.TextScaled=true
+        local limit=Instance.new("UITextSizeConstraint");limit.MaxTextSize=18;limit.MinTextSize=12;limit.Parent=t.title
+        t.clockBase=box(f,169,6,65,26,teal,9)
+        t.time=label(t.clockBase,"",0,0,65,26,16,white)
+        for j=0,16 do box(f,11+13*j,36,8,1,rgb(203,157,109)) end
+        t.thumb=box(f,8,36,56,56)
+        t.info=label(f,"",69,39,166,46,14,muted,true)
+        t.info.TextScaled=true
+        local cap=Instance.new("UITextSizeConstraint");cap.MinTextSize=11;cap.MaxTextSize=15;cap.Parent=t.info
+        t.bar=box(f,13,88,216,6,dim,3)
+        t.fill=box(t.bar,0,0,216,6,teal,3)
         local hit=btn(f,"",0,0,242,100,nil,white,function()
             if self.data.phase=="play" and self.data.state.orders[i] then
                 self.selected=self.data.state.orders[i].recipe;self:open("book")
@@ -177,7 +257,9 @@ function UI:resize(v)
     self.duel.Position=at(18,math.ceil(60/k)+137)
     self.recipe.Position=at(18,h-70)
     self.settingsBtn.Position=at(138,h-70)
-    self.guide.Position=at((w-544)/2-(compact and 0 or 36),h-(compact and 133 or 74))
+    local center=(w-544)/2-(compact and 0 or 36)
+    -- Leave room for an undo button on 16:9 screens and for touch on narrow ones.
+    self.guide.Position=at(center,h-(compact and 133 or 74))
     self.hint.Position=at((w-476)/2,h-(compact and 171 or 114))
     self.msg.Position=at((w-490)/2,h-(compact and 222 or 166))
     self:exitLayout(self.data and self.data.phase=="play" and self.data.state.cooks[self.uid]==true)
@@ -208,7 +290,7 @@ function UI:update(data,notice)
     if self.confirm and data.profile and old and old.profile and
         (data.profile.revision~=old.profile.revision or data.purchasePending) then self.confirm=nil end
     if not old or old.phase~=data.phase or old.room~=data.room then
-        self.modal=nil;self.messageUntil=0;self.selected=(data.state and data.state.orders[1] and data.state.orders[1].recipe) or 1
+        self.modal=nil;self.confirm=nil;self.messageUntil=0;self.selected=(data.state and data.state.orders[1] and data.state.orders[1].recipe) or 1
     end
     if data.tutorialReturn and data.phase=="end" then
         self:startTransition("success",data.tutorialReturn,3.4,data)
@@ -217,7 +299,12 @@ function UI:update(data,notice)
     elseif self.transition and (data.phase~="play" or self.transition.room~=data.room) and self.transition.kind~="success" then
         self.transition=nil;self.transitionLayer.Visible=false
     end
-    if data.phase~="play" or not old or old.phase~=data.phase or old.room~=data.room then self:draw() end
+    if data.phase~="play" or not old or old.phase~=data.phase or old.room~=data.room then
+        local stable=old and old.phase=="home" and data.phase=="home" and old.profile and data.profile
+            and old.profile.status==data.profile.status and old.profile.revision==data.profile.revision
+            and old.shopMessage==data.shopMessage and old.purchasePending==data.purchasePending and old.best==data.best
+        if not stable or self.modal=="shops" or self.modal=="battle" then self:draw() end
+    end
     if data.phase=="play" then
         self:notice(notice)
         local s=data.state
@@ -254,7 +341,7 @@ function UI:update(data,notice)
                 t.title.Text="#"..o.id.."  "..def.name..(o.quantity>1 and " ×"..o.left or "")
                 t.title.TextSize=(o.quantity>1 or o.id>=100) and 16 or 19
                 if t.recipe~=o.recipe then
-                    t.thumb:ClearAllChildren();Display.icon(t.thumb,o.recipe);t.recipe=o.recipe
+                    t.thumb:ClearAllChildren();icon(t.thumb,o.recipe,0,0,56);t.recipe=o.recipe
                     local list={}
                     for j=2,#def.layers-1 do table.insert(list,G.names[def.layers[j]]) end
                     t.fillings=table.concat(list,"  ")
@@ -362,7 +449,7 @@ function UI:paintRanks(force)
             if j==category and self.ranks[key] and #self.ranks[key]>0 then table.insert(pool,key) end
         end
         local key=#pool>0 and pool[1+index%#pool] or ({"P11","P21","B1"})[j]
-        local rows=self.ranks[key] or {}
+        local rows=self.ranks[key] or self.emptyRows
         local gui=paperPart:FindFirstChild("Season")
         if not gui then
             gui=Instance.new("SurfaceGui");gui.Name="Season"
@@ -371,16 +458,30 @@ function UI:paintRanks(force)
             gui.CanvasSize=Vector2.new(1120,940);gui.LightInfluence=0
             gui.ZOffset=.08;gui.MaxDistance=120;gui.Parent=paperPart
         end
-        gui:ClearAllChildren()
-        local band=box(gui,24,14,1072,76,({teal,red,ink})[j],14)
-        label(band,"S"..self.season.."   ·   "..Ranking.title(key),0,0,1072,76,42,white)
-        for i=1,10 do
-            local y=98+82*(i-1)
-            local e=rows[i]
-            label(gui,tostring(i),33,y,76,76,39,ink)
-            local text=label(gui,e and e.name or (i==1 and "첫 기록을 기다려요" or "—"),131,y+11,709,54,42,e and ink or muted,true)
-            text.TextScaled=true;text.TextWrapped=false
-            label(gui,tally(e,key),846,y,252,76,39,teal)
+        local sheet=self.rankSheets[j]
+        if not sheet or sheet.gui~=gui then
+            gui:ClearAllChildren()
+            sheet={gui=gui}
+            self.rankSheets[j]=sheet
+            local band=box(gui,24,14,1072,76,({teal,red,ink})[j],14)
+            sheet.title=label(band,"",0,0,1072,76,42,white)
+            for i=1,10 do
+                local y=98+82*(i-1)
+                label(gui,tostring(i),33,y,76,76,39,ink)
+                local text=label(gui,"",131,y+11,709,54,42,ink,true)
+                text.TextScaled=true;text.TextWrapped=false
+                sheet[i]={name=text,value=label(gui,"",846,y,252,76,39,teal)}
+            end
+        end
+        if sheet.rows~=rows or sheet.season~=self.season or sheet.key~=key then
+            sheet.rows=rows;sheet.season=self.season;sheet.key=key
+            sheet.title.Text="S"..self.season.."   ·   "..Ranking.title(key)
+            for i=1,10 do
+                local e=rows[i]
+                sheet[i].name.Text=e and e.name or (i==1 and "첫 기록을 기다려요" or "—")
+                sheet[i].name.TextColor3=e and ink or muted
+                sheet[i].value.Text=tally(e,key)
+            end
         end
     end
 end
@@ -437,6 +538,10 @@ function UI:draw()
     local d=self.data
     if not d then return end
     local mode=self.modal or d.phase
+    if self.recipeSheet then
+        if self.recipeSheet.w==self.w and self.recipeSheet.h==self.h then self.recipeSheet.layer.Parent=nil
+        else self.recipeSheet.layer:Destroy();self.recipeSheet=nil end
+    end
     self.overlay:ClearAllChildren()
     self.overlay.Visible=mode~="play";self.hud.Visible=mode=="play"
     self.board.Visible=mode=="play"
@@ -463,11 +568,22 @@ function UI:draw()
         end
         return
     end
-    local shade=box(self.overlay,0,0,w,h,ink)
+    if mode=="book" and self.recipeSheet then
+        local b=self.recipeSheet
+        b.layer.Parent=self.overlay
+        for i,row in ipairs(b.rows) do row.BackgroundColor3=i==self.selected and rgb(255,225,146) or white end
+        return
+    end
+    local holder=self.overlay
+    if mode=="book" then
+        holder=box(self.overlay,0,0,w,h)
+        self.recipeSheet={layer=holder,rows={},w=w,h=h}
+    end
+    local shade=box(holder,0,0,w,h,ink)
     shade.BackgroundTransparency=.38;shade.Active=true
     local function dialog(pw,ph)
         local scale=math.min(1,(w-30)/pw,(h-56)/ph)
-        local root=box(self.overlay,(w-pw*scale)/2,(h-ph*scale)/2+10,pw,ph)
+        local root=box(holder,(w-pw*scale)/2,(h-ph*scale)/2+10,pw,ph)
         local u=Instance.new("UIScale");u.Scale=scale;u.Parent=root
         return card(root,0,0,pw,ph)
     end
@@ -476,9 +592,13 @@ function UI:draw()
     if mode=="equipment" and d.profile then
         local p=d.profile
         local f=dialog(678,594)
-        label(f,"장비 상점",24,12,235,53,29,ink,true)
+        label(f,"장비 상점",24,12,200,53,29,ink,true)
+        checks(f,195,30,10,8,caramel)
         local wallet=box(f,305,17,234,43,ink,12)
-        label(wallet,p.coins.." C",4,0,226,43,22,orange)
+        local coin=box(wallet,15,9,26,26,caramel,13)
+        box(coin,0,-2,26,25,orange,13)
+        label(coin,"C",0,-3,26,25,17,crust)
+        label(wallet,p.coins.." C",41,0,183,43,22,orange)
         btn(f,"닫기",553,17,102,43,dim,ink,close)
         local storage=p.temporary and "임시 기록 · 서버가 종료되면 초기화" or "비공개 QA 저장"
         label(f,storage,25,62,626,28,15,muted,true)
@@ -488,7 +608,8 @@ function UI:draw()
             local price=spec.prices[level]
             local r=box(f,20,98+(i-1)*115,638,106,white,15)
             symbol(r,key,({mint,rgb(248,219,153),rgb(164,204,230)})[i])
-            label(r,spec.name.."  Lv."..level,112,7,284,32,20,ink,true)
+            label(r,spec.name.."  Lv."..level,112,7,165,32,20,ink,true)
+            for j=1,3 do box(r,283+25*j,19,21,8,j<=level and teal or dim,4) end
             local n=spec.sizes[level]
             label(r,n..spec.unit..(price and "   →   "..spec.sizes[level+1]..spec.unit or "   ·   최고 단계"),112,36,310,32,19,teal,true)
             label(r,spec.hint,112,68,337,27,14,muted,true)
@@ -667,9 +788,17 @@ function UI:draw()
         btn(f,"닫기",878,19,96,42,ink,white,close)
         for i,recipe in ipairs(G.recipes) do
             local row=box(f,22+((i-1)%2)*480,80+math.floor((i-1)/2)*105,470,96,i==self.selected and rgb(255,225,146) or white,12)
+            self.recipeSheet.rows[i]=row
             icon(row,i,8,4,88)
             label(row,recipe.name.."   ·   "..recipe.price.."점",109,9,350,28,20,ink,true)
-            label(row,Coach.list(G,i,"  ›  "),109,36,351,52,16,muted,true)
+            local sequence=Coach.list(G,i," › ")
+            if #recipe.layers>=8 then
+                local half=math.ceil(#recipe.layers/2)
+                local names={}
+                for j,k in ipairs(recipe.layers) do names[j]=G.names[k] end
+                sequence=table.concat(names," › ",1,half).."\n"..table.concat(names," › ",half+1)
+            end
+            label(row,sequence,109,36,351,52,16,muted,true)
         end
         label(f,"한 면 기준   식빵 3초     계란 4초     햄 3초     베이컨 3.5초       /       영업 시간은 계속 흘러요",15,507,964,50,17,teal)
     elseif mode=="quit" then
@@ -682,7 +811,7 @@ function UI:draw()
     elseif mode=="settings" then
         local opt=self.settings
         local f=dialog(570,536)
-        label(f,"v0.8.0",340,20,88,47,17,muted)
+        label(f,"v0.8.0-p1",316,20,118,47,16,muted)
         label(f,self.touch and "환경 설정" or "환경 설정 [K]",28,17,360,53,29,ink,true)
         btn(f,"닫기",442,22,100,43,ink,white,close)
         local function volume(key,title,y)
@@ -711,11 +840,17 @@ function UI:draw()
         end
         volume("music","배경 음악",79)
         volume("effects","효과음",132)
-        local function toggle(key,title,y)
-            label(f,title,28,y,300,48,19,ink,true)
-            btn(f,opt[key] and "켜짐" or "꺼짐",367,y,149,48,opt[key] and teal or muted,white,function() opt[key]=not opt[key];self:draw() end)
+        local function option(key,title,x)
+            label(f,title,x,189,153,48,17,ink,true)
+            local control=btn(f,opt[key] and "켜짐" or "꺼짐",x+156,191,88,44,opt[key] and teal or muted,white,function()
+                opt[key]=not opt[key]
+                if key=="shadows" then Lighting.GlobalShadows=opt[key] end
+                self:draw()
+            end,16)
+            control.Name="Option_"..key
         end
-        toggle("help","다음 행동 안내",189)
+        option("help","다음 행동 안내",28)
+        option("shadows","실시간 그림자",298)
         local function slider(key,title,y,step,lo,hi)
             label(f,title,28,y,210,48,19,ink,true)
             local function change(n) opt[key]=math.clamp(opt[key]+n,lo,hi);self:draw() end
@@ -745,18 +880,25 @@ function UI:pin(name,pos,txt,c,tc,fill,width)
     if not mark then
         mark=marker(self.board,width);self.marks[name]=mark
     end
+    mark.last=self.pinEpoch
     local p,seen=workspace.CurrentCamera:WorldToViewportPoint(pos)
-    mark.f.Visible=seen
+    if mark.f.Visible~=seen then mark.f.Visible=seen end
     if seen then
         local x,y=p.X/self.k-width/2,p.Y/self.k-14
         if name=="next" and x<266 and y<math.ceil(60/self.k)+64 then
             y=math.ceil(60/self.k)+64
             if x<136 then x=136 end
         end
-        mark.f.Position=at(x,y)
+        if name:match("^Cold_")==nil then
+            x=math.floor(x+.5);y=math.floor(y+.5)
+            if mark.x~=x or mark.y~=y then mark.x=x;mark.y=y;mark.f.Position=at(x,y) end
+        end
         mark.f.BackgroundColor3=c;mark.text.Text=txt;mark.text.TextColor3=tc
         mark.line.Visible=fill~=nil
-        if fill then mark.line.Size=at(math.clamp(fill,0,1)*(width-10),4) end
+        if fill then
+            local px=math.floor(math.clamp(fill,0,1)*(width-10))
+            if mark.px~=px then mark.px=px;mark.line.Size=at(px,4) end
+        end
     end
 end
 function UI:pinTarget(pos)
@@ -776,6 +918,15 @@ function UI:pinTarget(pos)
     return nil
 end
 function UI:step(now,hover,pointer,view)
+    local prior=self.pinEpoch
+    self:refresh(now,hover,pointer,view)
+    if prior~=self.pinEpoch then
+        for _,m in pairs(self.marks) do
+            if m.last~=self.pinEpoch and m.f.Visible then m.f.Visible=false end
+        end
+    end
+end
+function UI:refresh(now,hover,pointer,view)
     local d=self.data
     if not d then return end
     if d.phase=="queue" and d.countdown and self.countLabel and self.countLabel.Parent then
@@ -813,12 +964,14 @@ function UI:step(now,hover,pointer,view)
             deadline and "현재 페이지  ·  "..#s.orders.."건  ·  "..seconds(deadline-now) or "주문 대기")
     end
     local _,rushStage,progress,nextStage=G.Operations.phase(s,now)
+    self.apron.Visible=practice
     self.stageStrip.Visible=not practice
-    self.stageFill.Size=at(220*progress,24)
+    local filled=math.floor(220*progress)
+    if self.lastStageWidth~=filled then self.lastStageWidth=filled;self.stageFill.Size=at(filled,24) end
     self.stageFill.BackgroundColor3=rushStage>=3 and red or teal
     self.stageText.Text="STAGE "..rushStage.."  ·  "..(rushStage==4 and "최대 혼잡" or "다음 "..seconds(nextStage))
     self.clock.Text=practice and "연습" or s.ends and seconds(s.ends-now) or "평판 "..s.reputation
-    self.clock.TextSize=practice and 27 or s.ends and 25 or 20
+    self.clock.TextSize=practice and 23 or s.ends and 22 or 17
     if s.ends and s.ends-now<=30 then
         self.combo.Text="FINAL RUSH"
         self.combo.TextColor3=orange
@@ -840,12 +993,15 @@ function UI:step(now,hover,pointer,view)
         local remain=o.expires-now
         local bar=remain<15 and red or teal
         t.time.Text=practice and "연습" or seconds(remain)
-        t.time.TextColor3=bar;t.band.BackgroundColor3=bar;t.fill.BackgroundColor3=bar
-        t.fill.Size=at(208*math.clamp(remain/(o.expires-o.created),0,1),6)
+        if t.barColor~=bar then
+            t.clockBase.BackgroundColor3=bar;t.band.BackgroundColor3=bar;t.fill.BackgroundColor3=bar;t.barColor=bar
+        end
+        local width=practice and 216 or math.floor(216*math.clamp(remain/(o.expires-o.created),0,1))
+        if t.fillWidth~=width then t.fillWidth=width;t.fill.Size=at(width,6) end
     end
     self.flip.Visible=false
     self.over.Visible=false
-    for _,m in pairs(self.marks) do m.f.Visible=false end
+    self.pinEpoch+=1
     if mode=="Fridge" then
         for i,k in ipairs(G.ingredients) do
             local key="Cold_"..k

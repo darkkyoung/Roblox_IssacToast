@@ -111,7 +111,7 @@ def main():
     print('Luau compiled, analysed',len(scripts),'scripts',flush=True)
     for test in sorted(Path('tests').glob('*.luau')):run('luau',test)
     out=Path('build');out.mkdir(exist_ok=True)
-    binp=out/'ToastRush-v0.8.0.rbxl';xml=binp.with_suffix('.rbxlx')
+    binp=out/'ToastRush-v0.8.0-p1.rbxl';xml=binp.with_suffix('.rbxlx')
     for f in (binp,xml):run('rojo','build','default.project.json','-o',f)
     with tempfile.TemporaryDirectory(dir=R) as tmp:
         t=Path(tmp)/'server.luau'
@@ -157,7 +157,7 @@ def main():
         root=tree.find("Item[@class='%s']"%parent)
         child=next(i for i in root.findall("Item") if i.find('Properties/*[@name="Name"]').text==name)
         kit.append(child)
-    kitfile=out/"ToastRush-v0.8.0-Models.rbxmx"
+    kitfile=out/"ToastRush-v0.8.0-p1-Models.rbxmx"
     ET.ElementTree(kit).write(kitfile,encoding='utf-8')
     kp,ks=parse(kitfile)
     assert not ks and len(kp)==len(xp)-1
@@ -168,7 +168,7 @@ def main():
     for store in streetnode.findall("Item"):
         if store.find('Properties/*[@name="Name"]').text in {'Store'+str(i) for i in range(1,7)}:
             stores.append(store)
-    storefile=out/"ToastRush-v0.8.0-Storefronts.rbxmx"
+    storefile=out/"ToastRush-v0.8.0-p1-Storefronts.rbxmx"
     ET.ElementTree(stores).write(storefile,encoding='utf-8')
     sp,ss=parse(storefile)
     assert not ss and len(stores)==6
