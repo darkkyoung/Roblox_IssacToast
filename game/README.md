@@ -1,4 +1,6 @@
-# Toast Rush · v0.8.0-p2 · Bakery Row
+# Toast Rush · GitHub v0.8.0-p2 · Bakery Row
+
+> 최신 사용자 로컬 버전은 **v0.8.0-p3-DE3.2-Linked.rbxl**. [현재 상태와 사용자 검수](../docs/STATUS_V080_DE32.md) · [남은 개발](../ROADMAP.md). 이 README의 실행 파일은 이전 GitHub 빌드이며 최신 Linked 경기장·에셋을 포함하지 않는다. 사용자 사본을 보존하고 이전 빌드로 덮어쓰지 않는다.
 
 영상에서 참고한 비스듬한 조리 시점과 빠른 재료 이동을 바탕으로 만든 한국식 토스트 가게입니다. 캐릭터, 주방, 음식, UI는 이 버전용으로 새로 설계했습니다.
 
